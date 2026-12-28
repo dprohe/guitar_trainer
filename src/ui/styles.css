@@ -43,6 +43,31 @@ fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 12px 0; }
 .answers .right { border-color: var(--good); }
 .answers .wrong { border-color: var(--bad); }
 kbd { font: inherit; font-size: 0.8rem; color: var(--muted); margin-right: 4px; }
+.answers [aria-pressed='true']:not(.right, .wrong) { background: #2370cd; color: #fff; }
+.answers [aria-pressed='true']:not(.right, .wrong) kbd { color: #fff; }
+.modules button { font-weight: 600; }
+.notes { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 1.75rem; font-weight: 600; margin: 16px 0; }
+.scroll:has(.fretboard) { margin: 16px 0; }
+.fretboard { display: grid; min-width: min-content; }
+.string-name { position: sticky; left: 0; z-index: 1; align-self: center; background: var(--surface); color: var(--muted); font-size: 0.875rem; height: 34px; line-height: 34px; }
+.fret {
+  height: 34px; display: grid; place-items: center; border-right: 2px solid var(--axis);
+  background: linear-gradient(var(--axis), var(--axis)) center / 100% var(--gauge) no-repeat;
+}
+.fret.open { border-right: 6px solid var(--muted); }
+.fret-number { text-align: center; color: var(--muted); font-size: 0.75rem; padding-top: 4px; white-space: nowrap; }
+.spot { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+.spot:hover:not(:disabled), .spot:focus-visible { background: color-mix(in srgb, var(--series) 45%, transparent); }
+.marker, .heat { display: grid; place-items: center; height: 26px; font-size: 0.75rem; font-weight: 600; }
+.marker { min-width: 26px; padding: 0 4px; border-radius: 13px; background: #2370cd; color: #fff; }
+.marker.right { background: #006c10; }
+.marker.wrong { background: #b42324; }
+.heat { width: calc(100% - 4px); border-radius: 4px; }
+.heat-0 { background: #cce3fd; color: #0b0b0b; }
+.heat-1 { background: #9dc8f7; color: #0b0b0b; }
+.heat-2 { background: #6aabf1; color: #0b0b0b; }
+.heat-3 { background: #2370cd; color: #fff; }
+.heat-4 { background: #0e3d7e; color: #fff; }
 .feedback { min-height: 72px; margin-top: 16px; }
 .hint, figcaption { color: var(--muted); font-size: 0.875rem; }
 .error { color: light-dark(#b42324, #ff8a8a); }

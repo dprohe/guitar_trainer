@@ -2,35 +2,57 @@ import type { NoteEvent } from '../events'
 import { CHORDS, chordType } from '../theory/chords'
 import { INTERVALS } from '../theory/intervals'
 import { COMMON_ROOTS, parseNote, pitchName, spell, toMidi, transpose, type Note } from '../theory/notes'
+import { PITCHES } from '../theory/pitches'
 import { parseProgression, progressionLabel, realize } from '../theory/numerals'
 import { PROGRESSIONS } from '../theory/progressions'
 import { SCALES } from '../theory/scales'
-import type { EarExercise, ExerciseDefinition, Option, PlayStyle, Question, QuizSettings, Rng } from './types'
+import { chosen, named, pick } from './common'
+import type { ExerciseDefinition, Option, Question, QuizSettings, Rng } from './types'
 
-const PITCHES: readonly Option[] = [
-  'C', 'C# / Db', 'D', 'D# / Eb', 'E', 'F', 'F# / Gb', 'G', 'G# / Ab', 'A', 'A# / Bb', 'B',
-].map((label) => ({ id: label.split(' ')[0]!, label }))
+export type EarExercise = 'interval' | 'chord' | 'scale' | 'progression' | 'pitch'
+type PlayStyle = 'ascending' | 'descending' | 'together'
+
+const STYLE_LABELS: Record<PlayStyle, string> = {
+  ascending: 'One at a time, going up',
+  descending: 'One at a time, going down',
+  together: 'All together',
+}
 
 const define = (
   id: EarExercise,
   title: string,
-  prompt: string,
   styles: PlayStyle[],
   presets: { name: string; items: string[] }[],
   tempo: number,
 ): ExerciseDefinition => ({
-  module: 'ear', id, title, prompt, styles, presets,
-  defaults: { items: [...presets[0]!.items], styles: [styles[0]!], tempo },
+  module: 'ear', id, title, presets,
+  itemsTitle: 'Include', stylesTitle: 'Play the notes',
+  styles: styles.map((s) => ({ id: s, label: STYLE_LABELS[s] })),
+  dimensions: [id === 'pitch'
+    ? { id: 'octave', title: 'Octave', label: (v) => `Octave ${v}` }
+    : { id: 'style', title: 'Playback', label: (v) => STYLE_LABELS[v as PlayStyle] ?? v }],
+  adjustableTempo: id !== 'pitch', showConfusions: true,
+  catalogue: (custom) => catalogue(id, custom),
+  generate: (settings, rng, custom) => generateQuestion(id, settings, rng, custom),
+  defaults: { items: [...presets[0]!.items], styles: styles.slice(0, 1), tempo },
 })
 
+const PROMPTS: Record<EarExercise, string> = {
+  interval: 'Which interval is this?',
+  chord: 'What type of chord is this?',
+  scale: 'Which scale is this?',
+  progression: 'Which progression is this?',
+  pitch: 'Which note is this?',
+}
+
 export const EAR_EXERCISES: Record<EarExercise, ExerciseDefinition> = {
-  interval: define('interval', 'Intervals', 'Which interval is this?',
+  interval: define('interval', 'Intervals',
     ['ascending', 'descending', 'together'], [
       { name: '4ths and 5ths', items: ['P4', 'P5'] },
       { name: 'Major and perfect', items: ['M2', 'M3', 'P4', 'P5', 'M6', 'M7', 'P8'] },
       { name: 'All', items: INTERVALS.map((i) => i.id) },
     ], 80),
-  chord: define('chord', 'Chords', 'What type of chord is this?',
+  chord: define('chord', 'Chords',
     ['together', 'ascending', 'descending'], [
       { name: 'Major and minor', items: ['maj', 'min'] },
       { name: 'Triads', items: ['maj', 'min', 'dim', 'aug', 'sus2', 'sus4'] },
@@ -38,7 +60,7 @@ export const EAR_EXERCISES: Record<EarExercise, ExerciseDefinition> = {
       { name: 'Extended', items: ['add9', '9', 'maj9', 'm9', '7#9', '13'] },
       { name: 'All', items: CHORDS.map((c) => c.id) },
     ], 100),
-  scale: define('scale', 'Scales', 'Which scale is this?',
+  scale: define('scale', 'Scales',
     ['ascending', 'descending'], [
       { name: 'Major and minor', items: ['ionian', 'aeolian'] },
       { name: 'Minor types', items: ['aeolian', 'harmonicMinor', 'melodicMinor'] },
@@ -46,7 +68,7 @@ export const EAR_EXERCISES: Record<EarExercise, ExerciseDefinition> = {
       { name: 'Modes', items: ['ionian', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'aeolian', 'locrian'] },
       { name: 'All', items: SCALES.map((s) => s.id) },
     ], 120),
-  progression: define('progression', 'Progressions', 'Which progression is this?',
+  progression: define('progression', 'Progressions',
     ['together', 'ascending'], [
       { name: 'Two chords', items: ['I -> IV', 'I -> V', 'I -> vi'] },
       ...['Major', 'Minor', 'Modal', 'Blues and rock'].map((name) => ({
@@ -54,7 +76,7 @@ export const EAR_EXERCISES: Record<EarExercise, ExerciseDefinition> = {
       })),
       { name: 'All', items: PROGRESSIONS.map((p) => p.id) },
     ], 100),
-  pitch: define('pitch', 'Single notes', 'Which note is this?', ['ascending'], [
+  pitch: define('pitch', 'Single notes', ['ascending'], [
     { name: 'Natural notes', items: ['C', 'D', 'E', 'F', 'G', 'A', 'B'] },
     { name: 'All', items: PITCHES.map((p) => p.id) },
   ], 60),
@@ -62,8 +84,6 @@ export const EAR_EXERCISES: Record<EarExercise, ExerciseDefinition> = {
 
 /** Everything that can be asked. `custom` holds user-defined progressions. */
 export function catalogue(exercise: EarExercise, custom: readonly string[] = []): Option[] {
-  const named = (list: readonly { id: string; name: string }[]) =>
-    list.map(({ id, name }) => ({ id, label: name }))
   switch (exercise) {
     case 'interval': return named(INTERVALS)
     case 'chord': return named(CHORDS)
@@ -73,12 +93,6 @@ export function catalogue(exercise: EarExercise, custom: readonly string[] = [])
       return [...PROGRESSIONS.map((p) => p.id), ...custom]
         .map((id) => ({ id, label: progressionLabel(parseProgression(id)) }))
   }
-}
-
-function pick<T>(list: readonly T[], rng: Rng): T {
-  const item = list[Math.floor(rng() * list.length)]
-  if (item === undefined) throw new Error('Nothing to choose from')
-  return item
 }
 
 /** A random root, with a common spelling, whose MIDI number is in [low, low + 11]. */
@@ -103,15 +117,18 @@ const names = (notes: readonly Note[]) => notes.map(pitchName).join(' ')
 export function generateQuestion(
   exercise: EarExercise, settings: QuizSettings, rng: Rng = Math.random, custom: readonly string[] = [],
 ): Question {
-  const options = catalogue(exercise, custom).filter((o) => settings.items.includes(o.id))
-  if (options.length < 2) throw new Error('Choose at least two items to practice')
-  const allowed = EAR_EXERCISES[exercise].styles.filter((s) => settings.styles.includes(s))
-  if (allowed.length === 0) throw new Error('Choose at least one way to play the notes')
+  const options = chosen(catalogue(exercise, custom), settings.items, 2)
+  const allowed = EAR_EXERCISES[exercise].styles.map((s) => s.id as PlayStyle)
+    .filter((s) => settings.styles.includes(s))
+  if (allowed.length === 0) throw new Error('Choose at least one way to play the notes.')
 
   // Repeats are allowed: excluding the previous answer would give the next one away.
   const answerId = pick(options, rng).id
   const style = pick(allowed, rng)
-  const base = { answerId, options, tempo: settings.tempo, dimensions: { style } }
+  const base = {
+    ask: PROMPTS[exercise], itemId: answerId, response: 'choice' as const, options, answers: [answerId],
+    listen: true, tempo: settings.tempo, dimensions: { style },
+  }
 
   switch (exercise) {
     case 'interval': {

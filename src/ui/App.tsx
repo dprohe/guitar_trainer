@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
-import { EAR_EXERCISES } from '../core/quiz/ear'
-import type { EarExercise } from '../core/quiz/types'
+import { MODULES } from '../core/quiz/modules'
 import type { Profile } from '../data/db'
-import { EarExerciseScreen } from '../modules/ear/EarExerciseScreen'
+import { ExerciseScreen } from '../modules/quiz/ExerciseScreen'
 import { ProfileBar } from './ProfileBar'
 import { errorText, repository } from './services'
 
 export function App() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [active, setActive] = useState<Profile>()
-  const [exercise, setExercise] = useState<EarExercise>('interval')
+  const [module, setModule] = useState(MODULES[0]!)
+  const [exercise, setExercise] = useState(MODULES[0]!.exercises[0]!)
   const [error, setError] = useState('')
 
   const reload = async () => {
@@ -29,17 +29,23 @@ export function App() {
   return (
     <div className="page">
       <header>
-        <h1>Ear training</h1>
+        <h1>Guitar Trainer</h1>
         <ProfileBar profiles={profiles} active={active} onChange={reload} />
       </header>
+      <nav aria-label="Modules" className="modules">
+        {MODULES.map((m) => (
+          <button key={m.id} aria-current={m === module ? 'page' : undefined}
+            onClick={() => { setModule(m); setExercise(m.exercises[0]!) }}>{m.title}</button>
+        ))}
+      </nav>
       <nav aria-label="Exercises">
-        {Object.values(EAR_EXERCISES).map((e) => (
-          <button key={e.id} aria-current={e.id === exercise ? 'page' : undefined}
-            onClick={() => setExercise(e.id as EarExercise)}>{e.title}</button>
+        {module.exercises.map((e) => (
+          <button key={e.id} aria-current={e === exercise ? 'page' : undefined}
+            onClick={() => setExercise(e)}>{e.title}</button>
         ))}
       </nav>
       <main>
-        <EarExerciseScreen key={`${active.id}/${exercise}`} profileId={active.id} exercise={exercise} />
+        <ExerciseScreen key={`${active.id}/${exercise.id}`} profileId={active.id} exercise={exercise} />
       </main>
     </div>
   )

@@ -64,7 +64,7 @@ test('every exercise starts and accepts an answer', async ({}, info) => {
     await page.keyboard.press('Escape')
   }
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(380, 760))
-  await page.getByRole('button', { name: 'Chords' }).click()
+  await page.getByRole('button', { name: 'Chords', exact: true }).click()
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await page.screenshot({ path: info.outputPath('phone.png') })
   expect(errors).toEqual([])

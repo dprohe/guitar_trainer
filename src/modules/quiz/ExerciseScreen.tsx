@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Tone } from '../../audio/tones'
-import { EAR_EXERCISES } from '../../core/quiz/ear'
-import type { EarExercise, QuizSettings } from '../../core/quiz/types'
+import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { Progress } from './Progress'
 import { Quiz } from './Quiz'
@@ -9,10 +8,10 @@ import { Setup } from './Setup'
 
 interface Props {
   profileId: string
-  exercise: EarExercise
+  exercise: ExerciseDefinition
 }
 
-export function EarExerciseScreen({ profileId, exercise }: Props) {
+export function ExerciseScreen({ profileId, exercise }: Props) {
   const [view, setView] = useState<'setup' | 'quiz' | 'progress'>('setup')
   const [settings, setSettings] = useState<QuizSettings>()
   const [custom, setCustom] = useState<string[]>([])
@@ -21,10 +20,10 @@ export function EarExerciseScreen({ profileId, exercise }: Props) {
 
   useEffect(() => {
     let current = true
-    Promise.all([repository.settings(profileId, exercise), repository.customProgressions(), repository.tone()]).then(
+    Promise.all([repository.settings(profileId, exercise.id), repository.customProgressions(), repository.tone()]).then(
       ([saved, progressions, savedTone]) => {
         if (!current) return
-        setSettings(saved ?? EAR_EXERCISES[exercise].defaults)
+        setSettings({ ...exercise.defaults, ...saved })
         setCustom(progressions)
         setTone(savedTone)
       },
@@ -38,7 +37,7 @@ export function EarExerciseScreen({ profileId, exercise }: Props) {
 
   const change = (next: QuizSettings) => {
     setSettings(next)
-    repository.saveSettings(profileId, exercise, next).catch((e: unknown) => setError(errorText(e)))
+    repository.saveSettings(profileId, exercise.id, next).catch((e: unknown) => setError(errorText(e)))
   }
   const changeTone = (next: Tone) => {
     setTone(next)

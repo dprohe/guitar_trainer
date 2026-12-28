@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { TONES, type Tone } from '../../audio/tones'
+import { judge } from '../../core/quiz/common'
+import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
+import { audio, errorText, repository, stopAudio } from '../../ui/services'
+import { QuestionBoard } from './QuestionBoard'
+
+interface Props {
+  profileId: string
+  exercise: ExerciseDefinition
+  settings: QuizSettings
+  custom: string[]
+  tone: Tone
+  onToneChange: (tone: Tone) => void
+  onExit: () => void
+}
+
+const HOTKEYS = '1234567890qwertyuiopasdfghjklzxcvbnm'
+/** Shortest time to show that an answer was right */
+const ADVANCE_MS = 1300
+/** Breathing space between the end of the sound and the next question */
+const PAUSE_MS = 250
+
+export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, onExit }: Props) {
+  const newQuestion = useCallback(
+    () => exercise.generate(settings, Math.random, custom), [exercise, settings, custom])
+  const [question, setQuestion] = useState(newQuestion)
+  const [picked, setPicked] = useState<string[]>([])
+  const [response, setResponse] = useState<string[]>()
+  const [score, setScore] = useState({ right: 0, total: 0 })
+  const [autoAdvance, setAutoAdvance] = useState(true)
+  const [volume, setVolume] = useState(0.8)
+  const [error, setError] = useState('')
+  /** When the question had been fully heard or shown; answers are timed from here */
+  const readyAt = useRef<number | null>(null)
+  const replays = useRef(0)
+  /** When the current sound finishes */
+  const soundEnd = useRef(0)
+
+  const answered = response !== undefined
+  const correct = answered && judge(question, response)
+  const canPlay = question.listen || answered
+
+  useEffect(() => {
+    readyAt.current = question.listen ? null : performance.now()
+    replays.current = 0
+    soundEnd.current = 0
+    return stopAudio
+  }, [question])
+
+  // Plays a listening question when it appears, and again when the sound changes so
+  // it can be compared. Other questions are played once answered, to tie them to the ear.
+  const playNow = question.listen || answered
+  useEffect(() => {
+    audio().setTone(tone)
+    if (!playNow) return
+    audio().play(question.events, question.tempo).then(
+      (playback) => {
+        if (!playback) return
+        readyAt.current ??= playback.lastOnset
+        soundEnd.current = playback.end
+      },
+      (e: unknown) => setError(errorText(e)),
+    )
+  }, [question, tone, playNow])
+
+  useEffect(() => audio().setVolume(volume), [volume])
+
+  const next = useCallback(() => {
+    setResponse(undefined)
+    setPicked([])
+    setQuestion(newQuestion())
+  }, [newQuestion])
+
+  const replay = useCallback(() => {
+    if (!canPlay || readyAt.current === null) return
+    if (!answered) replays.current++
+    audio().play(question.events, question.tempo).then(
+      (playback) => { if (playback) soundEnd.current = playback.end },
+      (e: unknown) => setError(errorText(e)),
+    )
+  }, [question, answered, canPlay])
+
+  const submit = useCallback((ids: string[]) => {
+    // Ignore clicks that arrive before the question has been heard.
+    if (answered || ids.length === 0 || readyAt.current === null) return
+    const isRight = judge(question, ids)
+    setResponse(ids)
+    setScore((s) => ({ right: s.right + (isRight ? 1 : 0), total: s.total + 1 }))
+    repository.addAttempt({
+      profileId, module: exercise.module, exercise: exercise.id,
+      itemId: question.itemId, answerId: question.recordAs?.(ids) ?? ids.join(' '), correct: isRight,
+      responseMs: Math.max(0, Math.round(performance.now() - readyAt.current)),
+      replays: replays.current, dimensions: question.dimensions,
+    }).catch((e: unknown) => setError(`This answer was not saved: ${errorText(e)}`))
+  }, [answered, question, profileId, exercise])
+
+  const choose = useCallback((id: string) => {
+    if (answered) return
+    if (question.response === 'notes') {
+      setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+    } else submit([id])
+  }, [answered, question, submit])
+
+  useEffect(() => {
+    if (!correct || !autoAdvance) return
+    // Checked again after each wait, because a replay may have started meanwhile.
+    let timer = setTimeout(function advance() {
+      const left = soundEnd.current + PAUSE_MS - performance.now()
+      if (left > 0) timer = setTimeout(advance, left)
+      else next()
+    }, ADVANCE_MS)
+    return () => clearTimeout(timer)
+  }, [correct, autoAdvance, next])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLSelectElement) return
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
+      const isPress = e.key === ' ' || e.key === 'Enter'
+      // Lets the fretboard be used with Tab and Enter.
+      if (isPress && !answered && e.target instanceof HTMLElement && e.target.classList.contains('spot')) return
+      if (e.key === ' ') replay()
+      else if (e.key === 'Enter') {
+        if (answered) next()
+        else if (question.response === 'notes') submit(picked)
+        else return
+      } else if (e.key === 'Escape') onExit()
+      else {
+        const index = HOTKEYS.indexOf(e.key.toLowerCase())
+        const option = e.key.length === 1 && index >= 0 ? question.options[index] : undefined
+        if (!option) return
+        choose(option.id)
+      }
+      // Otherwise Space and Enter would also press the focused button.
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [replay, next, choose, submit, picked, onExit, answered, question])
+
+  const mark = (id: string) =>
+    !answered ? '' : question.answers.includes(id) ? 'right' : response.includes(id) ? 'wrong' : ''
+  const single = question.response === 'choice' && question.options.find((o) => o.id === question.answers[0])
+
+  return (
+    <section>
+      <div className="row spread">
+        <button onClick={onExit}>End (Esc)</button>
+        <span data-testid="score">{score.right} of {score.total} correct</span>
+      </div>
+      <h2>{question.ask}</h2>
+      {question.notes && (
+        <p className="notes" data-testid="notes">{question.notes.map((n, i) => <span key={i}>{n}</span>)}</p>
+      )}
+      {question.board && <QuestionBoard question={question} response={response} onChoose={choose} />}
+      <div className="answers">
+        {question.options.map((o, i) => (
+          <button key={o.id} className={mark(o.id)} disabled={answered} onClick={() => choose(o.id)}
+            aria-pressed={question.response === 'notes' ? (response ?? picked).includes(o.id) : undefined}>
+            <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd> {o.label}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        {question.response === 'notes' && !answered && (
+          <button className="primary" disabled={picked.length === 0} onClick={() => submit(picked)}>Check (Enter)</button>
+        )}
+        <button className={question.listen ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again (Space)</button>
+        <button disabled={!answered} onClick={next}>Next (Enter)</button>
+        <label><input type="checkbox" checked={autoAdvance}
+          onChange={(e) => setAutoAdvance(e.target.checked)} /> Continue when correct</label>
+      </div>
+      <div role="status" className="feedback">
+        {answered && (
+          <>
+            <strong>{correct ? '✓ Correct' : single ? `✗ That was ${single.label}` : '✗ Not quite'}</strong>
+            <div>{question.reveal}</div>
+          </>
+        )}
+      </div>
+      <div className="row">
+        <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
+          onChange={(e) => setVolume(Number(e.target.value))} /></label>
+        <label>Sound{' '}
+          <select value={tone} onChange={(e) => {
+            onToneChange(e.target.value as Tone)
+            e.target.blur() // gives the answer keys back to the quiz
+          }}>
+            {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
+      </div>
+      {error && <p role="alert" className="error">{error}</p>}
+    </section>
+  )
+}

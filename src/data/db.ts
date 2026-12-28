@@ -20,6 +20,7 @@ export interface Attempt extends Scored {
 
 export interface StoredSettings {
   profileId: string
+  /** Exercise id, unique across modules */
   exercise: string
   settings: QuizSettings
 }

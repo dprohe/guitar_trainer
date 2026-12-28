@@ -1,0 +1,140 @@
+import { useState, type FormEvent } from 'react'
+import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
+import { MAX_FRET, STRING_NAMES, STRINGS } from '../../core/theory/fretboard'
+import { errorText, repository } from '../../ui/services'
+
+interface Props {
+  exercise: ExerciseDefinition
+  settings: QuizSettings
+  custom: string[]
+  onChange: (settings: QuizSettings) => void
+  onCustomAdded: (text: string) => void
+  onStart: () => void
+}
+
+function toggle<T>(list: readonly T[], item: T): T[] {
+  return list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
+}
+
+/** Asks for a trial question, so the exercise itself decides what is allowed. */
+function findProblem(exercise: ExerciseDefinition, settings: QuizSettings, custom: string[]): string {
+  try {
+    exercise.generate(settings, () => 0, custom)
+    return ''
+  } catch (e) {
+    return errorText(e)
+  }
+}
+
+const FRET_RANGES: [string, [number, number]][] = [
+  ['0 to 4', [0, 4]], ['0 to 11', [0, 11]], ['12 to 24', [12, 24]], ['All', [0, MAX_FRET]],
+]
+
+export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onStart }: Props) {
+  const items = exercise.catalogue(custom)
+  const [text, setText] = useState('')
+  const [error, setError] = useState('')
+  const count = items.filter((i) => settings.items.includes(i.id)).length
+  const problem = findProblem(exercise, settings, custom)
+  const { strings, frets } = settings
+
+  const addCustom = async (event: FormEvent) => {
+    event.preventDefault()
+    try {
+      const added = await repository.addProgression(text)
+      onCustomAdded(added)
+      onChange({ ...settings, items: [...settings.items, added] })
+      setText('')
+      setError('')
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+
+  const fretSelect = (label: string, index: 0 | 1) => frets && (
+    <label>{label}{' '}
+      <select value={frets[index]} onChange={(e) => {
+        const next: [number, number] = [...frets]
+        next[index] = Number(e.target.value)
+        onChange({ ...settings, frets: next })
+      }}>
+        {Array.from({ length: MAX_FRET + 1 }, (_, f) => <option key={f}>{f}</option>)}
+      </select>
+    </label>
+  )
+
+  return (
+    <section>
+      <div className="row">
+        <span>Presets:</span>
+        {exercise.presets.map((p) => (
+          <button key={p.name} onClick={() => onChange({ ...settings, items: [...p.items] })}>{p.name}</button>
+        ))}
+      </div>
+      <fieldset>
+        <legend>{exercise.itemsTitle} ({count} selected)</legend>
+        <div className="grid">
+          {items.map((i) => (
+            <label key={i.id}>
+              <input type="checkbox" checked={settings.items.includes(i.id)}
+                onChange={() => onChange({ ...settings, items: toggle(settings.items, i.id) })} /> {i.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {exercise.id === 'progression' && (
+        <form onSubmit={(e) => void addCustom(e)}>
+          <div className="row">
+            <label>Add your own{' '}
+              <input value={text} placeholder="I -> IV -> ii -> V7" onChange={(e) => setText(e.target.value)} />
+            </label>
+            <button type="submit">Add</button>
+          </div>
+          <p className="hint">Capitals are major, lower case is minor. Examples: bVII, V7, Imaj7, iiø7, vii°, Vsus4.</p>
+          {error && <p role="alert" className="error">{error}</p>}
+        </form>
+      )}
+      {exercise.styles.length > 1 && (
+        <fieldset>
+          <legend>{exercise.stylesTitle}</legend>
+          {exercise.styles.map((s) => (
+            <label key={s.id} className="line">
+              <input type="checkbox" checked={settings.styles.includes(s.id)}
+                onChange={() => onChange({ ...settings, styles: toggle(settings.styles, s.id) })} /> {s.label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {strings && frets && (
+        <fieldset>
+          <legend>Part of the neck</legend>
+          <div className="row">
+            {STRINGS.map((s) => (
+              <label key={s}>
+                <input type="checkbox" checked={strings.includes(s)}
+                  onChange={() => onChange({ ...settings, strings: toggle(strings, s) })} /> {s} ({STRING_NAMES[s]})
+              </label>
+            ))}
+          </div>
+          <div className="row">
+            {fretSelect('From fret', 0)}
+            {fretSelect('to', 1)}
+            {FRET_RANGES.map(([name, range]) => (
+              <button key={name} onClick={() => onChange({ ...settings, frets: range })}>{name === 'All' ? 'Whole neck' : name}</button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {exercise.adjustableTempo && (
+        <label className="line">Tempo: {settings.tempo} BPM{' '}
+          <input type="range" min={40} max={240} step={5} value={settings.tempo}
+            onChange={(e) => onChange({ ...settings, tempo: Number(e.target.value) })} />
+        </label>
+      )}
+      <div className="row">
+        <button className="primary" disabled={problem !== ''} onClick={onStart}>Start</button>
+        {problem && <span role="alert">{problem}</span>}
+      </div>
+    </section>
+  )
+}

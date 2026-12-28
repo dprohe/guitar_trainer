@@ -1,28 +1,54 @@
 import type { NoteEvent } from '../events'
 
-export type EarExercise = 'interval' | 'chord' | 'scale' | 'progression' | 'pitch'
-export type PlayStyle = 'ascending' | 'descending' | 'together'
-
 export interface Option {
   id: string
   label: string
 }
 
 export interface QuizSettings {
-  /** Ids of the items that may be asked; these are also the answer choices */
+  /** Ids of the items that may be asked */
   items: string[]
-  styles: PlayStyle[]
+  /** Ids of the enabled variations, such as "ascending" */
+  styles: string[]
   tempo: number
+  /** Fretboard exercises only */
+  strings?: number[]
+  frets?: [number, number]
+}
+
+export interface BoardView {
+  strings: number[]
+  frets: [number, number]
+  /** Position ids to highlight */
+  marks: string[]
+  /** Strings that can be clicked to answer; empty when the board is only shown */
+  clickable: number[]
 }
 
 export interface Question {
-  answerId: string
+  ask: string
+  /** What the statistics are filed under */
+  itemId: string
+  /**
+   * choice: pick one option. notes: pick exactly the right set of options.
+   * board: click any one of the right positions.
+   */
+  response: 'choice' | 'notes' | 'board'
   options: Option[]
+  /** Ids of the right option(s) or position(s) */
+  answers: string[]
+  /** Turns a response into the answer kept for statistics; by default the ids themselves */
+  recordAs?: (response: readonly string[]) => string
+  /** Notes to read, shown large */
+  notes?: string[]
+  board?: BoardView
   events: NoteEvent[]
+  /** True if the sound is the question; otherwise it is played after answering */
+  listen: boolean
   tempo: number
   /** Extra facts to break statistics down by, e.g. { style: 'ascending' } */
   dimensions: Record<string, string>
-  /** Shown after answering, e.g. the notes played */
+  /** Shown after answering */
   reveal: string
 }
 
@@ -31,15 +57,31 @@ export interface Preset {
   items: string[]
 }
 
+export interface Dimension {
+  id: string
+  title: string
+  label: (value: string) => string
+}
+
 /** Shared by every module so practice sessions can pick from any of them. */
 export interface ExerciseDefinition {
   module: string
+  /** Unique across all modules */
   id: string
   title: string
-  prompt: string
-  styles: readonly PlayStyle[]
+  itemsTitle: string
+  stylesTitle: string
+  styles: readonly Option[]
+  dimensions: readonly Dimension[]
   presets: readonly Preset[]
   defaults: QuizSettings
+  adjustableTempo: boolean
+  /** Whether "played X, answered Y" is meaningful for this exercise */
+  showConfusions: boolean
+  /** Everything that can be asked. `custom` holds user-defined progressions. */
+  catalogue: (custom?: readonly string[]) => Option[]
+  /** Throws an error with a readable message if the settings cannot produce a question. */
+  generate: (settings: QuizSettings, rng?: Rng, custom?: readonly string[]) => Question
 }
 
 /** Returns a number in [0, 1); injected so tests are repeatable. */

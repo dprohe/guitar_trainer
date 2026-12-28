@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
-import { catalogue } from '../../core/quiz/ear'
-import type { EarExercise } from '../../core/quiz/types'
+import { Fragment, useEffect, useState } from 'react'
+import { WRONG_ROOT } from '../../core/quiz/common'
+import type { ExerciseDefinition } from '../../core/quiz/types'
 import { confusions, groupBy, summarize, trend, type Summary } from '../../core/stats/stats'
 import type { Attempt } from '../../data/db'
 import { errorText, repository } from '../../ui/services'
 import { TrendChart } from '../../ui/TrendChart'
-import { dimensionLabel } from './labels'
+import { MissMap } from './MissMap'
 
 interface Props {
   profileId: string
-  exercise: EarExercise
+  exercise: ExerciseDefinition
   custom: string[]
 }
 
@@ -21,11 +21,11 @@ export function Progress({ profileId, exercise, custom }: Props) {
   const [loaded, setLoaded] = useState<{ attempts: Attempt[]; at: number }>()
   const [error, setError] = useState('')
   const [days, setDays] = useState(0)
-  const [group, setGroup] = useState('')
+  const [filters, setFilters] = useState<Record<string, string>>({})
 
   useEffect(() => {
     let current = true
-    repository.attempts(profileId, 'ear', exercise).then(
+    repository.attempts(profileId, exercise.module, exercise.id).then(
       (attempts) => { if (current) setLoaded({ attempts, at: Date.now() }) },
       (e: unknown) => setError(errorText(e)),
     )
@@ -36,14 +36,15 @@ export function Progress({ profileId, exercise, custom }: Props) {
   if (!loaded) return <p>Loading…</p>
   if (loaded.attempts.length === 0) return <p>No answers yet. Practice a little and your results will appear here.</p>
 
-  const dimension = exercise === 'pitch' ? 'octave' : 'style'
   const recent = loaded.attempts.filter((a) => days === 0 || a.at >= loaded.at - days * DAY)
-  const shown = recent.filter((a) => group === '' || a.dimensions[dimension] === group)
-  const labels = new Map(catalogue(exercise, custom).map((o) => [o.id, o.label]))
+  const shown = recent.filter((a) =>
+    exercise.dimensions.every((d) => !filters[d.id] || a.dimensions[d.id] === filters[d.id]))
+  const labels = new Map([[WRONG_ROOT, 'Another root'], ...exercise.catalogue(custom).map((o) => [o.id, o.label] as const)])
   const label = (id: string) => labels.get(id) ?? id
   const overall = summarize('all', shown)
   const weakestFirst = (a: Summary, b: Summary) => a.accuracy - b.accuracy || (b.medianMs ?? 0) - (a.medianMs ?? 0)
-  const groups = [...new Set(loaded.attempts.map((a) => a.dimensions[dimension] ?? ''))].filter(Boolean).sort()
+  const valuesOf = (id: string) => [...new Set(loaded.attempts.map((a) => a.dimensions[id] ?? ''))]
+    .filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
 
   return (
     <section>
@@ -55,12 +56,14 @@ export function Progress({ profileId, exercise, custom }: Props) {
             <option value={0}>All time</option>
           </select>
         </label>
-        <label>{dimension === 'octave' ? 'Octave' : 'Playback'}{' '}
-          <select value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">All</option>
-            {groups.map((g) => <option key={g} value={g}>{dimensionLabel(dimension, g)}</option>)}
-          </select>
-        </label>
+        {exercise.dimensions.map((d) => (
+          <label key={d.id}>{d.title}{' '}
+            <select value={filters[d.id] ?? ''} onChange={(e) => setFilters({ ...filters, [d.id]: e.target.value })}>
+              <option value="">All</option>
+              {valuesOf(d.id).map((v) => <option key={v} value={v}>{d.label(v)}</option>)}
+            </select>
+          </label>
+        ))}
       </div>
       {shown.length === 0 ? <p>No answers match these filters.</p> : (
         <>
@@ -70,19 +73,30 @@ export function Progress({ profileId, exercise, custom }: Props) {
           </p>
           <h3>Accuracy by day</h3>
           <TrendChart points={trend(shown)} />
+          <MissMap attempts={shown} />
           <h3>By item, weakest first</h3>
           <SummaryTable heading="Item" rows={groupBy(shown, (a) => a.itemId).sort(weakestFirst)} label={label} />
-          <h3>{dimension === 'octave' ? 'By octave' : 'By playback'}</h3>
-          <SummaryTable heading={dimension === 'octave' ? 'Octave' : 'Playback'}
-            rows={groupBy(shown, (a) => a.dimensions[dimension]).sort(weakestFirst)}
-            label={(v) => dimensionLabel(dimension, v)} />
+          {exercise.dimensions.map((d) => {
+            const rows = groupBy(shown, (a) => a.dimensions[d.id]).sort(weakestFirst)
+            return rows.length > 0 && (
+              <Fragment key={d.id}>
+                <h3>By {d.title.toLowerCase()}, weakest first</h3>
+                <SummaryTable heading={d.title} rows={rows} label={d.label} />
+              </Fragment>
+            )
+          })}
           <h3>By day</h3>
           <SummaryTable heading="Day" rows={trend(shown).reverse()} label={(d) => d} />
-          <h3>Confused with</h3>
-          <ConfusionTable attempts={shown} label={label} />
+          {exercise.showConfusions && (
+            <>
+              <h3>Confused with</h3>
+              <ConfusionTable attempts={shown} label={label} />
+            </>
+          )}
         </>
       )}
-      <p className="hint">Typical time is the median for correct answers, measured from the last note.</p>
+      <p className="hint">Typical time is the median for correct answers, measured from when the question has been
+        fully heard or shown.</p>
     </section>
   )
 }
@@ -117,7 +131,7 @@ function ConfusionTable({ attempts, label }: { attempts: Attempt[]; label: (id: 
   if (rows.length === 0) return <p>No wrong answers here.</p>
   return (
     <div className="scroll"><table>
-      <thead><tr><th>Played</th><th>You answered</th><th className="num">Times</th></tr></thead>
+      <thead><tr><th>Asked</th><th>You answered</th><th className="num">Times</th></tr></thead>
       <tbody>
         {rows.map((c) => (
           <tr key={`${c.itemId}/${c.answerId}`}>

@@ -12,6 +12,8 @@ const NOTE_GAIN = 0.93
 export interface Playback {
   /** performance.now() time at which the last note is heard */
   lastOnset: number
+  /** performance.now() time at which the last note has finished */
+  end: number
 }
 
 export class AudioEngine {
@@ -61,9 +63,12 @@ export class AudioEngine {
       if (!this.scheduler.tick()) clearInterval(this.timer)
     }, TICK_MS)
 
-    const lastBeat = Math.max(0, ...events.map((e) => e.beat))
-    const delay = START_DELAY + lastBeat * this.secondsPerBeat + (this.context.outputLatency || 0)
-    return { lastOnset: performance.now() + delay * 1000 }
+    const heardAt = (beat: number) =>
+      performance.now() + (START_DELAY + beat * this.secondsPerBeat + (this.context.outputLatency || 0)) * 1000
+    return {
+      lastOnset: heardAt(Math.max(0, ...events.map((e) => e.beat))),
+      end: heardAt(Math.max(0, ...events.map((e) => e.beat + e.duration))),
+    }
   }
 
   stop(): void {

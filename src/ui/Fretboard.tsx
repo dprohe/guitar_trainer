@@ -1,0 +1,39 @@
+import type { ReactNode } from 'react'
+import { STRING_NAMES } from '../core/theory/fretboard'
+
+const DOTS = [3, 5, 7, 9, 15, 17, 19, 21]
+
+interface Props {
+  strings: readonly number[]
+  frets: readonly [number, number]
+  label: string
+  cell: (string: number, fret: number) => ReactNode
+}
+
+/** Laid out like tab: high E at the top, low frets on the left. */
+export function Fretboard({ strings, frets: [low, high], label, cell }: Props) {
+  const frets = Array.from({ length: high - low + 1 }, (_, i) => low + i)
+  const rows = [...strings].sort((a, b) => a - b)
+  return (
+    <div className="scroll">
+      <div className="fretboard" role="group" aria-label={label}
+        style={{ gridTemplateColumns: `4.5rem repeat(${frets.length}, minmax(34px, 1fr))` }}>
+        {rows.map((string) => [
+          <span key={`name${string}`} className="string-name">{STRING_NAMES[string]}</span>,
+          ...frets.map((fret) => (
+            <div key={`${string}/${fret}`} className={fret === 0 ? 'fret open' : 'fret'}
+              style={{ '--gauge': `${1 + string * 0.35}px` } as React.CSSProperties}>
+              {cell(string, fret)}
+            </div>
+          )),
+        ])}
+        <span className="string-name" />
+        {frets.map((fret) => (
+          <span key={fret} className="fret-number">
+            {fret}{fret > 0 && fret % 12 === 0 ? ' ••' : DOTS.includes(fret) ? ' •' : ''}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
