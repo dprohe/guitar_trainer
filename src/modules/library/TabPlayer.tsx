@@ -2,14 +2,16 @@ import type { AlphaTabApi, model } from '@coderline/alphatab'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { parseBars, type BarRange } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
+import { useNarrow, useTouch } from '../../ui/device'
+import { Panel } from '../../ui/Panel'
 import { errorText, repository } from '../../ui/services'
 import { useSession } from '../practice/session'
-import { TempoButtons } from '../practice/TempoButtons'
+import { PlayerControls } from '../practice/PlayerControls'
 import { LinkedFile } from './LinkedFile'
 import type { PlayerProps } from './MediaPlayer'
 import { PracticePanel } from './PracticePanel'
 import { bestTrack, loadAlphaTab, loadScore, trackName } from './tabFile'
-import { usePractice, usePracticeKeys } from './usePractice'
+import { ratingOf, usePractice, usePracticeKeys } from './usePractice'
 import { VolumeSlider } from './VolumeSlider'
 
 type CountIn = 'every' | 'start' | 'never'
@@ -52,6 +54,11 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
   const [fromText, setFromText] = useState(item.bars ? String(item.bars.from) : '')
   const [toText, setToText] = useState(item.bars ? String(item.bars.to) : '')
   const [now, setNow] = useState({ bar: 1, bpm: 0 })
+  /** The bar that was last tapped, until playing moves on */
+  const [tapped, setTapped] = useState<number>()
+  const here = tapped ?? now.bar
+  const touch = useTouch()
+  const scale = useNarrow() ? 0.85 : 1
   const passes = useRef(0)
   const pause = useCallback(() => api?.pause(), [api])
   const control = useSession(session, playing, pause)
@@ -114,8 +121,10 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
       staff.showTablature = notation !== 'notes'
       staff.showStandardNotation = notation !== 'tab'
     }
+    api.settings.display.scale = scale
+    api.updateSettings()
     api.renderScore(score, [track])
-  }, [api, score, track, notation])
+  }, [api, score, track, notation, scale])
 
   useEffect(() => { if (api) api.playbackSpeed = speed / 100 }, [api, speed])
   useEffect(() => { if (api) api.metronomeVolume = metronome ? CLICK_VOLUME : 0 }, [api, metronome])
@@ -165,6 +174,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
       api.beatMouseUp.on(() => {
         if (!first || !last) return
         if (first === last) {
+          setTapped(barOf(first))
           const tick = api.tickCache?.getBeatStart(first) ?? 0
           const range = api.playbackRange
           if (!range || (tick >= range.startTick && tick < range.endTick)) api.tickPosition = tick
@@ -226,6 +236,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
         const bar = api.tickCache?.masterBars.find((b) => tick >= b.start && tick < b.end)
         if (!bar) return
         const next = { bar: bar.masterBar.index + 1, bpm: Math.round(e.modifiedTempo) }
+        if (api.playerState === 1) setTapped(undefined)
         setNow((old) => (old.bar === next.bar && old.bpm === next.bpm ? old : next))
       }),
     ]
@@ -289,18 +300,18 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
   return (
     <>
       {practice.error && <p role="alert" className="error">{practice.error}</p>}
-      <div className="row">
-        <button className="primary" disabled={!usable} onClick={toggle}>{playing ? 'Pause (Space)' : 'Play (Space)'}</button>
-        <button disabled={!usable} onClick={() => {
+      <PlayerControls playing={playing} stopName="Pause" disabled={!usable} onToggle={toggle}
+        onRestart={() => {
           control.current?.onPlay()
           playFromStart(countIn !== 'never')
-        }}>From the start</button>
-        <TempoButtons value={speed} unit="%" onChange={practice.changeSpeed} />
-        <input type="range" aria-label="Speed" min={PERCENT.min} max={PERCENT.max} value={speed}
-          onChange={(e) => practice.changeSpeed(Number(e.target.value))} />
-        <span data-testid="now">Bar {now.bar} of {total || '…'}{now.bpm > 0 && ` · ${playing ? now.bpm : Math.round((score!.tempo * speed) / 100)} BPM`}</span>
-        <span role="status">{practice.message}</span>
-      </div>
+        }}
+        tempo={{ value: speed, unit: '%', min: PERCENT.min, max: PERCENT.max, onChange: practice.changeSpeed }}
+        rating={ratingOf(practice, playing)}
+        info={<>
+          <span data-testid="now">Bar {now.bar} of {total || '…'}{now.bpm > 0 && ` · ${playing ? now.bpm : Math.round((score!.tempo * speed) / 100)} BPM`}</span>
+          <span role="status">{practice.message}</span>
+        </>} />
+      <Panel id="section" title={<>Bars and playback{from && to && <span className="hint"> {from === to ? `bar ${from}` : `bars ${from}–${to}`}</span>}</>}>
       <div className="row">
         <label>Bars <input className="bar" aria-label="From bar" inputMode="numeric" value={fromText} placeholder="1"
           onChange={(e) => setFromText(e.target.value)} /></label>
@@ -309,9 +320,14 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
         {(fromText || toText) && <button onClick={() => { setFromText(''); setToText('') }}>Whole song</button>}
         {barsChanged && !section.problem && <button onClick={saveBars}>Save these bars</button>}
         {onLickMade && section.bars && <button onClick={makeLick}>Send these bars to Licks</button>}
-        <span className="hint">Drag across the music to choose bars, or click to move there.</span>
+        {touch ? (
+          <>
+            <button disabled={!total} onClick={() => setFromText(String(here))}>Start at bar {here}</button>
+            <button disabled={!total} onClick={() => setToText(String(here))}>End at bar {here}</button>
+            <span className="hint">Tap a bar in the music, then use these buttons.</span>
+          </>
+        ) : <span className="hint">Drag across the music to choose bars, or click to move there.</span>}
       </div>
-      {section.problem && <p role="alert" className="error">{section.problem}</p>}
       <div className="row">
         {!session && <label><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Repeat</label>}
         <label>Count-in{' '}
@@ -332,11 +348,12 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
         )}
         <VolumeSlider key={api ? 'ready' : 'loading'} onChange={setVolume} />
       </div>
+      </Panel>
+      {section.problem && <p role="alert" className="error">{section.problem}</p>}
       {!api && !practice.error && <p>Loading…</p>}
       <div className="score" ref={scroller}><div ref={box} /></div>
       {score && (
-        <details open={score.tracks.length > 1}>
-          <summary>Tracks</summary>
+        <Panel id="tracks" title={<>Tracks<span className="hint"> {trackName(score, track!)}</span></>} open={score.tracks.length > 1}>
           <table className="tracks"><thead><tr><th>Show</th><th>Track</th><th>Mute</th><th>Solo</th></tr></thead><tbody>
             {score.tracks.map((_, i) => {
               const name = trackName(score, i)
@@ -353,7 +370,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
             })}
           </tbody></table>
           <p className="hint">Mute a part to play it yourself. Changes to the sound take about a second to be heard.</p>
-        </details>
+        </Panel>
       )}
       <PracticePanel practice={practice} playing={playing} improv={item.kind === 'improv'} />
     </>

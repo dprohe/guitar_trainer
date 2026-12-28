@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { formatTime, parseTime } from '../../core/library/media'
+import { useKeyboard } from '../../ui/device'
 import { errorText } from '../../ui/services'
 
 interface Props {
@@ -19,6 +20,7 @@ export function PositionBar({ now, duration, from, to, slider, onSeek }: Props) 
   /** What is being typed; undefined while the box simply shows the position */
   const [typed, setTyped] = useState<string>()
   const [error, setError] = useState('')
+  const keyboard = useKeyboard()
   const percent = (time: number) => `${Math.min(100, (time / duration) * 100)}%`
 
   return (
@@ -51,11 +53,11 @@ export function PositionBar({ now, duration, from, to, slider, onSeek }: Props) 
             onBlur={() => { setTyped(undefined); setError('') }} />
         </label>
         {duration > 0 && <span>of {formatTime(duration, 1)}</span>}
-        {STEPS.map((s) => (
+        <span className="steps">{STEPS.map((s) => (
           <button key={s} type="button" disabled={duration === 0} aria-label={`${s < 0 ? 'Rewind' : 'Forward'} ${Math.abs(s)} seconds`}
             onClick={() => onSeek(now + s)}>{s < 0 ? '−' : '+'}{Math.abs(s)} s</button>
-        ))}
-        {typed !== undefined && !error && <span className="hint">Press Enter to go there.</span>}
+        ))}</span>
+        {typed !== undefined && !error && keyboard && <span className="hint">Press Enter to go there.</span>}
         {error && <span role="alert" className="error">{error}</span>}
       </form>
     </>

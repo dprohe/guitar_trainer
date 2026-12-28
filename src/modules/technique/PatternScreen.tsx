@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import type { Pattern } from '../../core/technique/patterns'
+import { useBack } from '../../ui/back'
 import { errorText, repository } from '../../ui/services'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
@@ -20,6 +21,7 @@ export function PatternScreen({ profileId, pattern, onBack, session }: Props) {
   const [view, setView] = useState<'practice' | 'progress'>('practice')
   const [start, setStart] = useState<PlayerStart>()
   const [error, setError] = useState('')
+  useBack(onBack)
 
   // Read again on each visit, since practicing changes the tempo and scores.
   const load = useCallback(async (): Promise<PlayerStart> => {

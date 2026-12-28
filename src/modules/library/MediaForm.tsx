@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import {
   cleanTags, formatTime, parseTime, parseYouTube, youTubeLink, type MediaItem, type MediaKind,
 } from '../../core/library/media'
+import { useBack } from '../../ui/back'
 import { errorText, repository } from '../../ui/services'
 
 interface Props {
@@ -27,6 +28,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
   })
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
+  useBack(onCancel)
 
   const field = (key: keyof typeof text, label: string, placeholder = '', list?: string) => (
     <label>{label}<input value={text[key]} placeholder={placeholder} list={list}

@@ -6,6 +6,8 @@ import { LibraryScreen } from '../modules/library/LibraryScreen'
 import { ExerciseScreen } from '../modules/quiz/ExerciseScreen'
 import { SessionsScreen } from '../modules/session/SessionsScreen'
 import { TechniqueScreen } from '../modules/technique/TechniqueScreen'
+import { useBack } from './back'
+import { useNarrow } from './device'
 import { ProfileBar } from './ProfileBar'
 import { errorText, repository } from './services'
 
@@ -25,7 +27,11 @@ export function App() {
   const [openItem, setOpenItem] = useState<MediaItem>()
   /** A practice session has its own way out */
   const [running, setRunning] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [error, setError] = useState('')
+  const narrow = useNarrow()
+  const closeMenu = () => setMenuOpen(false)
+  useBack(menuOpen ? closeMenu : undefined)
 
   const reload = async () => {
     const loaded = await repository.loadProfiles()
@@ -49,26 +55,46 @@ export function App() {
     setPlace(id)
     setExerciseId(undefined)
     setOpenItem(item)
+    closeMenu()
   }
+  const modules = (
+    <nav aria-label="Modules" className="modules">
+      {PLACES.map((p) => (
+        <button key={p.id} aria-current={p.id === place ? 'page' : undefined} onClick={() => go(p.id)}>{p.title}</button>
+      ))}
+    </nav>
+  )
   return (
     <div className="page">
-      <header>
-        <h1>Guitar Trainer</h1>
-        {!running && <ProfileBar profiles={profiles} active={active} onChange={reload} />}
-      </header>
-      {!running && <nav aria-label="Modules" className="modules">
-        {PLACES.map((p) => (
-          <button key={p.id} aria-current={p.id === place ? 'page' : undefined} onClick={() => go(p.id)}>{p.title}</button>
-        ))}
-      </nav>}
-      {quiz && (
+      {/* A practice session has a bar of its own */}
+      {!running && (
+        <header onKeyDown={(e) => { if (e.key === 'Escape') closeMenu() }}>
+          <div className="top">
+            {narrow ? <h1>{PLACES.find((p) => p.id === place)!.title}</h1> : modules}
+            <button aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+              {narrow ? '☰ Menu' : <><span className="profile-name">{active.name}</span> ▾</>}
+            </button>
+          </div>
+          {menuOpen && (
+            <div className="menu">
+              {narrow && modules}
+              <ProfileBar profiles={profiles} active={active} onChange={reload} />
+            </div>
+          )}
+        </header>
+      )}
+      {quiz && (narrow ? (
+        <select className="wide" aria-label="Exercise" value={exercise!.id} onChange={(e) => setExerciseId(e.target.value)}>
+          {quiz.exercises.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+        </select>
+      ) : (
         <nav aria-label="Exercises">
           {quiz.exercises.map((e) => (
             <button key={e.id} aria-current={e === exercise ? 'page' : undefined}
               onClick={() => setExerciseId(e.id)}>{e.title}</button>
           ))}
         </nav>
-      )}
+      ))}
       <main>
         {place === 'session' && <SessionsScreen key={active.id} profileId={active.id} onRunning={setRunning} />}
         {exercise && <ExerciseScreen key={`${active.id}/${exercise.id}`} profileId={active.id} exercise={exercise} />}

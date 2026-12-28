@@ -4,13 +4,14 @@ import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Sett
 import { patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { midiAt } from '../../core/theory/fretboard'
+import { Panel } from '../../ui/Panel'
 import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
 import { AutoTempoSettings } from '../practice/AutoTempoSettings'
 import { KeySettings } from '../practice/KeySettings'
 import { isTyping, type KeyBindings } from '../practice/keys'
+import { PlayerControls } from '../practice/PlayerControls'
 import { useSession, type SessionControl } from '../practice/session'
 import { RatingRow } from '../practice/RatingRow'
-import { TempoButtons } from '../practice/TempoButtons'
 import { ScaleNeck } from './ScaleNeck'
 import { TabView } from './TabView'
 
@@ -159,16 +160,11 @@ export function Player({ profileId, pattern, start, session }: Props) {
 
   return (
     <>
-      <div className="row">
-        <button className="primary" onClick={() => (playing ? stop() : void play())}>
-          {playing ? 'Stop (Space)' : 'Play (Space)'}
-        </button>
-        <TempoButtons value={tempo} unit="BPM" onChange={changeTempo} />
-        <input type="range" aria-label="Tempo" min={MIN_TEMPO} max={MAX_TEMPO} value={tempo}
-          onChange={(e) => changeTempo(Number(e.target.value))} />
-        <span role="status">{countdown > 0 ? <strong className="count">{countdown}</strong> : message}</span>
-      </div>
-      <div className="row">
+      <PlayerControls playing={playing} stopName="Stop" onToggle={() => (playing ? stop() : void play())}
+        tempo={{ value: tempo, unit: 'BPM', min: MIN_TEMPO, max: MAX_TEMPO, onChange: changeTempo }}
+        rating={{ keys, disabled: !hasPlayed, pending, coach, onRate: rate }}
+        info={<span role="status">{countdown > 0 ? <strong className="count">{countdown}</strong> : message}</span>} />
+      <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
         <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> Play the notes</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
@@ -183,7 +179,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
-      </div>
+      </div></Panel>
       <TabView pattern={pattern} position={position} />
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}

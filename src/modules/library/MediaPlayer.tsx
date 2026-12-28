@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkSection, formatTime, parseTime, type MediaItem } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
+import { Panel } from '../../ui/Panel'
 import { errorText, repository } from '../../ui/services'
+import { PlayerControls } from '../practice/PlayerControls'
 import { useSession, type SessionControl } from '../practice/session'
-import { TempoButtons } from '../practice/TempoButtons'
 import { AudioDeck } from './AudioDeck'
 import type { Deck, DeckEvents } from './deck'
 import { PositionBar } from './PositionBar'
 import { PracticePanel } from './PracticePanel'
-import { usePractice, usePracticeKeys, type PlayerStart } from './usePractice'
+import { ratingOf, usePractice, usePracticeKeys, type PlayerStart } from './usePractice'
 import { YouTubeDeck } from './YouTubeDeck'
 
 export interface PlayerProps {
@@ -217,6 +218,8 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     }).then((lick) => onLickMade?.(lick), report)
   }
   const timesChanged = section.from !== item.start || section.to !== item.end
+  const sectionName = section.problem || (section.from === null && section.to === null) ? ''
+    : ` ${section.from === null ? 'start' : formatTime(section.from)}–${section.to === null ? 'end' : formatTime(section.to)}`
   const slower = realRate !== undefined && Math.abs(realRate * 100 - speed) > 1
 
   return (
@@ -225,31 +228,28 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
         ? <YouTubeDeck videoId={item.source.videoId} events={events} />
         : item.source.type === 'audio' && <AudioDeck fileId={item.source.fileId} name={item.source.name} events={events} />}
       {practice.error && <p role="alert" className="error">{practice.error}</p>}
-      <div className="row">
-        <button className="primary" disabled={!deck || section.problem !== ''} onClick={toggle}>
-          {playing ? 'Pause (Space)' : 'Play (Space)'}
-        </button>
-        <button disabled={!deck || section.problem !== ''} onClick={() => {
+      <PlayerControls playing={playing} stopName="Pause" disabled={!deck || section.problem !== ''} onToggle={toggle}
+        onRestart={() => {
           clearTimeout(gapTimer.current)
           control.current?.onPlay()
           if (deck) run(deck, true)
-        }}>From the start</button>
-        <TempoButtons value={speed} unit="%" onChange={practice.changeSpeed} />
-        <input type="range" aria-label="Speed" min={PERCENT.min} max={PERCENT.max} value={speed}
-          onChange={(e) => practice.changeSpeed(Number(e.target.value))} />
-        {item.bpm && <span>{Math.round((item.bpm * speed) / 100)} BPM</span>}
-        <span role="status">{practice.message}</span>
-      </div>
+        }}
+        tempo={{ value: speed, unit: '%', min: PERCENT.min, max: PERCENT.max, onChange: practice.changeSpeed }}
+        rating={ratingOf(practice, playing)}
+        info={<>
+          {item.bpm && <span>{Math.round((item.bpm * speed) / 100)} BPM</span>}
+          <span role="status">{practice.message}</span>
+        </>} />
       <PositionBar now={now} duration={deck?.duration() || 0} from={section.from} to={section.to}
         slider={item.source.type === 'audio'} onSeek={seek} />
       {slower && hasPlayed && <p className="hint">This video is really playing at {Math.round(realRate * 100)}%.</p>}
+      <Panel id="section" title={<>Section and repeats<span className="hint">{sectionName}</span></>}>
       <div className="row">
         <label>From <input className="time" value={startText} placeholder="start" onChange={(e) => setStartText(e.target.value)} /></label>
         <button disabled={!deck} onClick={() => setStartText(formatTime(deck!.time()))}>Set to now</button>
         <label>to <input className="time" value={endText} placeholder="end" onChange={(e) => setEndText(e.target.value)} /></label>
         <button disabled={!deck} onClick={() => setEndText(formatTime(deck!.time()))}>Set to now</button>
       </div>
-      {section.problem && <p role="alert" className="error">{section.problem}</p>}
       <div className="row">
         {!session && <label><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Repeat</label>}
         {(loop || session) && (
@@ -264,6 +264,8 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
           <button onClick={makeLick}>Send this part to Licks</button>
         )}
       </div>
+      </Panel>
+      {section.problem && <p role="alert" className="error">{section.problem}</p>}
       <PracticePanel practice={practice} playing={playing} improv={item.kind === 'improv'} />
     </>
   )

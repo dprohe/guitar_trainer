@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { moduleTitle, SESSION_MODULES, type Activity, type SessionModule } from '../../core/session/activities'
 import { MAX_AMOUNT, MAX_WEIGHT, newBlock, type Block, type SessionTemplate, type Weights } from '../../core/session/template'
+import { useBack } from '../../ui/back'
 import { errorText, repository } from '../../ui/services'
 
 const WEIGHTS: readonly { key: keyof Weights; label: string }[] = [
@@ -17,6 +18,7 @@ interface Props {
 export function TemplateEditor({ start, isNew, activities, onDone }: Props) {
   const [template, setTemplate] = useState(start)
   const [error, setError] = useState('')
+  useBack(onDone)
   const { blocks, weights } = template
   const change = (part: Partial<SessionTemplate>) => { setTemplate({ ...template, ...part }); setError('') }
   const setBlock = (index: number, block: Block) => change({ blocks: blocks.with(index, block) })

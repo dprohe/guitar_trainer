@@ -37,6 +37,7 @@ test('quiz results survive a restart and stay with their profile', async ({}, in
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Progress', exact: true }).click()
   await expect(page.getByTestId('overall')).toContainText(expected)
+  await page.getByRole('button', { name: 'Player 1' }).click()
   await page.getByRole('button', { name: 'Add profile' }).click()
   await page.getByLabel('Profile name').fill('Sam')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -67,7 +68,7 @@ test('every exercise starts and accepts an answer', async ({}, info) => {
     await page.keyboard.press('Escape')
   }
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(380, 760))
-  await page.getByRole('button', { name: 'Chords', exact: true }).click()
+  await page.getByLabel('Exercise').selectOption('Chords')
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await page.screenshot({ path: info.outputPath('phone.png') })
   expect(errors).toEqual([])

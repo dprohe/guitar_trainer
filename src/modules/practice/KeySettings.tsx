@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useKeyboard } from '../../ui/device'
 import { bind, DEFAULT_KEYS, keyName, RESERVED, SCORES, type KeyBindings } from './keys'
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 
 export function KeySettings({ keys, onChange }: Props) {
   const [waiting, setWaiting] = useState<number>()
+  const keyboard = useKeyboard()
 
   useEffect(() => {
     if (waiting === undefined) return
@@ -22,6 +24,7 @@ export function KeySettings({ keys, onChange }: Props) {
     return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [waiting, keys, onChange])
 
+  if (!keyboard) return null
   return (
     <details>
       <summary>Rating keys</summary>

@@ -49,3 +49,6 @@ Android command-line tools in `../android-sdk`, next to this repository.
 
 `android-sdk/user-home` holds the key that signs the app. If it is deleted, Android refuses to update the
 installed app, and removing the app to reinstall it also removes the progress saved on the phone.
+
+Keyboard shortcuts are only shown on a touch screen once a connected keyboard has been used. Options fold away in
+panels, which start closed on small screens; each device remembers which ones were left open.

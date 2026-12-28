@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { TONES, type Tone } from '../../audio/tones'
 import { judge } from '../../core/quiz/common'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
+import { useBack } from '../../ui/back'
+import { useKeyboard, useNarrow } from '../../ui/device'
+import { Panel } from '../../ui/Panel'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
+import { Shortcut } from '../../ui/Shortcut'
 import type { SessionControl } from '../practice/session'
 import { QuestionBoard } from './QuestionBoard'
 
@@ -39,6 +43,10 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   const replays = useRef(0)
   /** When the current sound finishes */
   const soundEnd = useRef(0)
+
+  const keyboard = useKeyboard()
+  const narrow = useNarrow()
+  useBack(onExit)
 
   const answered = response !== undefined
   const correct = answered && judge(question, response)
@@ -152,10 +160,30 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     !answered ? '' : question.answers.includes(id) ? 'right' : response.includes(id) ? 'wrong' : ''
   const single = question.response === 'choice' && question.options.find((o) => o.id === question.answers[0])
 
+  const actions = (
+    <div className="row">
+      {question.response === 'notes' && !answered && (
+        <button className="primary" disabled={picked.length === 0} onClick={() => submit(picked)}>Check<Shortcut k="Enter" /></button>
+      )}
+      <button className={question.listen ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
+      <button disabled={!answered} onClick={next}>Next<Shortcut k="Enter" /></button>
+    </div>
+  )
+  const feedback = (
+    <div role="status" className="feedback">
+      {answered && (
+        <>
+          <strong>{correct ? '✓ Correct' : single ? `✗ That was ${single.label}` : '✗ Not quite'}</strong>
+          <div>{question.reveal}</div>
+        </>
+      )}
+    </div>
+  )
+
   return (
     <section>
       <div className="row spread">
-        {onExit ? <button onClick={onExit}>End (Esc)</button> : <strong>{exercise.title}</strong>}
+        {onExit ? <button onClick={onExit}>End<Shortcut k="Esc" /></button> : <strong>{exercise.title}</strong>}
         <span data-testid="score">{score.right} of {score.total} correct</span>
       </div>
       <h2>{question.ask}</h2>
@@ -167,28 +195,14 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
         {question.options.map((o, i) => (
           <button key={o.id} className={mark(o.id)} disabled={answered} onClick={() => choose(o.id)}
             aria-pressed={question.response === 'notes' ? (response ?? picked).includes(o.id) : undefined}>
-            <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd> {o.label}
+            {keyboard && <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd>} {o.label}
           </button>
         ))}
       </div>
-      <div className="row">
-        {question.response === 'notes' && !answered && (
-          <button className="primary" disabled={picked.length === 0} onClick={() => submit(picked)}>Check (Enter)</button>
-        )}
-        <button className={question.listen ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again (Space)</button>
-        <button disabled={!answered} onClick={next}>Next (Enter)</button>
+      {narrow ? <div className="dock">{feedback}{actions}</div> : <>{actions}{feedback}</>}
+      <Panel id="quiz" title="Options"><div className="row">
         <label><input type="checkbox" checked={autoAdvance}
           onChange={(e) => setAutoAdvance(e.target.checked)} /> Continue when correct</label>
-      </div>
-      <div role="status" className="feedback">
-        {answered && (
-          <>
-            <strong>{correct ? '✓ Correct' : single ? `✗ That was ${single.label}` : '✗ Not quite'}</strong>
-            <div>{question.reveal}</div>
-          </>
-        )}
-      </div>
-      <div className="row">
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
         <label>Sound{' '}
@@ -199,7 +213,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
-      </div>
+      </div></Panel>
       {error && <p role="alert" className="error">{error}</p>}
     </section>
   )

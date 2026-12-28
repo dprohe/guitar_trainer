@@ -8,6 +8,8 @@
   --axis: light-dark(#c2c2c2, #474747);
   --series: light-dark(#257de0, #338ced);
   --track: light-dark(#e7e7e7, #303030);
+  --names: 4.5rem;
+  --fret: 34px;
   --good: #0aac23;
   --bad: #dc3c3d;
   font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -17,12 +19,17 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 .page { max-width: 960px; margin: 0 auto; padding: 16px; }
-header, .spread { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.top, .spread { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 h1 { font-size: 1.5rem; margin: 0; }
 h2 { font-size: 1.25rem; }
 h3 { font-size: 1rem; margin: 24px 0 8px; }
 .row, nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
-header .row { margin: 0; }
+.top { flex-wrap: nowrap; }
+.top nav { margin: 0; gap: 6px; }
+.top > button { white-space: nowrap; }
+.top .modules button { padding: 8px 10px; }
+.profile-name { display: inline-block; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.menu { margin: 8px 0; padding: 4px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
 button, select, input:not([type='checkbox'], [type='range']) {
   font: inherit; color: inherit; background: var(--surface);
@@ -55,7 +62,7 @@ kbd { font: inherit; font-size: 0.8rem; color: var(--muted); margin-right: 4px; 
   background: linear-gradient(var(--axis), var(--axis)) center / 100% var(--gauge) no-repeat;
 }
 .fret.open { border-right: 6px solid var(--muted); }
-.fret-number { text-align: center; color: var(--muted); font-size: 0.75rem; padding-top: 4px; white-space: nowrap; }
+.fret-number { width: 0; min-width: 100%; text-align: center; color: var(--muted); font-size: 0.75rem; padding-top: 4px; white-space: nowrap; }
 .spot { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; }
 .spot:hover:not(:disabled), .spot:focus-visible { background: color-mix(in srgb, var(--series) 45%, transparent); }
 .marker, .heat { display: grid; place-items: center; height: 26px; font-size: 0.75rem; font-weight: 600; }
@@ -146,3 +153,55 @@ ol .row { margin: 4px 0; }
 .end { justify-content: flex-end; flex-wrap: nowrap; margin: 0; }
 .session-bar { position: sticky; top: 0; z-index: 2000; margin: 12px 0; padding: 8px 16px; }
 .session-bar .row { margin: 4px 0; }
+.panel { margin: 12px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; }
+.panel summary { padding: 8px 0; font-weight: 500; }
+.panel summary .hint { font-weight: 400; }
+.panel[open] { padding-bottom: 4px; }
+.steps { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Phones and small windows. The query is repeated in device.ts. */
+@media (max-width: 700px), (max-height: 499px) {
+  :root { --names: 2.1rem; --fret: 25px; }
+  .page { padding: 8px; }
+  /* Leaves room to scroll everything out from behind the controls */
+  .page:has(.dock) { padding-bottom: 190px; }
+  section { padding: 12px; }
+  h1 { font-size: 1.25rem; }
+  h2 { font-size: 1.125rem; margin: 12px 0; }
+  .row { margin: 8px 0; }
+  .menu .modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .menu .modules button { min-height: 48px; }
+  .answers { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+  .answers button { padding: 6px 8px; min-height: 48px; }
+  .string-name { font-size: 0.75rem; line-height: 1.1; height: 38px; display: grid; align-items: center; }
+  .fret { height: 38px; }
+  .steps { width: 100%; gap: 4px; }
+  .steps button { flex: 1; padding: 8px 0; font-size: 0.875rem; white-space: nowrap; }
+  .panel summary { min-height: 44px; }
+  .score { max-height: 50vh; }
+  .video { min-height: 0; }
+  .session-bar { padding: 4px 8px; margin: 0 0 8px; }
+  .session-bar button { padding: 6px 10px; }
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 2000; padding: 6px 8px 8px;
+    background: var(--surface); border-top: 1px solid var(--axis); box-shadow: 0 -2px 8px #0002;
+  }
+  .dock-info { display: flex; justify-content: space-between; gap: 12px; min-height: 1.5rem; font-size: 0.875rem; }
+  .dock-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; }
+  .dock-row button { flex: 1; min-height: 48px; padding: 4px; }
+  .dock-row .play { flex: 2; min-width: 72px; }
+  .dock-row .tempo { min-width: 3.5rem; font-size: 0.9375rem; }
+  .dock .scores { grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .dock .scores button { min-height: 46px; padding: 2px 0; align-content: center; }
+  .dock .feedback { min-height: 0; margin: 0; }
+  .dock .row { margin: 4px 0 0; }
+  .dock .row button { flex: 1; min-height: 48px; }
+}
+/* On its side, a phone has width to spare but hardly any height. */
+@media (min-width: 701px) and (max-height: 499px) {
+  .page:has(.dock) { padding-bottom: 110px; }
+  .dock:has(.dock-row) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: center; }
+  .dock-info { grid-column: 1 / -1; }
+  .dock-row { margin: 0; }
+  .score { max-height: 65vh; }
+}

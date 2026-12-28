@@ -1,3 +1,4 @@
+import { useBack } from '../../ui/back'
 import { useState } from 'react'
 import { moduleTitle, type Activity } from '../../core/session/activities'
 import { buildPlan, shuffleSteps, swapStep, type Step } from '../../core/session/plan'
@@ -16,6 +17,7 @@ export function PlanPreview({ template: initial, activities, onStart, onBack }: 
   const [template, setTemplate] = useState(initial)
   const [plan, setPlan] = useState(() => buildPlan(initial, activities, Date.now(), Math.random))
   const [message, setMessage] = useState('')
+  useBack(onBack)
   const { steps, problems } = plan
   const change = (next: Step[]) => { setPlan({ steps: next, problems }); setMessage('') }
 

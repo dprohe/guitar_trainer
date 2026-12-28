@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { changeSteps, parseCell, type CustomPattern } from '../../core/technique/customPattern'
 import { SUBDIVISIONS } from '../../core/technique/scalePatterns'
 import { STRING_NAMES, STRINGS } from '../../core/theory/fretboard'
+import { useBack } from '../../ui/back'
 import { errorText, repository } from '../../ui/services'
 
 interface Props {
@@ -23,6 +24,7 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
   const [draft, setDraft] = useState(start)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
+  useBack(onDone)
   const steps = numbers(0, draft.bars * draft.beatsPerBar * draft.stepsPerBeat - 1)
 
   const run = async (action: () => Promise<void>) => {

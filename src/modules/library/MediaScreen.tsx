@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { sourceKey, type MediaItem } from '../../core/library/media'
 import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
+import { useBack } from '../../ui/back'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
@@ -31,6 +32,7 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
   const [lick, setLick] = useState<MediaItem>()
   const [error, setError] = useState('')
   const { id, kind } = initial
+  useBack(session ? undefined : onBack)
 
   // Read again on each visit, since practicing changes the speed and scores.
   const load = useCallback(async (): Promise<PlayerStart> => {

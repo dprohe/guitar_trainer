@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { MediaItem, Setlist } from '../../core/library/media'
+import { useBack } from '../../ui/back'
 import { errorText, repository } from '../../ui/services'
 import { MediaScreen } from './MediaScreen'
 
@@ -49,6 +50,7 @@ export function Setlists({ profileId, songs, folders }: Props) {
 
 function Editor({ start, songs, isNew, onDone }: { start: Setlist; songs: MediaItem[]; isNew: boolean; onDone: () => void }) {
   const [list, setList] = useState(start)
+  useBack(onDone)
   const [error, setError] = useState('')
   const titleOf = (id: string) => songs.find((s) => s.id === id)?.title || 'Untitled video'
   const ids = list.itemIds.filter((id) => songs.some((s) => s.id === id))

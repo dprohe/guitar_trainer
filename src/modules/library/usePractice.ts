@@ -95,6 +95,10 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
 
 export type Practice = ReturnType<typeof usePractice>
 
+/** What the score buttons need */
+export const ratingOf = ({ keys, hasPlayed, pending, coach, rate }: Practice, playing: boolean) =>
+  ({ keys, disabled: !hasPlayed, pending, coach, onRate: (score: number) => rate(score, playing) })
+
 /** Space plays and pauses; the rating keys rate. */
 export function usePracticeKeys({ keys, rate }: Practice, playing: boolean, toggle: () => void) {
   useEffect(() => {

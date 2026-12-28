@@ -17,7 +17,7 @@ export function Fretboard({ strings, frets: [low, high], label, cell }: Props) {
   return (
     <div className="scroll">
       <div className="fretboard" role="group" aria-label={label}
-        style={{ gridTemplateColumns: `4.5rem repeat(${frets.length}, minmax(34px, 1fr))` }}>
+        style={{ gridTemplateColumns: `var(--names) repeat(${frets.length}, minmax(var(--fret), 1fr))` }}>
         {rows.map((string) => [
           <span key={`name${string}`} className="string-name">{STRING_NAMES[string]}</span>,
           ...frets.map((fret) => (

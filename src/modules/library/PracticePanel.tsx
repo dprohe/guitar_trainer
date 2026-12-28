@@ -1,14 +1,13 @@
 import { AutoTempoSettings } from '../practice/AutoTempoSettings'
 import { KeySettings } from '../practice/KeySettings'
 import { RatingRow } from '../practice/RatingRow'
-import type { Practice } from './usePractice'
+import { ratingOf, type Practice } from './usePractice'
 
 export function PracticePanel({ practice, playing, improv }: { practice: Practice; playing: boolean; improv: boolean }) {
-  const { keys, hasPlayed, pending, recent, coach, auto, rate, changeAuto, changeKeys } = practice
+  const { keys, recent, auto, changeAuto, changeKeys } = practice
   return (
     <>
-      <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach}
-        onRate={(score) => rate(score, playing)} />
+      <RatingRow {...ratingOf(practice, playing)} recent={recent} />
       {!improv && <AutoTempoSettings value={auto} onChange={changeAuto} unit="%" />}
       <KeySettings keys={keys} onChange={changeKeys} />
     </>

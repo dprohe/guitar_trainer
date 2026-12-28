@@ -1,4 +1,5 @@
 import type { AutoTempo, TempoRule } from '../../core/technique/coach'
+import { Panel } from '../../ui/Panel'
 import { SCORES } from './keys'
 
 interface Props {
@@ -21,11 +22,9 @@ export function AutoTempoSettings({ value, onChange, unit = 'BPM' }: Props) {
   const above = SCORES.filter((s) => s > value.down.score)
   const below = SCORES.filter((s) => s < value.up.score)
   return (
-    <fieldset>
-      <legend>
+    <Panel id="auto" title={`Automatic ${unit === '%' ? 'speed' : 'tempo'}: ${value.enabled ? 'on' : 'off'}`}>
         <label><input type="checkbox" checked={value.enabled}
           onChange={(e) => onChange({ ...value, enabled: e.target.checked })} /> Change the tempo automatically</label>
-      </legend>
       {value.enabled ? (
         <>
           <p className="line">Speed up by {select('up', 'step', 'Speed up by', range(20))} {unit}{' '}
@@ -36,6 +35,6 @@ export function AutoTempoSettings({ value, onChange, unit = 'BPM' }: Props) {
             of {select('down', 'score', 'Low score', below)} or less.</p>
         </>
       ) : <p className="hint">The tempo only changes when you change it.</p>}
-    </fieldset>
+    </Panel>
   )
 }

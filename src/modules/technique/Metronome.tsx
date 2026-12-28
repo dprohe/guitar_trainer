@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SoundEvent } from '../../core/events'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO } from '../../core/technique/coach'
+import { useKeepAwake } from '../../ui/device'
 import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
+import { Shortcut } from '../../ui/Shortcut'
 import { isTyping } from '../practice/keys'
 import { TempoButtons } from '../practice/TempoButtons'
 
@@ -19,6 +21,7 @@ export function Metronome({ profileId }: { profileId: string }) {
   const [error, setError] = useState('')
   const latest = useRef(DEFAULTS)
   const taps = useRef<number[]>([])
+  useKeepAwake(playing)
 
   useEffect(() => {
     let current = true
@@ -94,9 +97,9 @@ export function Metronome({ profileId }: { profileId: string }) {
   return (
     <section>
       <div className="row">
-        <button className="primary" onClick={() => void toggle()}>{playing ? 'Stop (Space)' : 'Start (Space)'}</button>
+        <button className="primary" onClick={() => void toggle()}>{playing ? 'Stop' : 'Start'}<Shortcut k="Space" /></button>
         <TempoButtons value={tempo} unit="BPM" onChange={(next) => change({ tempo: clampTempo(next) })} />
-        <button onClick={tap}>Tap tempo (T)</button>
+        <button onClick={tap}>Tap tempo<Shortcut k="T" /></button>
       </div>
       <input type="range" aria-label="Tempo" className="wide" min={MIN_TEMPO} max={MAX_TEMPO} value={tempo}
         onChange={(e) => change({ tempo: Number(e.target.value) })} />

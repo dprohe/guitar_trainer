@@ -3,6 +3,8 @@ import { formatTime } from '../../core/library/media'
 import { isQuiz, moduleTitle } from '../../core/session/activities'
 import { fitSteps, type Step } from '../../core/session/plan'
 import { totalSeconds, type StepRecord } from '../../core/session/record'
+import { useBack } from '../../ui/back'
+import { useKeepAwake } from '../../ui/device'
 import { errorText, repository } from '../../ui/services'
 import type { SessionControl } from '../practice/session'
 import { ActivityView } from './ActivityView'
@@ -30,6 +32,9 @@ export function RunSession({ profileId, name, steps: planned, onEnd }: Props) {
   /** Seconds spent on this activity, leaving out pauses */
   const [elapsed, setElapsed] = useState(0)
   const [paused, setPaused] = useState(false)
+  useKeepAwake(!paused)
+  // Leaving is a choice of its own, so Back only pauses.
+  useBack(() => setPaused(true))
   /** After the last repeat, there is a moment to rate it */
   const [resting, setResting] = useState(false)
   /** Seconds until moving on; null while waiting for the user */
