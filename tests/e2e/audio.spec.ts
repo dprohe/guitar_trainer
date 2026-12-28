@@ -48,7 +48,7 @@ test('any position in an audio file can be reached to set the start and end', as
   const box = (name: string) => page.getByLabel(name, { exact: true })
   await page.getByRole('button', { name: 'Licks' }).click()
   await choose(app, [file])
-  await page.getByRole('button', { name: 'Add audio files' }).click()
+  await page.getByRole('button', { name: 'Add audio or tab files' }).click()
   await page.getByRole('button', { name: 'Long' }).click()
 
   // While paused: drag, step and type.
@@ -111,11 +111,11 @@ test('audio files are linked, loop at any speed, and are found again after movin
   let { app, page } = await launch(dataDir)
   await page.getByRole('button', { name: 'Songs' }).click()
   await choose(app, [])
-  await page.getByRole('button', { name: 'Add audio files' }).click()
+  await page.getByRole('button', { name: 'Add audio or tab files' }).click()
   await choose(app, [tagged, plain])
-  await page.getByRole('button', { name: 'Add audio files' }).click()
+  await page.getByRole('button', { name: 'Add audio or tab files' }).click()
   await expect(page.getByText('Added 2 files.')).toBeVisible()
-  await page.getByRole('button', { name: 'Add audio files' }).click()
+  await page.getByRole('button', { name: 'Add audio or tab files' }).click()
   await expect(page.getByText('Added 0 files. 2 already here.')).toBeVisible()
   await expect(page.getByRole('row', { name: /Slow Blues The Testers Blues 80/ })).toBeVisible()
   await page.screenshot({ path: info.outputPath('library.png'), fullPage: true })

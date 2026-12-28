@@ -1,8 +1,11 @@
 import { repository } from './services'
 
-/** What can be read from an audio file's tags; empty where a tag is missing */
-export interface AudioFile {
+export type FileType = 'audio' | 'tab'
+
+/** Details come from an audio file's tags; empty where a tag is missing, and for tabs */
+export interface PickedFile {
   path: string
+  type: FileType
   title: string
   artist: string
   genre: string
@@ -13,7 +16,7 @@ declare global {
   interface Window {
     /** Provided by the Windows app; missing in a plain browser */
     desktop?: {
-      pickAudio(many: boolean): Promise<AudioFile[]>
+      pickFiles(many: boolean, type: FileType | 'any'): Promise<PickedFile[]>
       fileExists(path: string): Promise<boolean>
     }
   }
@@ -21,9 +24,9 @@ declare global {
 
 export const canUseFiles = () => window.desktop !== undefined
 
-export const pickAudio = async (many: boolean) => (await window.desktop?.pickAudio(many)) ?? []
+export const pickFiles = async (many: boolean, type: FileType | 'any') => (await window.desktop?.pickFiles(many, type)) ?? []
 
-export const audioUrl = (path: string) => `app://guitar-trainer/audio?path=${encodeURIComponent(path)}`
+export const fileUrl = (path: string) => `app://guitar-trainer/file?path=${encodeURIComponent(path)}`
 
 /** Where a linked file is on this computer, or null if it cannot be found. */
 export async function findFile(fileId: string): Promise<string | null> {

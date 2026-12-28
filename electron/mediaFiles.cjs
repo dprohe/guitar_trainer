@@ -3,8 +3,13 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
 
-const TYPES = {
+const AUDIO = {
   '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.flac': 'audio/flac', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg',
+}
+const TAB = Object.fromEntries(['.gp', '.gp3', '.gp4', '.gp5', '.gpx', '.mxl', '.musicxml', '.xml'].map((t) => [t, 'application/octet-stream']))
+const TYPES = { ...AUDIO, ...TAB }
+const FILTERS = {
+  any: { name: 'Audio and tabs', types: TYPES }, audio: { name: 'Audio', types: AUDIO }, tab: { name: 'Tabs', types: TAB },
 }
 const typeOf = (file) =>
   typeof file === 'string' && path.isAbsolute(file) ? TYPES[path.extname(file).toLowerCase()] : undefined
@@ -16,7 +21,7 @@ const isFile = async (file) => {
 }
 
 /** Sends the part of the file that the player asks for, so that it can jump around in it. */
-async function serveAudio(request, file) {
+async function serveFile(request, file) {
   if (!(await isFile(file))) return new Response('Not found', { status: 404 })
   const { size } = await fs.promises.stat(file)
   const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') ?? '')
@@ -29,7 +34,10 @@ async function serveAudio(request, file) {
 }
 
 async function describe(file) {
-  const found = { path: file, title: '', artist: '', genre: '', bpm: null }
+  const isTab = path.extname(file).toLowerCase() in TAB
+  const found = { path: file, type: isTab ? 'tab' : 'audio', title: '', artist: '', genre: '', bpm: null }
+  // Tabs are read where they are shown.
+  if (isTab) return found
   try {
     const { parseFile } = await import('music-metadata')
     const { common } = await parseFile(file, { skipCovers: true })
@@ -44,17 +52,18 @@ async function describe(file) {
   return found
 }
 
-function handleAudioFiles() {
-  ipcMain.handle('audio:pick', async (event, many) => {
+function handleMediaFiles() {
+  ipcMain.handle('files:pick', async (event, many, kind) => {
+    const { name, types } = FILTERS[kind] ?? FILTERS.any
     const { filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
       properties: many ? ['openFile', 'multiSelections'] : ['openFile'],
-      filters: [{ name: 'Audio', extensions: Object.keys(TYPES).map((t) => t.slice(1)) }],
+      filters: [{ name, extensions: Object.keys(types).map((t) => t.slice(1)) }],
     })
     const files = []
     for (const file of filePaths) if (typeOf(file)) files.push(await describe(file))
     return files
   })
-  ipcMain.handle('audio:exists', (_event, file) => isFile(file))
+  ipcMain.handle('files:exists', (_event, file) => isFile(file))
 }
 
-module.exports = { handleAudioFiles, serveAudio }
+module.exports = { handleMediaFiles, serveFile }

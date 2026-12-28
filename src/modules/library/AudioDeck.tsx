@@ -1,56 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
-import { audioUrl, canUseFiles, findFile, pickAudio, relinkFile } from '../../ui/files'
-import { errorText, repository } from '../../ui/services'
+import { useCallback, useEffect, useRef } from 'react'
+import { fileUrl } from '../../ui/files'
 import type { DeckEvents } from './deck'
+import { LinkedFile } from './LinkedFile'
+import { VolumeSlider } from './VolumeSlider'
 
 interface Props {
   fileId: string
-  /** Name of the file, shown when it has to be found again */
   name: string
   events: DeckEvents
 }
 
 export function AudioDeck({ fileId, name, events }: Props) {
+  return (
+    <LinkedFile fileId={fileId} name={name} type="audio">
+      {(path) => <Player path={path} name={name} events={events} />}
+    </LinkedFile>
+  )
+}
+
+function Player({ path, name, events }: { path: string; name: string; events: DeckEvents }) {
   const element = useRef<HTMLAudioElement>(null)
   const latest = useRef(events)
   useEffect(() => { latest.current = events }, [events])
-  /** null means the file is not where it used to be */
-  const [path, setPath] = useState<string | null>()
-  const [volume, setVolume] = useState<number>()
-  const [message, setMessage] = useState('')
+  const setVolume = useCallback((volume: number) => { if (element.current) element.current.volume = volume }, [])
 
-  useEffect(() => {
-    let current = true
-    Promise.all([findFile(fileId), repository.localSetting('mediaVolume', 0.8)]).then(([found, saved]) => {
-      if (!current) return
-      setVolume(saved)
-      setPath(found)
-    }, (e: unknown) => { if (current) latest.current.onError(errorText(e)) })
-    return () => { current = false }
-  }, [fileId])
-
-  useEffect(() => {
-    if (element.current && volume !== undefined) element.current.volume = volume
-  }, [volume, path])
-
-  const find = async () => {
-    try {
-      const [file] = await pickAudio(false)
-      if (!file) return
-      const others = await relinkFile(fileId, file.path)
-      setMessage(others ? `Also found ${others} other ${others === 1 ? 'file' : 'files'} from the same folder.` : '')
-      setPath(file.path)
-    } catch (e) {
-      latest.current.onError(errorText(e))
-    }
-  }
-
-  if (path === undefined) return null
-  if (path === null) {
-    return canUseFiles()
-      ? <p role="alert">“{name}” is not where it used to be. <button onClick={() => void find()}>Find the file</button></p>
-      : <p role="alert">Audio files can only be played in the Windows app.</p>
-  }
   const ready = (audio: HTMLAudioElement) => latest.current.onReady({
     // Pausing before playback has begun rejects the promise, which is harmless. Real problems reach onError.
     play: () => { audio.play().catch(() => undefined) },
@@ -62,7 +35,7 @@ export function AudioDeck({ fileId, name, events }: Props) {
   }, '')
   return (
     <div className="row">
-      <audio ref={element} src={audioUrl(path)} preload="auto"
+      <audio ref={element} src={fileUrl(path)} preload="auto"
         onLoadedMetadata={(e) => ready(e.currentTarget)}
         onPlaying={() => latest.current.onState('playing')}
         // Reaching the end also reports a pause, just before the end itself.
@@ -70,15 +43,7 @@ export function AudioDeck({ fileId, name, events }: Props) {
         onEnded={() => latest.current.onState('ended')}
         onError={() => latest.current.onError(`“${name}” could not be played. It may be damaged or in a format this app cannot read.`)} />
       <span>🎵 {name}</span>
-      <label>Volume{' '}
-        <input type="range" min={0} max={1} step={0.05} value={volume}
-          onChange={(e) => {
-            const next = Number(e.target.value)
-            setVolume(next)
-            repository.saveLocalSetting('mediaVolume', next).catch((x: unknown) => latest.current.onError(errorText(x)))
-          }} />
-      </label>
-      <span role="status">{message}</span>
+      <VolumeSlider onChange={setVolume} />
     </div>
   )
 }

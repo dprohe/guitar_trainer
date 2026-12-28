@@ -3,3 +3,7 @@ dist/
 test-results/
 playwright-report/
 *.log
+
+# Copied from alphaTab by the build
+public/font/
+public/soundfont/

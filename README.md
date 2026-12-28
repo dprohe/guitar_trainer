@@ -5,7 +5,7 @@ An app to help with building guitar skills.
 - **Fretboard:** name a note, find a note, name a triad
 - **Theory:** name chords and scales, fill in missing notes, write scales and chords, chords in a key
 - **Songs, Licks and Improv:** YouTube videos and your own audio files (MP3, M4A, FLAC, WAV, OGG)
-  at any speed, looped sections, folders, tags and setlists. Audio files are linked, not copied
+  and tabs (Guitar Pro 3 to 8, MusicXML) at any speed, looped sections, folders, tags and setlists. Files are linked, not copied
 - **Technique:** scale shapes, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
   remembered tempos and automatic tempo changes, plus a metronome
 
@@ -35,4 +35,4 @@ npm run build && npm run test:e2e   # full app and audio timing
 - `src/audio` – instrument sounds and the note scheduler.
 - `src/data` – saved profiles, answers and settings.
 - `src/modules`, `src/ui` – screens.
-- `electron` – the Windows app window and access to audio files.
+- `electron` – the Windows app window and access to audio and tab files.

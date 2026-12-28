@@ -6,7 +6,9 @@ import { errorText, repository, stopAudio } from '../../ui/services'
 import { DEFAULT_KEYS } from '../practice/keys'
 import { RatingProgress } from '../practice/RatingProgress'
 import { MediaForm } from './MediaForm'
-import { MediaPlayer, type PlayerStart } from './MediaPlayer'
+import { MediaPlayer } from './MediaPlayer'
+import { TabPlayer } from './TabPlayer'
+import type { PlayerStart } from './usePractice'
 
 interface Props {
   profileId: string
@@ -54,6 +56,7 @@ export function MediaScreen({ profileId, item: initial, folders, autoPlay = fals
     setView(next)
   }
 
+  const Player = item.source.type === 'tab' ? TabPlayer : MediaPlayer
   return (
     <section>
       <div className="row">
@@ -73,7 +76,7 @@ export function MediaScreen({ profileId, item: initial, folders, autoPlay = fals
           <MediaForm start={item} folders={folders} isNew={false} onCancel={() => show('practice')} onDeleted={onBack}
             onSaved={(saved) => { setItem(saved); show('practice') }} />
         ) : start ? (
-          <MediaPlayer key={sourceKey(item.source)} profileId={profileId} item={item} start={start} autoPlay={autoPlay} onItemSaved={setItem}
+          <Player key={sourceKey(item.source)} profileId={profileId} item={item} start={start} autoPlay={autoPlay} onItemSaved={setItem}
             onFinished={onFinished} onLickMade={onOpenLick && setLick} />
         ) : <p>Loading…</p>}
     </section>

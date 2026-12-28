@@ -1,0 +1,340 @@
+import type { AlphaTabApi, model } from '@coderline/alphatab'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { parseBars, type BarRange } from '../../core/library/media'
+import { PERCENT } from '../../core/technique/coach'
+import { errorText, repository } from '../../ui/services'
+import { TempoButtons } from '../practice/TempoButtons'
+import { LinkedFile } from './LinkedFile'
+import type { PlayerProps } from './MediaPlayer'
+import { PracticePanel } from './PracticePanel'
+import { bestTrack, loadAlphaTab, loadScore, trackName } from './tabFile'
+import { usePractice, usePracticeKeys } from './usePractice'
+import { VolumeSlider } from './VolumeSlider'
+
+type CountIn = 'every' | 'start' | 'never'
+type Notation = 'tab' | 'both' | 'notes'
+interface Mix { mute: number[]; solo: number[] }
+
+/**
+ * alphaTab passes its sound through the UI thread. This much is kept in reserve, so that a busy
+ * moment does not drop beats. Changes to the sound take about as long to be heard.
+ */
+const BUFFER_MS = 1200
+const CLICK_VOLUME = 0.8
+
+export function TabPlayer(props: PlayerProps) {
+  const { source } = props.item
+  if (source.type !== 'tab') return null
+  return (
+    <LinkedFile fileId={source.fileId} name={source.name} type="tab">
+      {(path) => <Player key={path} {...props} path={path} />}
+    </LinkedFile>
+  )
+}
+
+function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinished, onLickMade }: PlayerProps & { path: string }) {
+  const practice = usePractice(profileId, item, start)
+  const { speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
+  const box = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const [api, setApi] = useState<AlphaTabApi>()
+  const [score, setScore] = useState<model.Score>()
+  const [ready, setReady] = useState(false)
+  const [renders, setRenders] = useState(0)
+  const [track, setTrack] = useState(item.track)
+  const [notation, setNotation] = useState<Notation>()
+  const [mix, setMix] = useState<Mix>({ mute: [], solo: [] })
+  const [metronome, setMetronome] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [loop, setLoop] = useState(item.kind !== 'song')
+  const [countIn, setCountIn] = useState<CountIn>(item.kind === 'lick' ? 'every' : 'start')
+  const [fromText, setFromText] = useState(item.bars ? String(item.bars.from) : '')
+  const [toText, setToText] = useState(item.bars ? String(item.bars.to) : '')
+  const [now, setNow] = useState({ bar: 1, bpm: 0 })
+  /** What to do as soon as the player has stopped */
+  const restart = useRef<'no' | 'plain' | 'counted'>('no')
+
+  const total = score?.masterBars.length ?? 0
+  const section = useMemo((): { bars: BarRange | null; problem: string } => {
+    try {
+      return { bars: total ? parseBars(fromText, toText, total) : null, problem: '' }
+    } catch (e) {
+      return { bars: null, problem: errorText(e) }
+    }
+  }, [fromText, toText, total])
+  const from = section.bars?.from
+  const to = section.bars?.to
+
+  // Open the file.
+  const savedTrack = useRef(item.track)
+  useEffect(() => {
+    let closed = false
+    let created: AlphaTabApi | undefined
+    const open = async () => {
+      const [at, loaded, view, savedMix, click] = await Promise.all([
+        loadAlphaTab(), loadScore(path), repository.preference<Notation>(profileId, 'tabNotation', 'tab'),
+        repository.preference<Mix>(profileId, `mix/${item.id}`, { mute: [], solo: [] }),
+        repository.preference(profileId, 'tabMetronome', false),
+      ])
+      if (closed) return
+      created = new at.AlphaTabApi(box.current!, {
+        core: { fontDirectory: '/font/' },
+        player: {
+          playerMode: at.PlayerMode.EnabledSynthesizer, soundFont: '/soundfont/sonivox.sf3', bufferTimeInMilliseconds: BUFFER_MS,
+          scrollElement: scroller.current!, enablePlaybackRangeSelection: false, enableSeekToClick: false,
+        },
+      })
+      created.error.on((e) => { if (!closed) setError(e.message) })
+      created.playerReady.on(() => { if (!closed) setReady(true) })
+      created.postRenderFinished.on(() => { if (!closed) setRenders((n) => n + 1) })
+      setScore(loaded)
+      setTrack(savedTrack.current !== undefined && loaded.tracks[savedTrack.current] ? savedTrack.current : bestTrack(loaded))
+      setNotation(view)
+      setMix(savedMix)
+      setMetronome(click)
+      setNow({ bar: 1, bpm: loaded.tempo })
+      setApi(created)
+    }
+    open().catch((e: unknown) => { if (!closed) setError(errorText(e)) })
+    return () => {
+      closed = true
+      created?.destroy()
+    }
+  }, [path, profileId, item.id, setError])
+
+  // Show the chosen part.
+  useEffect(() => {
+    if (!api || !score || track === undefined || !notation) return
+    for (const staff of score.tracks[track]!.staves) {
+      if (!staff.isStringed) continue
+      staff.showTablature = notation !== 'notes'
+      staff.showStandardNotation = notation !== 'tab'
+    }
+    api.renderScore(score, [track])
+  }, [api, score, track, notation])
+
+  useEffect(() => { if (api) api.playbackSpeed = speed / 100 }, [api, speed])
+  useEffect(() => { if (api) api.metronomeVolume = metronome ? CLICK_VOLUME : 0 }, [api, metronome])
+  useEffect(() => { if (api) api.isLooping = loop && countIn !== 'every' }, [api, loop, countIn])
+  useEffect(() => {
+    if (!api || !score || !ready) return
+    score.tracks.forEach((t, i) => {
+      api.changeTrackMute([t], mix.mute.includes(i))
+      api.changeTrackSolo([t], mix.solo.includes(i))
+    })
+  }, [api, score, ready, mix])
+
+  // The section to play. Setting it also moves the player to its start.
+  useEffect(() => {
+    if (!api || !score || !ready) return
+    const cache = api.tickCache
+    api.playbackRange = cache && from && to
+      ? { startTick: cache.getMasterBarStart(score.masterBars[from - 1]!), endTick: cache.getMasterBar(score.masterBars[to - 1]!).end }
+      : null
+  }, [api, score, ready, from, to])
+
+  const highlight = useCallback((first: number, last: number) => {
+    const bars = score!.tracks[track!]!.staves[0]!.bars
+    const start = bars[first - 1]!.voices[0]!.beats[0]
+    const end = bars[last - 1]!.voices[0]!.beats.at(-1)
+    if (start && end) api!.highlightPlaybackRange(start, end)
+  }, [api, score, track])
+  useEffect(() => {
+    if (!api || !score || track === undefined || renders === 0) return
+    if (from && to) highlight(from, to)
+    else api.clearPlaybackRangeHighlight()
+  }, [api, score, track, renders, from, to, highlight])
+
+  // Click to move, drag to choose bars.
+  useEffect(() => {
+    if (!api || !score) return
+    let first: model.Beat | undefined
+    let last: model.Beat | undefined
+    const barOf = (beat: model.Beat) => beat.voice.bar.index + 1
+    const off = [
+      api.beatMouseDown.on((beat) => { first = last = beat }),
+      api.beatMouseMove.on((beat) => {
+        if (!first || beat === last) return
+        last = beat
+        highlight(Math.min(barOf(first), barOf(beat)), Math.max(barOf(first), barOf(beat)))
+      }),
+      api.beatMouseUp.on(() => {
+        if (!first || !last) return
+        if (first === last) {
+          const tick = api.tickCache?.getBeatStart(first) ?? 0
+          const range = api.playbackRange
+          if (!range || (tick >= range.startTick && tick < range.endTick)) api.tickPosition = tick
+          else setMessage('That is outside the chosen bars.')
+        } else {
+          setFromText(String(Math.min(barOf(first), barOf(last))))
+          setToText(String(Math.max(barOf(first), barOf(last))))
+        }
+        first = last = undefined
+      }),
+    ]
+    return () => off.forEach((stop) => stop())
+  }, [api, score, highlight, setMessage])
+
+  const play = useCallback((counted: boolean) => {
+    if (!api) return
+    api.countInVolume = counted ? CLICK_VOLUME : 0
+    api.play()
+    setHasPlayed(true)
+  }, [api, setHasPlayed])
+
+  /** Goes back to the start of the section and plays from there. */
+  const playFromStart = useCallback((counted: boolean) => {
+    restart.current = counted ? 'counted' : 'plain'
+    api?.stop()
+  }, [api])
+
+  useEffect(() => {
+    if (!api) return
+    const off = [
+      api.playerFinished.on(() => {
+        const changed = settle()
+        if (!loop) onFinished?.()
+        // A new speed always gets a count-in, as in Technique.
+        else if (countIn === 'every') restart.current = 'counted'
+        else if (changed) playFromStart(true)
+      }),
+      api.playerStateChanged.on((e) => {
+        const next = restart.current
+        if (e.stopped && next !== 'no') {
+          restart.current = 'no'
+          play(next === 'counted')
+        } else setPlaying(e.state === 1)
+      }),
+      api.playerPositionChanged.on((e) => {
+        // The last notes may ring on slightly past the end of the section.
+        const tick = Math.min(e.currentTick, (api.playbackRange?.endTick ?? Infinity) - 1)
+        const bar = api.tickCache?.masterBars.find((b) => tick >= b.start && tick < b.end)
+        if (!bar) return
+        const next = { bar: bar.masterBar.index + 1, bpm: Math.round(e.modifiedTempo) }
+        setNow((old) => (old.bar === next.bar && old.bpm === next.bpm ? old : next))
+      }),
+    ]
+    return () => off.forEach((stop) => stop())
+  }, [api, loop, countIn, settle, onFinished, play, playFromStart])
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = setInterval(() => addSeconds(1), 1000)
+    return () => clearInterval(timer)
+  }, [playing, addSeconds])
+
+  const usable = ready && !section.problem
+  const toggle = useCallback(() => {
+    if (!api || !usable) return
+    if (playing) api.pause()
+    else play(countIn !== 'never')
+  }, [api, usable, playing, play, countIn])
+  usePracticeKeys(practice, playing, toggle)
+
+  const wantsPlay = useRef(autoPlay)
+  useEffect(() => {
+    if (!usable || !wantsPlay.current) return
+    wantsPlay.current = false
+    play(countIn !== 'never')
+  }, [usable, play, countIn])
+
+  const setVolume = useCallback((volume: number) => { if (api) api.masterVolume = volume }, [api])
+  const changeMix = (part: keyof Mix, index: number, on: boolean) => {
+    const next = { ...mix, [part]: on ? [...mix[part], index] : mix[part].filter((i) => i !== index) }
+    setMix(next)
+    repository.savePreference(profileId, `mix/${item.id}`, next).catch(report)
+  }
+  const changeTrack = (index: number) => {
+    setTrack(index)
+    repository.saveMedia({ ...item, track: index }).then(onItemSaved, report)
+  }
+  const changeNotation = (next: Notation) => {
+    setNotation(next)
+    repository.savePreference(profileId, 'tabNotation', next).catch(report)
+  }
+  const saveBars = () => {
+    repository.saveMedia({ ...item, bars: section.bars }).then((saved) => {
+      onItemSaved(saved)
+      setMessage('Bars saved')
+    }, report)
+  }
+  const makeLick = () => {
+    const at = Date.now()
+    repository.saveMedia({
+      ...item, id: crypto.randomUUID(), kind: 'lick', title: `${item.title} (${from === to ? `bar ${from}` : `bars ${from}–${to}`})`,
+      bars: section.bars, track: track!, parentId: item.id, createdAt: at, updatedAt: at,
+    }).then((lick) => onLickMade?.(lick), report)
+  }
+  const barsChanged = from !== item.bars?.from || to !== item.bars?.to
+  const hasTab = score && track !== undefined && score.tracks[track]!.staves.some((s) => s.isStringed)
+
+  return (
+    <>
+      {practice.error && <p role="alert" className="error">{practice.error}</p>}
+      <div className="row">
+        <button className="primary" disabled={!usable} onClick={toggle}>{playing ? 'Pause (Space)' : 'Play (Space)'}</button>
+        <button disabled={!usable} onClick={() => playFromStart(countIn !== 'never')}>From the start</button>
+        <TempoButtons value={speed} unit="%" onChange={practice.changeSpeed} />
+        <input type="range" aria-label="Speed" min={PERCENT.min} max={PERCENT.max} value={speed}
+          onChange={(e) => practice.changeSpeed(Number(e.target.value))} />
+        <span data-testid="now">Bar {now.bar} of {total || '…'}{now.bpm > 0 && ` · ${playing ? now.bpm : Math.round((score!.tempo * speed) / 100)} BPM`}</span>
+        <span role="status">{practice.message}</span>
+      </div>
+      <div className="row">
+        <label>Bars <input className="bar" aria-label="From bar" inputMode="numeric" value={fromText} placeholder="1"
+          onChange={(e) => setFromText(e.target.value)} /></label>
+        <label>to <input className="bar" aria-label="To bar" inputMode="numeric" value={toText} placeholder={total ? String(total) : 'end'}
+          onChange={(e) => setToText(e.target.value)} /></label>
+        {(fromText || toText) && <button onClick={() => { setFromText(''); setToText('') }}>Whole song</button>}
+        {barsChanged && !section.problem && <button onClick={saveBars}>Save these bars</button>}
+        {onLickMade && section.bars && <button onClick={makeLick}>Send these bars to Licks</button>}
+        <span className="hint">Drag across the music to choose bars, or click to move there.</span>
+      </div>
+      {section.problem && <p role="alert" className="error">{section.problem}</p>}
+      <div className="row">
+        <label><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Repeat</label>
+        <label>Count-in{' '}
+          <select value={countIn} onChange={(e) => setCountIn(e.target.value as CountIn)}>
+            <option value="every">Before every repeat</option><option value="start">Only at the start</option><option value="never">Never</option>
+          </select>
+        </label>
+        <label><input type="checkbox" checked={metronome} onChange={(e) => {
+          setMetronome(e.target.checked)
+          repository.savePreference(profileId, 'tabMetronome', e.target.checked).catch(report)
+        }} /> Metronome</label>
+        {hasTab && (
+          <label>Show{' '}
+            <select value={notation} onChange={(e) => changeNotation(e.target.value as Notation)}>
+              <option value="tab">Tab</option><option value="both">Tab and notation</option><option value="notes">Notation</option>
+            </select>
+          </label>
+        )}
+        <VolumeSlider key={api ? 'ready' : 'loading'} onChange={setVolume} />
+      </div>
+      {!api && !practice.error && <p>Loading…</p>}
+      <div className="score" ref={scroller}><div ref={box} /></div>
+      {score && (
+        <details open={score.tracks.length > 1}>
+          <summary>Tracks</summary>
+          <table className="tracks"><thead><tr><th>Show</th><th>Track</th><th>Mute</th><th>Solo</th></tr></thead><tbody>
+            {score.tracks.map((_, i) => {
+              const name = trackName(score, i)
+              return (
+                <tr key={i}>
+                  <td><input type="radio" name="track" aria-label={`Show ${name}`} checked={i === track} onChange={() => changeTrack(i)} /></td>
+                  <td>{name}</td>
+                  {(['mute', 'solo'] as const).map((part) => (
+                    <td key={part}><input type="checkbox" aria-label={`${part === 'mute' ? 'Mute' : 'Solo'} ${name}`}
+                      checked={mix[part].includes(i)} onChange={(e) => changeMix(part, i, e.target.checked)} /></td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody></table>
+          <p className="hint">Mute a part to play it yourself. Changes to the sound take about a second to be heard.</p>
+        </details>
+      )}
+      <PracticePanel practice={practice} playing={playing} improv={item.kind === 'improv'} />
+    </>
+  )
+}

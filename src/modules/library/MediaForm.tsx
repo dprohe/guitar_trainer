@@ -63,10 +63,10 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
         {field('tags', 'Tags', 'fingerstyle, easy')}
         {field('folder', 'Folder', 'Rock/Seventies', 'folders')}
         {field('bpm', 'Tempo at full speed (BPM)', 'optional')}
-        {field('from', 'Play from', 'start')}
-        {field('to', 'Play to', 'end')}
+        {source.type !== 'tab' && field('from', 'Play from', 'start')}
+        {source.type !== 'tab' && field('to', 'Play to', 'end')}
       </div>
-      {source.type === 'audio' && <p>File: {source.name}</p>}
+      {source.type !== 'youtube' && <p>File: {source.name}</p>}
       <datalist id="folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
       <p className="hint">Separate tags with commas. Use / for folders inside folders.</p>
       {error && <p role="alert" className="error">{error}</p>}

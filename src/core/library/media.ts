@@ -3,7 +3,12 @@ export type MediaKind = 'song' | 'lick' | 'improv'
 export type MediaSource =
   | { type: 'youtube'; videoId: string }
   /** Where the file is differs per device, so that is stored apart, under this id */
-  | { type: 'audio'; fileId: string; name: string }
+  | { type: 'audio' | 'tab'; fileId: string; name: string }
+
+export interface BarRange {
+  from: number
+  to: number
+}
 
 export interface MediaItem {
   id: string
@@ -20,6 +25,10 @@ export interface MediaItem {
   /** Part to play, in seconds; null means the very start or end */
   start: number | null
   end: number | null
+  /** For tabs, the bars to play (first is 1) in place of times; null or missing means all */
+  bars?: BarRange | null
+  /** For tabs, the part that is shown */
+  track?: number
   /** The song a lick was taken from */
   parentId?: string
   createdAt: number
@@ -94,6 +103,20 @@ export function checkSection(start: number | null, end: number | null): void {
   if (end !== null && end - (start ?? 0) < MIN_SECTION) {
     throw new Error(`The end must be at least ${MIN_SECTION} seconds after the start.`)
   }
+}
+
+/** Either end may be left empty. Null means the whole song. */
+export function parseBars(from: string, to: string, total: number): BarRange | null {
+  const read = (text: string, fallback: number) => {
+    const trimmed = text.trim()
+    if (!trimmed) return fallback
+    const bar = Number(trimmed)
+    if (!/^\d+$/.test(trimmed) || bar < 1 || bar > total) throw new Error(`Bars are whole numbers from 1 to ${total}.`)
+    return bar
+  }
+  const range = { from: read(from, 1), to: read(to, total) }
+  if (range.to < range.from) throw new Error('The last bar cannot be before the first.')
+  return from.trim() || to.trim() ? range : null
 }
 
 /** Tidies "Rock / /Blues/" into "Rock/Blues". */

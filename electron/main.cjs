@@ -1,7 +1,7 @@
 const { app, BrowserWindow, net, protocol, session, shell } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
-const { handleAudioFiles, serveAudio } = require('./audioFiles.cjs')
+const { handleMediaFiles, serveFile } = require('./mediaFiles.cjs')
 
 const DIST = path.join(__dirname, '..', 'dist')
 const DEV_URL = process.env.GUITAR_TRAINER_DEV_URL
@@ -14,7 +14,7 @@ protocol.registerSchemesAsPrivileged([
 
 function serveDist(request) {
   const { pathname, searchParams } = new URL(request.url)
-  if (pathname === '/audio') return serveAudio(request, searchParams.get('path'))
+  if (pathname === '/file') return serveFile(request, searchParams.get('path'))
   const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)))
   if (!file.startsWith(DIST + path.sep)) return new Response('Not found', { status: 404 })
   return net.fetch(pathToFileURL(file).toString())
@@ -65,7 +65,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle('app', serveDist)
     identifyToYouTube()
-    handleAudioFiles()
+    handleMediaFiles()
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

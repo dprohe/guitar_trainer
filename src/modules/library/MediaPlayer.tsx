@@ -1,25 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkSection, formatTime, parseTime, type MediaItem } from '../../core/library/media'
-import { clampTempo, PERCENT, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
+import { PERCENT } from '../../core/technique/coach'
 import { errorText, repository } from '../../ui/services'
-import { AutoTempoSettings } from '../practice/AutoTempoSettings'
-import { KeySettings } from '../practice/KeySettings'
-import { isTyping, type KeyBindings } from '../practice/keys'
-import { RatingRow } from '../practice/RatingRow'
 import { TempoButtons } from '../practice/TempoButtons'
 import { AudioDeck } from './AudioDeck'
 import type { Deck, DeckEvents } from './deck'
 import { PositionBar } from './PositionBar'
+import { PracticePanel } from './PracticePanel'
+import { usePractice, usePracticeKeys, type PlayerStart } from './usePractice'
 import { YouTubeDeck } from './YouTubeDeck'
 
-export interface PlayerStart {
-  speed: number
-  auto: AutoTempo
-  scores: number[]
-  keys: KeyBindings
-}
-
-interface Props {
+export interface PlayerProps {
   profileId: string
   item: MediaItem
   start: PlayerStart
@@ -34,31 +25,20 @@ interface Props {
 const TICK_MS = 25
 /** Moving further than this between two looks at the clock means that the player was moved by hand */
 const JUMP = 1
-/** Shorter listens do not count as having played something */
-const MIN_PLAY_SECONDS = 20
-
-export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onFinished, onLickMade }: Props) {
-  const improv = item.kind === 'improv'
-  const [coach] = useState(() => new TempoCoach(start.speed, start.auto, start.scores, PERCENT))
-  const [speed, setSpeed] = useState(start.speed)
+export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onFinished, onLickMade }: PlayerProps) {
+  const practice = usePractice(profileId, item, start)
+  const { coach, speed, hasPlayed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [realRate, setRealRate] = useState<number>()
-  const [auto, setAuto] = useState(start.auto)
-  const [keys, setKeys] = useState(start.keys)
   const [deck, setDeck] = useState<Deck>()
   const [playing, setPlaying] = useState(false)
-  const [hasPlayed, setHasPlayed] = useState(false)
   const [loop, setLoop] = useState(item.kind !== 'song')
   const [gap, setGap] = useState(item.kind === 'lick' ? 1 : 0)
   const [startText, setStartText] = useState(item.start === null ? '' : formatTime(item.start))
   const [endText, setEndText] = useState(item.end === null ? '' : formatTime(item.end))
   const [now, setNow] = useState(0)
-  const [pending, setPending] = useState<number | null>(null)
-  const [recent, setRecent] = useState<{ score: number; tempo: number }[]>([])
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
 
   /** Things the timer reads; they change without needing a new timer. */
-  const live = useRef({ waiting: false, seeking: 0, ended: false, seconds: 0, wantsPlay: autoPlay,
+  const live = useRef({ waiting: false, seeking: 0, ended: false, wantsPlay: autoPlay,
     /** Position at the last look */
     last: 0,
     /** Moved by hand while paused, so playing starts right there */
@@ -78,37 +58,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     }
   }, [startText, endText])
 
-  const report = useCallback((e: unknown) => setError(`Not saved: ${errorText(e)}`), [])
-  const saveSpeed = useCallback((value: number) => {
-    repository.savePreference(profileId, `speed/${item.id}`, value).catch(report)
-  }, [profileId, item.id, report])
-
-  const record = useCallback(({ rating, change }: Settled) => {
-    if (rating) {
-      repository.addRating({ profileId, module: item.kind, itemId: item.id, ...rating }).catch(report)
-      setRecent((r) => [...r.slice(-9), rating])
-      setPending(null)
-    }
-    if (change) {
-      setSpeed(coach.tempo)
-      saveSpeed(coach.tempo)
-      setMessage(`${change === 'up' ? 'Speeding up' : 'Slowing down'} to ${coach.tempo}%`)
-    }
-  }, [coach, profileId, item.id, item.kind, report, saveSpeed])
-
-  const recordRef = useRef(record)
-  useEffect(() => { recordRef.current = record }, [record])
-  useEffect(() => {
-    const state = live.current
-    return () => {
-      clearTimeout(gapTimer.current)
-      recordRef.current(coach.settle())
-      if (state.seconds >= MIN_PLAY_SECONDS) {
-        repository.addPlay({ profileId, itemId: item.id, seconds: Math.round(state.seconds) }).catch(console.error)
-      }
-      state.seconds = 0
-    }
-  }, [coach, profileId, item.id])
+  useEffect(() => () => clearTimeout(gapTimer.current), [])
 
   const run = useCallback((target: Deck, fromStart: boolean) => {
     live.current.waiting = false
@@ -123,7 +73,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     target.play()
     setPlaying(true)
     setHasPlayed(true)
-  }, [coach, section])
+  }, [coach, section, setHasPlayed])
 
   const endOf = useCallback((target: Deck) => section.to ?? (target.duration() || Infinity), [section.to])
 
@@ -170,7 +120,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
   }, [deck, playing])
 
   const finishPass = useCallback((target: Deck) => {
-    record(coach.settle())
+    settle()
     if (!loop) {
       target.pause()
       live.current.ended = true
@@ -183,7 +133,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
       clearTimeout(gapTimer.current)
       gapTimer.current = setTimeout(() => run(target, true), gap * 1000)
     }
-  }, [coach, gap, loop, onFinished, record, run])
+  }, [gap, loop, onFinished, settle, run])
 
   useEffect(() => {
     if (!deck || !playing) return
@@ -191,7 +141,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     const timer = setInterval(() => {
       const state = live.current
       const clock = performance.now()
-      if (!state.waiting) state.seconds += (clock - last) / 1000
+      if (!state.waiting) addSeconds((clock - last) / 1000)
       last = clock
       const time = deck.time()
       setNow(time)
@@ -211,7 +161,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
       if (state.ended || time >= end - 0.03) finishPass(deck)
     }, TICK_MS)
     return () => clearInterval(timer)
-  }, [deck, playing, endOf, finishPass, run])
+  }, [deck, playing, endOf, finishPass, run, addSeconds])
 
   const events: DeckEvents = {
     onReady: (ready, title) => {
@@ -234,43 +184,9 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     onError: setError,
   }
 
-  const changeSpeed = (value: number) => {
-    const next = clampTempo(value, PERCENT)
-    if (next === coach.tempo) return
-    record(coach.setTempo(next))
-    setPending(null)
-    setSpeed(next)
-    saveSpeed(next)
-    setMessage('')
-    deck?.setRate(next / 100)
-  }
+  useEffect(() => { deck?.setRate(speed / 100) }, [deck, speed])
+  usePracticeKeys(practice, playing, toggle)
 
-  const rate = useCallback((score: number) => {
-    if (!hasPlayed) return
-    setMessage('')
-    coach.rate(score)
-    if (playing) setPending(score)
-    else record(coach.settle())
-  }, [coach, hasPlayed, playing, record])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
-      const score = keys[e.code]
-      if (e.code === 'Space') toggle()
-      else if (score !== undefined) rate(score)
-      else return
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [keys, toggle, rate])
-
-  const changeAuto = (next: AutoTempo) => {
-    coach.auto = next
-    setAuto(next)
-    repository.savePreference(profileId, 'autoSpeed', next).catch(report)
-  }
   const saveTimes = () => {
     repository.saveMedia({ ...item, start: section.from, end: section.to }).then((saved) => {
       onItemSaved(saved)
@@ -294,8 +210,8 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     <>
       {item.source.type === 'youtube'
         ? <YouTubeDeck videoId={item.source.videoId} events={events} />
-        : <AudioDeck fileId={item.source.fileId} name={item.source.name} events={events} />}
-      {error && <p role="alert" className="error">{error}</p>}
+        : item.source.type === 'audio' && <AudioDeck fileId={item.source.fileId} name={item.source.name} events={events} />}
+      {practice.error && <p role="alert" className="error">{practice.error}</p>}
       <div className="row">
         <button className="primary" disabled={!deck || section.problem !== ''} onClick={toggle}>
           {playing ? 'Pause (Space)' : 'Play (Space)'}
@@ -304,11 +220,11 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
           clearTimeout(gapTimer.current)
           if (deck) run(deck, true)
         }}>From the start</button>
-        <TempoButtons value={speed} unit="%" onChange={changeSpeed} />
+        <TempoButtons value={speed} unit="%" onChange={practice.changeSpeed} />
         <input type="range" aria-label="Speed" min={PERCENT.min} max={PERCENT.max} value={speed}
-          onChange={(e) => changeSpeed(Number(e.target.value))} />
+          onChange={(e) => practice.changeSpeed(Number(e.target.value))} />
         {item.bpm && <span>{Math.round((item.bpm * speed) / 100)} BPM</span>}
-        <span role="status">{message}</span>
+        <span role="status">{practice.message}</span>
       </div>
       <PositionBar now={now} duration={deck?.duration() || 0} from={section.from} to={section.to}
         slider={item.source.type === 'audio'} onSeek={seek} />
@@ -334,12 +250,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
           <button onClick={makeLick}>Send this part to Licks</button>
         )}
       </div>
-      <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
-      {!improv && <AutoTempoSettings value={auto} onChange={changeAuto} unit="%" />}
-      <KeySettings keys={keys} onChange={(next) => {
-        setKeys(next)
-        repository.saveLocalSetting('scoreKeys', next).catch(report)
-      }} />
+      <PracticePanel practice={practice} playing={playing} improv={item.kind === 'improv'} />
     </>
   )
 }

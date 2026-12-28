@@ -3,16 +3,17 @@ import {
   subfolders, visibleRows, type MediaItem, type MediaKind, type MediaRow, type SortKey, type View,
 } from '../../core/library/media'
 import { dayKey } from '../../core/stats/stats'
-import { canUseFiles, pickAudio } from '../../ui/files'
+import { canUseFiles, pickFiles } from '../../ui/files'
 import { errorText, repository } from '../../ui/services'
 import { emptyItem, MediaForm } from './MediaForm'
 import { MediaScreen } from './MediaScreen'
 import { Setlists } from './Setlists'
+import { loadScore } from './tabFile'
 
 const TEXT: Record<MediaKind, { add: string; empty: string }> = {
-  song: { add: 'Add a song', empty: 'No songs here yet. Add a YouTube link or audio files to start.' },
-  lick: { add: 'Add a lick', empty: 'No licks here yet. Add a YouTube link or audio files, or send part of a song here from Songs.' },
-  improv: { add: 'Add a backing track', empty: 'No backing tracks here yet. Add a YouTube link or audio files to start.' },
+  song: { add: 'Add a song', empty: 'No songs here yet. Add a YouTube link, audio or tab files to start.' },
+  lick: { add: 'Add a lick', empty: 'No licks here yet. Add a YouTube link, audio or tab files, or send part of a song here from Songs.' },
+  improv: { add: 'Add a backing track', empty: 'No backing tracks here yet. Add a YouTube link, audio or tab files to start.' },
 }
 const COLUMNS: readonly { key: SortKey; title: string; number?: boolean }[] = [
   { key: 'title', title: 'Title' }, { key: 'artist', title: 'Artist' }, { key: 'genre', title: 'Genre' },
@@ -87,23 +88,33 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
 
   const addFiles = async () => {
     try {
-      const files = await pickAudio(true)
+      const files = await pickFiles(true, 'any')
       if (files.length === 0) return
-      const known = new Set(rows.flatMap(({ item }) => (item.source.type === 'audio' ? item.source.fileId : [])))
+      const known = new Set(rows.flatMap(({ item }) => (item.source.type !== 'youtube' ? item.source.fileId : [])))
       let added = 0
+      const failed: string[] = []
       for (const file of files) {
         const fileId = await repository.linkFile(file.path)
         // Several licks may come from one recording, but a song is only needed once.
         if (kind !== 'lick' && known.has(fileId)) continue
         const name = file.path.split(/[\\/]/).at(-1)!
+        if (file.type === 'tab') {
+          try {
+            const score = await loadScore(file.path)
+            Object.assign(file, { title: score.title.trim(), artist: score.artist.trim(), bpm: Math.round(score.tempo) })
+          } catch {
+            failed.push(name)
+            continue
+          }
+        }
         await repository.saveMedia({
-          ...emptyItem(kind, view.folder), source: { type: 'audio', fileId, name },
+          ...emptyItem(kind, view.folder), source: { type: file.type, fileId, name },
           title: file.title || name.replace(/\.[^.]+$/, ''), artist: file.artist, genre: file.genre, bpm: file.bpm,
         })
         added++
       }
-      const skipped = files.length - added
-      setMessage(`Added ${added} ${added === 1 ? 'file' : 'files'}.${skipped ? ` ${skipped} already here.` : ''}`)
+      const skipped = files.length - added - failed.length
+      setMessage(`Added ${added} ${added === 1 ? 'file' : 'files'}.${skipped ? ` ${skipped} already here.` : ''}${failed.length ? ` Could not read ${failed.join(', ')}.` : ''}`)
       reload()
     } catch (e) {
       setError(errorText(e))
@@ -139,7 +150,7 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
         <section>
           <div className="row">
             <button className="primary" onClick={() => setAdding(true)}>{TEXT[kind].add} from YouTube</button>
-            {canUseFiles() && <button onClick={() => void addFiles()}>Add audio files</button>}
+            {canUseFiles() && <button onClick={() => void addFiles()}>Add audio or tab files</button>}
             <input type="search" aria-label="Search" placeholder="Search" value={view.search}
               onChange={(e) => setView({ ...view, search: e.target.value })} />
             <span role="status">{message}</span>
