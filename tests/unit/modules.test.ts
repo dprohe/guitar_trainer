@@ -39,7 +39,7 @@ describe.each(all)('$module: $title', (exercise) => {
         expect(judge(q, q.response === 'board' ? q.answers.slice(0, 1) : q.answers)).toBe(true)
         expect(new Set(q.options.map((o) => o.id)).size).toBe(q.options.length)
         expect(new Set(q.options.map((o) => o.label)).size).toBe(q.options.length)
-        if (q.response !== 'board') for (const a of q.answers) expect(q.options.map((o) => o.id)).toContain(a)
+        if (q.response === 'choice' || q.response === 'notes') for (const a of q.answers) expect(q.options.map((o) => o.id)).toContain(a)
         for (const name of q.notes ?? []) expect(name).not.toMatch(/##|bb/)
         for (const key of Object.keys(q.dimensions)) expect(exercise.dimensions.map((d) => d.id)).toContain(key)
         for (const e of q.events) expect(e.midi).toBeLessThanOrEqual(90)

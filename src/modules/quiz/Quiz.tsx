@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TONES, type Tone } from '../../audio/tones'
 import { judge } from '../../core/quiz/common'
+import { parsePosition } from '../../core/theory/fretboard'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { useBack } from '../../ui/back'
 import { useKeyboard, useNarrow } from '../../ui/device'
@@ -50,6 +51,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
 
   const answered = response !== undefined
   const correct = answered && judge(question, response)
+  /** Several things are picked before the answer is checked */
+  const builds = question.response === 'notes' || question.response === 'shape'
   const canPlay = question.listen || answered
 
   useEffect(() => {
@@ -116,6 +119,10 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     if (answered) return
     if (question.response === 'notes') {
       setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+    } else if (question.response === 'shape') {
+      // A string can only sound one note, so a new one replaces the old.
+      const { string } = parsePosition(id)
+      setPicked((p) => [...p.filter((x) => parsePosition(x).string !== string), ...(p.includes(id) ? [] : [id])])
     } else submit([id])
   }, [answered, question, submit])
 
@@ -135,12 +142,13 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       if (e.target instanceof HTMLSelectElement) return
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
       const isPress = e.key === ' ' || e.key === 'Enter'
-      // Lets the fretboard be used with Tab and Enter.
-      if (isPress && !answered && e.target instanceof HTMLElement && e.target.classList.contains('spot')) return
+      // Lets the fretboard be used with Tab and Enter. While drawing, Space marks and Enter checks.
+      const presses = question.response === 'shape' ? e.key === ' ' : isPress
+      if (presses && !answered && e.target instanceof HTMLElement && e.target.classList.contains('spot')) return
       if (e.key === ' ') replay()
       else if (e.key === 'Enter') {
         if (answered) next()
-        else if (question.response === 'notes') submit(picked)
+        else if (builds) submit(picked)
         else return
       } else if (e.key === 'Escape') onExit?.()
       else {
@@ -154,7 +162,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [replay, next, choose, submit, picked, onExit, answered, question])
+  }, [replay, next, choose, submit, picked, onExit, answered, question, builds])
 
   const mark = (id: string) =>
     !answered ? '' : question.answers.includes(id) ? 'right' : response.includes(id) ? 'wrong' : ''
@@ -162,7 +170,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
 
   const actions = (
     <div className="row">
-      {question.response === 'notes' && !answered && (
+      {builds && !answered && (
         <button className="primary" disabled={picked.length === 0} onClick={() => submit(picked)}>Check<Shortcut k="Enter" /></button>
       )}
       <button className={question.listen ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
@@ -187,10 +195,11 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
         <span data-testid="score">{score.right} of {score.total} correct</span>
       </div>
       <h2>{question.ask}</h2>
+      {question.hint && <p className="hint">{question.hint}</p>}
       {question.notes && (
         <p className="notes" data-testid="notes">{question.notes.map((n, i) => <span key={i}>{n}</span>)}</p>
       )}
-      {question.board && <QuestionBoard question={question} response={response} onChoose={choose} />}
+      {question.board && <QuestionBoard question={question} response={response} picked={picked} onChoose={choose} />}
       <div className="answers">
         {question.options.map((o, i) => (
           <button key={o.id} className={mark(o.id)} disabled={answered} onClick={() => choose(o.id)}

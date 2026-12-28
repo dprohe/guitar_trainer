@@ -99,6 +99,7 @@ svg:not(.at-surface-svg) text { fill: var(--muted); font-size: 12px; }
 .tab { position: relative; display: flex; flex-wrap: wrap; row-gap: 12px; margin: 16px 0; overflow-x: auto; }
 .bar-tab svg { width: auto; }
 .fret-text { fill: var(--text); font-size: 13px; font-weight: 600; }
+svg:not(.at-surface-svg) .chord-name { fill: var(--text); font-size: 14px; font-weight: 600; }
 .gap { fill: var(--surface); }
 .stroke { fill: none; stroke: var(--muted); stroke-width: 1.5; }
 .cursor { position: absolute; left: -1px; top: 0; width: 3px; border-radius: 2px; background: var(--series); opacity: 0.7; pointer-events: none; }
@@ -131,6 +132,15 @@ svg:not(.at-surface-svg) text { fill: var(--muted); font-size: 12px; }
 .band-1 { background: light-dark(#338ced, #257de0); }
 .band-2 { background: light-dark(#1b64be, #6aabf1); }
 .band-3 { background: light-dark(#0e3d7e, #b6d5f8); }
+.spot .marker { margin: 0 auto; width: 26px; max-width: 100%; }
+.chords { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0; }
+.chords figure { width: 92px; text-align: center; }
+.chords figcaption { color: var(--text); font-weight: 600; }
+.chord-dot { fill: var(--text); }
+.chord-barre { stroke: var(--text); stroke-width: 9; stroke-linecap: round; }
+svg:not(.at-surface-svg) .chord-end { fill: var(--text); font-size: 15px; }
+.toggles [aria-pressed='true'] { background: #2370cd; border-color: #2370cd; color: #fff; }
+.nut { stroke: var(--text); stroke-width: 4; }
 details { margin: 16px 0; }
 summary { cursor: pointer; }
 .video { width: 100%; max-width: 720px; min-height: 200px; aspect-ratio: 16 / 9; margin: 12px 0; background: #000; }
@@ -163,6 +173,8 @@ ol .row { margin: 4px 0; }
 @media (max-width: 700px), (max-height: 499px) {
   :root { --names: 2.1rem; --fret: 25px; }
   .page { padding: 8px; }
+  .top { margin-bottom: 8px; }
+  .wide { margin-bottom: 8px; }
   /* Leaves room to scroll everything out from behind the controls */
   .page:has(.dock) { padding-bottom: 190px; }
   section { padding: 12px; }

@@ -30,6 +30,7 @@ export const named = (list: readonly { id: string; name: string }[]): Option[] =
   list.map(({ id, name }) => ({ id, label: name }))
 
 export function judge(question: Question, response: readonly string[]): boolean {
+  if (question.accepts) return question.accepts(response)
   if (question.response === 'notes') {
     return response.length === question.answers.length && response.every((r) => question.answers.includes(r))
   }
@@ -48,23 +49,38 @@ export const together = (midi: readonly number[]): NoteEvent[] =>
 export const inOrder = (midi: readonly number[], step = 0.5): NoteEvent[] =>
   midi.map((m, i) => ({ beat: i * step, duration: i === midi.length - 1 ? 1 : step, midi: m }))
 
-const pitchSet = (root: number, type: ChordType) =>
-  new Set(type.degrees.map((d) => (root + parseDegree(d).semitones) % 12))
+/** Semitones of each chord type; asked for hundreds of times per question. */
+const semitones = new Map<ChordType, { degree: string; above: number }[]>()
+
+function pitchSet(root: number, type: ChordType, skip?: string): Set<number> {
+  let parts = semitones.get(type)
+  if (!parts) {
+    parts = type.degrees.map((degree) => ({ degree, above: parseDegree(degree).semitones }))
+    semitones.set(type, parts)
+  }
+  return new Set(parts.filter((p) => p.degree !== skip).map((p) => (root + p.above) % 12))
+}
 
 const CHOICES = 8
 const chordId = (root: string, type: ChordType) => `${root}:${type.id}`
 
 /**
  * The right chord among others that share as many notes as possible. Chords with
- * exactly the same notes (C6 and Am7) are left out, since both would be right.
+ * exactly the same notes (C6 and Am7) are left out, since both would be right. So are
+ * those that `shown` could be without their fifth: D diminished is also F minor 6.
  */
-export function chordChoices(root: Note, type: ChordType, types: readonly ChordType[], rng: Rng) {
+export function chordChoices(root: Note, type: ChordType, types: readonly ChordType[], rng: Rng, shown?: ReadonlySet<number>) {
   const name = pitchName(root)
   const target = pitchSet(toMidi(root), type)
-  const others = COMMON_ROOTS.flatMap((r) => types.map((t) => {
-    const set = pitchSet(toMidi(parseNote(r)), t)
+  const couldBe = (r: number, t: ChordType, full: ReadonlySet<number>) => {
+    if (!shown) return false
+    const bare = pitchSet(r, t, '5')
+    return [...shown].every((p) => full.has(p)) && [...bare].every((p) => shown.has(p))
+  }
+  const others = COMMON_ROOTS.map((r) => ({ r, midi: toMidi(parseNote(r)) })).flatMap(({ r, midi }) => types.map((t) => {
+    const set = pitchSet(midi, t)
     const shared = [...set].filter((p) => target.has(p)).length
-    return { root: r as string, type: t, same: shared === set.size && shared === target.size, rank: shared + rng() }
+    return { root: r as string, type: t, same: (shared === set.size && shared === target.size) || couldBe(midi, t, set), rank: shared + rng() }
   })).filter((c) => !c.same)
   others.sort((a, b) => b.rank - a.rank)
   const roots: readonly string[] = COMMON_ROOTS

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CustomPattern } from '../../core/technique/customPattern'
+import { COMMON_CHANGES } from '../../core/technique/chordChanges'
 import { TECHNIQUE_EXERCISES } from '../../core/technique/exercises'
 import { findPattern } from '../../core/technique/library'
 import type { Pattern } from '../../core/technique/patterns'
 import type { ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
 import { errorText, repository, stopAudio } from '../../ui/services'
+import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
 import { Metronome } from './Metronome'
 import { emptyPattern, PatternEditor } from './PatternEditor'
 import { PatternScreen } from './PatternScreen'
@@ -21,9 +23,10 @@ interface Recent {
 const RECENT = 8
 
 async function loadLibrary(profileId: string) {
-  const [custom, ratings, scale] = await Promise.all([
+  const [custom, ratings, scale, chords] = await Promise.all([
     repository.customPatterns(), repository.ratings(profileId, 'technique'),
     repository.preference<Partial<ScaleSpec>>(profileId, 'scalePicker', {}),
+    repository.preference<Partial<ChordChoice>>(profileId, 'chordPicker', {}),
   ])
   const ids = [...new Set(ratings.map((r) => r.itemId).reverse())]
   const recent: Recent[] = []
@@ -36,7 +39,7 @@ async function loadLibrary(profileId: string) {
       tempo: await repository.preference(profileId, `tempo/${id}`, pattern.defaultTempo),
     })
   }
-  return { custom, recent, scale: { ...FIRST_SCALE, ...scale } }
+  return { custom, recent, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords } }
 }
 
 export function TechniqueScreen({ profileId }: { profileId: string }) {
@@ -63,6 +66,10 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   }
   const openScale = (id: string, spec: ScaleSpec) => {
     repository.savePreference(profileId, 'scalePicker', spec).catch((e: unknown) => setError(errorText(e)))
+    show(id)
+  }
+  const openChords = (id: string, choice: ChordChoice) => {
+    repository.savePreference(profileId, 'chordPicker', choice).catch((e: unknown) => setError(errorText(e)))
     show(id)
   }
   const back = () => {
@@ -103,6 +110,14 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
           )}
           <h2>Scales</h2>
           <ScalePicker start={library.scale} onOpen={openScale} />
+          <h2>Chord changes</h2>
+          <ChordPicker start={library.chords} onOpen={openChords} />
+          <h3>{COMMON_CHANGES.title}</h3>
+          <div className="row">
+            {COMMON_CHANGES.patterns.map((p) => (
+              <button key={p.id} onClick={() => setOpen(p)}>{p.name.split(' · ')[0]}</button>
+            ))}
+          </div>
           <h2>Your patterns</h2>
           <div className="row">
             {library.custom.map((c) => (
@@ -113,7 +128,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
             ))}
             <button onClick={() => setEditing({ pattern: emptyPattern(), isNew: true })}>New pattern</button>
           </div>
-          {TECHNIQUE_EXERCISES.map((g) => (
+          {TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES).map((g) => (
             <div key={g.title}>
               <h2>{g.title}</h2>
               <div className="row">

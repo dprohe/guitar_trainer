@@ -3,8 +3,11 @@ import type { PassInfo } from '../../audio/scheduler'
 import type { Pattern } from '../../core/technique/patterns'
 
 const LINE = 16
-const TOP = 26
-const HEIGHT = TOP + 5 * LINE + 30
+const PLAIN_TOP = 26
+/** Extra room for chord names */
+const NAMES = 18
+const heightOf = (pattern: Pattern) => topOf(pattern) + 5 * LINE + 30
+const topOf = (pattern: Pattern) => PLAIN_TOP + (pattern.chords ? NAMES : 0)
 const PAD = 14
 
 interface Props {
@@ -46,7 +49,7 @@ export function TabView({ pattern, position }: Props) {
       {Array.from({ length: pattern.bars }, (_, bar) => (
         <div key={bar} className="bar-tab"><Bar pattern={pattern} bar={bar} /></div>
       ))}
-      <div className="cursor" ref={cursor} style={{ height: HEIGHT }} hidden />
+      <div className="cursor" ref={cursor} style={{ height: heightOf(pattern) }} hidden />
     </div>
   )
 }
@@ -54,13 +57,15 @@ export function TabView({ pattern, position }: Props) {
 const Bar = memo(function Bar({ pattern, bar }: { pattern: Pattern; bar: number }) {
   const { beatsPerBar } = pattern
   const start = bar * beatsPerBar
+  const top = topOf(pattern)
+  const height = heightOf(pattern)
   const notes = pattern.notes.filter((n) => n.beat >= start - 1e-9 && n.beat < start + beatsPerBar - 1e-9)
   const smallest = Math.min(1, ...pattern.notes.map((n) => n.duration))
   const width = PAD + Math.max(120, (beatsPerBar / smallest) * 24)
   const x = (beat: number) => PAD + ((beat - start) / beatsPerBar) * (width - PAD)
-  const y = (string: number) => TOP + (string - 1) * LINE
+  const y = (string: number) => top + (string - 1) * LINE
   return (
-    <svg viewBox={`0 0 ${width} ${HEIGHT}`} width={width} height={HEIGHT} aria-hidden="true">
+    <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
       {[1, 2, 3, 4, 5, 6].map((s) => <line key={s} x1={0} x2={width} y1={y(s)} y2={y(s)} className="axis" />)}
       {[0.5, width - 0.5].map((at) => <line key={at} x1={at} x2={at} y1={y(1)} y2={y(6)} className="axis" />)}
       {notes.map((n) => {
@@ -70,14 +75,17 @@ const Bar = memo(function Bar({ pattern, bar }: { pattern: Pattern; bar: number 
             <rect x={x(n.beat) - 4 * text.length - 1} y={y(n.string) - 7} width={8 * text.length + 2} height={14} className="gap" />
             <text x={x(n.beat)} y={y(n.string) + 4.5} textAnchor="middle" className="fret-text">{text}</text>
             {n.slur
-              ? <text x={x(n.beat)} y={14} textAnchor="middle">{n.slur}</text>
+              ? <text x={x(n.beat)} y={top - 12} textAnchor="middle">{n.slur}</text>
               : n.stroke && <path d={n.stroke === 'down' ? 'M-4 5V-3H4V5' : 'M-4 -4L0 5L4 -4'}
-                  transform={`translate(${x(n.beat)} 10)`} className="stroke" />}
+                  transform={`translate(${x(n.beat)} ${top - 16})`} className="stroke" />}
           </g>
         )
       })}
+      {pattern.chords?.filter((c) => c.beat >= start && c.beat < start + beatsPerBar).map((c) => (
+        <text key={`chord${c.beat}`} x={x(c.beat) - 5} y={14} className="chord-name">{c.name}</text>
+      ))}
       {Array.from({ length: beatsPerBar }, (_, b) => (
-        <text key={b} x={x(start + b)} y={HEIGHT - 8} textAnchor="middle">{b + 1}</text>
+        <text key={b} x={x(start + b)} y={height - 8} textAnchor="middle">{b + 1}</text>
       ))}
     </svg>
   )

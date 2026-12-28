@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
+import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { midiAt } from '../../core/theory/fretboard'
@@ -12,6 +13,7 @@ import { isTyping, type KeyBindings } from '../practice/keys'
 import { PlayerControls } from '../practice/PlayerControls'
 import { useSession, type SessionControl } from '../practice/session'
 import { RatingRow } from '../practice/RatingRow'
+import { ChordBoxes } from './ChordBox'
 import { ScaleNeck } from './ScaleNeck'
 import { TabView } from './TabView'
 
@@ -156,6 +158,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
     setAuto(next)
     repository.savePreference(profileId, 'autoTempo', next).catch(report)
   }
+  const changes = parseChordChangeId(pattern.id)
   const spec = parseScalePatternId(pattern.id)
 
   return (
@@ -180,6 +183,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
           </select>
         </label>
       </div></Panel>
+      {changes && <ChordBoxes shapes={changes.shapes} />}
       <TabView pattern={pattern} position={position} />
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}

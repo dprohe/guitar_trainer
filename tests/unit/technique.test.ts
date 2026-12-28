@@ -60,7 +60,10 @@ describe('patterns', () => {
       const length = p.bars * p.beatsPerBar
       p.notes.forEach((n, i) => {
         expect(n.beat + n.duration).toBeLessThanOrEqual(length + 1e-9)
-        expect(p.notes[i + 1]?.beat ?? length).toBeGreaterThan(n.beat)
+        const next = p.notes[i + 1]
+        // Only the strings of one chord may start together.
+        if (p.chords && next?.beat === n.beat) expect(next.string).toBeLessThan(n.string)
+        else expect(next?.beat ?? length).toBeGreaterThan(n.beat)
         const before = p.notes[i - 1]
         if (n.slur) {
           expect(before!.string).toBe(n.string)

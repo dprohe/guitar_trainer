@@ -14,6 +14,8 @@ export interface QuizSettings {
   /** Fretboard exercises only */
   strings?: number[]
   frets?: [number, number]
+  /** Chord shape exercises only: names of the roots that may be asked */
+  roots?: string[]
 }
 
 export interface BoardView {
@@ -23,20 +25,27 @@ export interface BoardView {
   marks: string[]
   /** Strings that can be clicked to answer; empty when the board is only shown */
   clickable: number[]
+  /** Spelling to use for each pitch; by default the sharp name */
+  names?: Record<string, string>
 }
 
 export interface Question {
   ask: string
+  hint?: string
   /** What the statistics are filed under */
   itemId: string
   /**
    * choice: pick one option. notes: pick exactly the right set of options.
-   * board: click any one of the right positions.
+   * board: click any one of the right positions. shape: mark a whole chord on the board.
    */
-  response: 'choice' | 'notes' | 'board'
+  response: 'choice' | 'notes' | 'board' | 'shape'
   options: Option[]
   /** Ids of the right option(s) or position(s) */
   answers: string[]
+  /** Set when other responses than `answers` can also be right */
+  accepts?: (response: readonly string[]) => boolean
+  /** With `accepts`: whether one part of the response is fine by itself */
+  fits?: (id: string) => boolean
   /** Turns a response into the answer kept for statistics; by default the ids themselves */
   recordAs?: (response: readonly string[]) => string
   /** Notes to read, shown large */

@@ -2,6 +2,7 @@ import { CHORDS, chordType } from '../theory/chords'
 import { parseDegree, pitchName, spell, toMidi, type Note } from '../theory/notes'
 import { PITCHES, pitchIdOf } from '../theory/pitches'
 import { SCALES, type ScaleType } from '../theory/scales'
+import { drawShape, nameShape } from './chordShapes'
 import { chordChoices, chosen, inOrder, named, pick, readableRoot, shuffle, together } from './common'
 import type { Dimension, ExerciseDefinition, Option, Preset } from './types'
 
@@ -174,5 +175,5 @@ const chordInKey = exercise({
 })
 
 export const THEORY_EXERCISES: readonly ExerciseDefinition[] = [
-  nameChord, nameScale, missingNote, writeScale, writeChord, chordInKey,
+  nameChord, nameShape, drawShape, nameScale, missingNote, writeScale, writeChord, chordInKey,
 ]

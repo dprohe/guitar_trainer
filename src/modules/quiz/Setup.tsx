@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { MAX_FRET, STRING_NAMES, STRINGS } from '../../core/theory/fretboard'
+import { Toggles } from '../../ui/Toggles'
+import { COMMON_ROOTS } from '../../core/theory/notes'
 import { errorText, repository } from '../../ui/services'
 
 interface Props {
@@ -104,6 +106,10 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onS
             </label>
           ))}
         </fieldset>
+      )}
+      {settings.roots && (
+        <Toggles title="Root notes" options={COMMON_ROOTS.map((r) => ({ id: r, label: r }))} value={settings.roots}
+          onChange={(roots) => onChange({ ...settings, roots })} />
       )}
       {strings && frets && (
         <fieldset>

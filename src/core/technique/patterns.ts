@@ -9,6 +9,8 @@ export interface TabNote {
   /** Set when the note is hammered on or pulled off instead of picked */
   slur?: 'h' | 'p'
   stroke?: 'down' | 'up'
+  /** Loudness relative to a normal note */
+  gain?: number
 }
 
 export interface Pattern {
@@ -19,6 +21,8 @@ export interface Pattern {
   bars: number
   notes: readonly TabNote[]
   defaultTempo: number
+  /** Names to show above the tab */
+  chords?: readonly { beat: number; name: string }[]
 }
 
 export type Fingering = { string: number; fret: number; slur?: 'h' | 'p' }
@@ -57,7 +61,7 @@ export function patternPass(pattern: Pattern, tempo: number, countIn: boolean): 
     beat, click: beat % pattern.beatsPerBar === 0 ? 'accent' : 'beat', ...(beat < lead ? { countIn: true } : {}),
   }))
   const notes = pattern.notes.map((n): SoundEvent => ({
-    beat: lead + n.beat, duration: n.duration, midi: midiAt(n), ...(n.slur ? { gain: SLUR_GAIN } : {}),
+    beat: lead + n.beat, duration: n.duration, midi: midiAt(n), ...(n.slur ? { gain: SLUR_GAIN } : n.gain ? { gain: n.gain } : {}),
   }))
   return { events: [...clicks, ...notes], beats, lead, tempo }
 }
