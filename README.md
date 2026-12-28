@@ -48,6 +48,9 @@ Android command-line tools in `../android-sdk`, next to this repository.
 - `npm run android:build` builds the app without installing it.
 - `npm run android` builds it and installs it on a phone connected by USB with USB debugging turned on.
 
+Audio and tab files on the phone are linked, not copied (`MediaFilesPlugin.java`). Android remembers access to
+at most 512 linked files per app and forgets the oldest ones after that; the app then asks to find those again.
+
 `android-sdk/user-home` holds the key that signs the app. If it is deleted, Android refuses to update the
 installed app, and removing the app to reinstall it also removes the progress saved on the phone.
 

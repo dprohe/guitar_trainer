@@ -88,16 +88,16 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
 
   const addFiles = async () => {
     try {
-      const files = await pickFiles(true, 'any')
-      if (files.length === 0) return
+      const { files, unsupported } = await pickFiles(true, 'any')
+      if (files.length + unsupported.length === 0) return
       const known = new Set(rows.flatMap(({ item }) => (item.source.type !== 'youtube' ? item.source.fileId : [])))
       let added = 0
-      const failed: string[] = []
+      const failed = [...unsupported]
       for (const file of files) {
         const fileId = await repository.linkFile(file.path)
         // Several licks may come from one recording, but a song is only needed once.
         if (kind !== 'lick' && known.has(fileId)) continue
-        const name = file.path.split(/[\\/]/).at(-1)!
+        const { name } = file
         if (file.type === 'tab') {
           try {
             const score = await loadScore(file.path)
@@ -113,7 +113,7 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
         })
         added++
       }
-      const skipped = files.length - added - failed.length
+      const skipped = files.length + unsupported.length - added - failed.length
       setMessage(`Added ${added} ${added === 1 ? 'file' : 'files'}.${skipped ? ` ${skipped} already here.` : ''}${failed.length ? ` Could not read ${failed.join(', ')}.` : ''}`)
       reload()
     } catch (e) {

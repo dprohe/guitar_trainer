@@ -25,8 +25,11 @@ export function LinkedFile({ fileId, name, type, children }: Props) {
 
   const find = async () => {
     try {
-      const [file] = await pickFiles(false, type)
-      if (!file) return
+      const { files: [file], unsupported } = await pickFiles(false, type)
+      if (!file) {
+        if (unsupported.length > 0) setMessage(`“${unsupported[0]}” is not ${type === 'tab' ? 'a tab' : 'an audio'} file this app can read.`)
+        return
+      }
       const others = await relinkFile(fileId, file.path)
       setMessage(others ? `Also found ${others} other ${others === 1 ? 'file' : 'files'} from the same folder.` : '')
       setPath(file.path)
@@ -39,8 +42,8 @@ export function LinkedFile({ fileId, name, type, children }: Props) {
   if (path === undefined) return null
   if (path === null) {
     return canUseFiles()
-      ? <p role="alert">“{name}” is not where it used to be. <button onClick={() => void find()}>Find the file</button></p>
-      : <p role="alert">Files can only be played in the Windows app.</p>
+      ? <p role="alert">“{name}” is not where it used to be. <button onClick={() => void find()}>Find the file</button> {message}</p>
+      : <p role="alert">Files can only be played in the Windows or phone app.</p>
   }
   return <>{message && <p role="status">{message}</p>}{children(path)}</>
 }
