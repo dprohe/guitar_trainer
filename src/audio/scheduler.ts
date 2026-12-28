@@ -50,3 +50,95 @@ export class Scheduler<T extends Timed> {
     this.next = 0
   }
 }
+
+export interface PassInfo {
+  /** 1 for the first pass */
+  number: number
+  beat: number
+  lead: number
+  tempo: number
+}
+
+interface ActivePass<T> {
+  number: number
+  events: readonly T[]
+  start: number
+  end: number
+  secondsPerBeat: number
+  lead: number
+  tempo: number
+}
+
+export interface PassPlan<T> {
+  events: readonly T[]
+  beats: number
+  lead: number
+  tempo: number
+}
+
+/**
+ * Plays passes back to back without a gap. The next pass is requested `lookahead`
+ * seconds before it starts, which is the last moment its tempo can still change.
+ */
+export class LoopScheduler<T extends Timed> {
+  private passes: ActivePass<T>[] = []
+  private next = 0
+  private count = 0
+  late = 0
+
+  constructor(
+    private readonly now: () => number,
+    private readonly trigger: (event: T, when: number, secondsPerBeat: number) => void,
+    private readonly plan: () => PassPlan<T>,
+    readonly lookahead = 1,
+  ) {}
+
+  start(startTime: number): void {
+    this.passes = []
+    this.count = 0
+    this.late = 0
+    this.add(startTime)
+    this.tick()
+  }
+
+  tick(): void {
+    const horizon = this.now() + this.lookahead
+    for (;;) {
+      const pass = this.passes.at(-1)
+      if (!pass) return
+      const event = pass.events[this.next]
+      if (event) {
+        const when = pass.start + event.beat * pass.secondsPerBeat
+        if (when > horizon) return
+        if (when < this.now()) this.late++
+        this.trigger(event, when, pass.secondsPerBeat)
+        this.next++
+      } else {
+        if (pass.end > horizon) return
+        this.add(pass.end)
+      }
+    }
+  }
+
+  /** What is being heard at a given time, or null before the start. */
+  at(time: number): PassInfo | null {
+    const pass = this.passes.findLast((p) => p.start <= time)
+    if (!pass) return null
+    return {
+      number: pass.number, beat: (time - pass.start) / pass.secondsPerBeat, lead: pass.lead, tempo: pass.tempo,
+    }
+  }
+
+  private add(start: number): void {
+    const { events, beats, lead, tempo } = this.plan()
+    if (!(tempo > 0 && beats > 0)) throw new Error('A pass needs a tempo and a length')
+    const secondsPerBeat = 60 / tempo
+    this.next = 0
+    // Several short passes can fit in the look-ahead, so keep all that may still be heard.
+    const recent = this.passes.filter((p) => p.end > this.now() - 1)
+    this.passes = [...recent, {
+      number: ++this.count, events: [...events].sort((a, b) => a.beat - b.beat),
+      start, end: start + beats * secondsPerBeat, secondsPerBeat, lead, tempo,
+    }]
+  }
+}

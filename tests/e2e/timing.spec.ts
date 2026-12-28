@@ -41,6 +41,13 @@ test('live playback has no late notes while the UI thread is overloaded', async 
     const engine = new AudioEngine(context)
     const events = Array.from({ length: 80 }, (_, i) => ({ beat: i / 2, duration: 0.5, midi: 45 + (i % 12) }))
     await engine.play(events, 120)
+    // A repeating pattern runs alongside, changing tempo every pass.
+    const looping = new AudioEngine(new AudioContext())
+    let passes = 0
+    await looping.loop(() => ({
+      events: Array.from({ length: 16 }, (_, i) => ({ beat: i / 4, click: 'beat' })),
+      beats: 4, lead: 0, tempo: 120 + 10 * (passes++ % 5),
+    }), [])
     const begin = performance.now()
     let stalls = 0
     while (performance.now() - begin < 20_500) {
@@ -49,11 +56,13 @@ test('live playback has no late notes while the UI thread is overloaded', async 
       stalls++
       await new Promise((r) => setTimeout(r, 20))
     }
-    return { late: engine.lateEvents, started, stalls, clock: context.currentTime }
+    return { late: engine.lateEvents, loopLate: looping.lateEvents, passes, started, stalls, clock: context.currentTime }
   })
   console.log('live:', JSON.stringify(result))
   expect(result.clock).toBeGreaterThan(18)
   expect(result.started).toBe(80)
   expect(result.late).toBe(0)
+  expect(result.loopLate).toBe(0)
+  expect(result.passes).toBeGreaterThan(10)
   await app.close()
 })

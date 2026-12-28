@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Scored } from '../core/stats/stats'
+import type { CustomPattern } from '../core/technique/customPattern'
+import type { Rated } from '../core/technique/history'
 import type { QuizSettings } from '../core/quiz/types'
 
 export interface Profile {
@@ -32,11 +34,31 @@ export interface CustomProgression {
   createdAt: number
 }
 
+/** One self-assessed pass. Append-only, like attempts; songs will use the same table. */
+export interface Rating extends Rated {
+  id: string
+  profileId: string
+  deviceId: string
+  module: string
+  itemId: string
+}
+
+/** A choice that belongs to one profile, such as the tempo of a pattern. */
+export interface Preference {
+  profileId: string
+  key: string
+  value: unknown
+}
+
 export class TrainerDb extends Dexie {
   profiles!: EntityTable<Profile, 'id'>
   attempts!: EntityTable<Attempt, 'id'>
   settings!: Table<StoredSettings, [string, string]>
   progressions!: EntityTable<CustomProgression, 'id'>
+  ratings!: EntityTable<Rating, 'id'>
+  preferences!: Table<Preference, [string, string]>
+  /** Shared by all profiles */
+  patterns!: EntityTable<CustomPattern, 'id'>
   /** Facts about this device only; never synced */
   local!: Table<{ key: string; value: string }, string>
 
@@ -48,6 +70,11 @@ export class TrainerDb extends Dexie {
       settings: '[profileId+exercise]',
       progressions: 'id',
       local: 'key',
+    })
+    this.version(2).stores({
+      ratings: 'id, [profileId+module], [profileId+module+itemId]',
+      preferences: '[profileId+key]',
+      patterns: 'id',
     })
   }
 }

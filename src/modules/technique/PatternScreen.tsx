@@ -1,0 +1,53 @@
+import { useCallback, useEffect, useState } from 'react'
+import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
+import { scoresAtTempo } from '../../core/technique/history'
+import type { Pattern } from '../../core/technique/patterns'
+import { errorText, repository } from '../../ui/services'
+import { DEFAULT_KEYS } from './keys'
+import { Player, type PlayerStart } from './Player'
+import { PatternProgress } from './PatternProgress'
+
+interface Props {
+  profileId: string
+  pattern: Pattern
+  onBack: () => void
+}
+
+export function PatternScreen({ profileId, pattern, onBack }: Props) {
+  const [view, setView] = useState<'practice' | 'progress'>('practice')
+  const [start, setStart] = useState<PlayerStart>()
+  const [error, setError] = useState('')
+
+  // Read again on each visit, since practicing changes the tempo and scores.
+  const load = useCallback(async (): Promise<PlayerStart> => {
+    const [tempo, auto, ratings, keys, tone] = await Promise.all([
+      repository.preference(profileId, `tempo/${pattern.id}`, pattern.defaultTempo),
+      repository.preference<AutoTempo>(profileId, 'autoTempo', DEFAULT_AUTO),
+      repository.ratings(profileId, 'technique', pattern.id),
+      repository.localSetting('scoreKeys', DEFAULT_KEYS),
+      repository.tone(),
+    ])
+    return { tempo, auto, scores: scoresAtTempo(ratings, tempo), keys, tone }
+  }, [profileId, pattern])
+
+  useEffect(() => {
+    if (view !== 'practice') return
+    let current = true
+    load().then((s) => { if (current) setStart(s) }, (e: unknown) => setError(errorText(e)))
+    return () => { current = false }
+  }, [view, load])
+
+  return (
+    <section>
+      <div className="row">
+        <button onClick={onBack}>Back</button>
+        <button aria-pressed={view === 'practice'} onClick={() => setView('practice')}>Practice</button>
+        <button aria-pressed={view === 'progress'} onClick={() => { setStart(undefined); setView('progress') }}>Progress</button>
+      </div>
+      <h2>{pattern.name}</h2>
+      {error && <p role="alert" className="error">{error}</p>}
+      {view === 'progress' ? <PatternProgress profileId={profileId} patternId={pattern.id} />
+        : start ? <Player profileId={profileId} pattern={pattern} start={start} /> : <p>Loading…</p>}
+    </section>
+  )
+}

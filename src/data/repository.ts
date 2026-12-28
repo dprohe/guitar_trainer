@@ -2,7 +2,8 @@ import { parseProgression, progressionLabel, soundSignature } from '../core/theo
 import { PROGRESSIONS } from '../core/theory/progressions'
 import type { QuizSettings } from '../core/quiz/types'
 import { TONES, type Tone } from '../audio/tones'
-import { TrainerDb, type Attempt, type Profile } from './db'
+import { customToPattern, type CustomPattern } from '../core/technique/customPattern'
+import { TrainerDb, type Attempt, type Profile, type Rating } from './db'
 
 export type NewAttempt = Omit<Attempt, 'id' | 'deviceId' | 'at'>
 
@@ -72,6 +73,51 @@ export class Repository {
 
   async saveTone(tone: Tone): Promise<void> {
     await this.db.local.put({ key: 'tone', value: tone })
+  }
+
+  async addRating(rating: Omit<Rating, 'id' | 'deviceId' | 'at'>): Promise<void> {
+    const at = Date.now()
+    const deviceId = await this.deviceId()
+    await this.db.ratings.add({ ...rating, id: crypto.randomUUID(), deviceId, at })
+  }
+
+  async ratings(profileId: string, module: string, itemId?: string): Promise<Rating[]> {
+    const found = await this.db.ratings.where(itemId ? { profileId, module, itemId } : { profileId, module }).toArray()
+    return found.sort((a, b) => a.at - b.at)
+  }
+
+  async preference<T>(profileId: string, key: string, fallback: T): Promise<T> {
+    const saved = await this.db.preferences.get([profileId, key])
+    return saved ? (saved.value as T) : fallback
+  }
+
+  async savePreference(profileId: string, key: string, value: unknown): Promise<void> {
+    await this.db.preferences.put({ profileId, key, value })
+  }
+
+  /** Settings that depend on this computer, such as which keyboard is plugged in. */
+  async localSetting<T>(key: string, fallback: T): Promise<T> {
+    const saved = await this.db.local.get(key)
+    return saved ? (JSON.parse(saved.value) as T) : fallback
+  }
+
+  async saveLocalSetting(key: string, value: unknown): Promise<void> {
+    await this.db.local.put({ key, value: JSON.stringify(value) })
+  }
+
+  async customPatterns(): Promise<CustomPattern[]> {
+    const all = await this.db.patterns.toArray()
+    return all.filter((p) => !p.deleted).sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  /** Throws a readable error if the pattern cannot be played. */
+  async savePattern(pattern: CustomPattern): Promise<void> {
+    customToPattern(pattern)
+    await this.db.patterns.put({ ...pattern, name: pattern.name.trim(), updatedAt: Date.now() })
+  }
+
+  async deletePattern(id: string): Promise<void> {
+    await this.db.patterns.update(id, { deleted: true, updatedAt: Date.now() })
   }
 
   async customProgressions(): Promise<string[]> {

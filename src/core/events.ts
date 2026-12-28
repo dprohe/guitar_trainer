@@ -4,4 +4,27 @@ export interface NoteEvent {
   /** Length in beats */
   duration: number
   midi: number
+  /** Loudness relative to a normal note */
+  gain?: number
+}
+
+export type ClickKind = 'accent' | 'beat' | 'sub'
+
+export interface ClickEvent {
+  beat: number
+  click: ClickKind
+  /** Count-in clicks are heard even when the metronome is off */
+  countIn?: boolean
+}
+
+export type SoundEvent = NoteEvent | ClickEvent
+
+/** One time through a repeating pattern. */
+export interface LoopPass {
+  events: readonly SoundEvent[]
+  /** Total length, including the count-in */
+  beats: number
+  /** Beats of count-in before the pattern itself */
+  lead: number
+  tempo: number
 }

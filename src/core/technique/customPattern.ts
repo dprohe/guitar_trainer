@@ -1,0 +1,60 @@
+import { MAX_FRET } from '../theory/fretboard'
+import type { Pattern, TabNote } from './patterns'
+
+/** A pattern written by the user, as a grid of steps. */
+export interface CustomPattern {
+  id: string
+  name: string
+  beatsPerBar: number
+  bars: number
+  stepsPerBeat: number
+  /** "string/step" to a fret, with h or p in front for hammer-ons and pull-offs, e.g. "h7" */
+  cells: Record<string, string>
+  updatedAt: number
+  /** Kept as a marker so that a later sync does not bring the pattern back */
+  deleted?: boolean
+}
+
+export function parseCell(text: string): { fret: number; slur?: 'h' | 'p' } | undefined {
+  const m = /^([hp]?)(\d{1,2})$/i.exec(text.trim())
+  if (!m || Number(m[2]) > MAX_FRET) return undefined
+  const slur = m[1]!.toLowerCase() as 'h' | 'p' | ''
+  return { fret: Number(m[2]), ...(slur ? { slur } : {}) }
+}
+
+export function customToPattern(c: CustomPattern): Pattern {
+  const total = c.bars * c.beatsPerBar * c.stepsPerBeat
+  const found: { string: number; step: number; fret: number; slur?: 'h' | 'p' }[] = []
+  for (const [key, text] of Object.entries(c.cells)) {
+    const [string, step] = key.split('/').map(Number) as [number, number]
+    if (step >= total || !text.trim()) continue
+    const cell = parseCell(text)
+    if (!cell) throw new Error(`"${text}" is not a fret. Use 0 to ${MAX_FRET}, with h or p in front for hammer-ons and pull-offs.`)
+    found.push({ string, step, ...cell })
+  }
+  if (!c.name.trim()) throw new Error('Give the pattern a name.')
+  if (found.length === 0) throw new Error('Add at least one note.')
+  found.sort((a, b) => a.step - b.step || b.string - a.string)
+  const steps = [...new Set(found.map((f) => f.step))]
+  // A picked chord is one stroke.
+  const picked = steps.filter((s) => found.some((f) => f.step === s && !f.slur))
+  const notes = found.map(({ step, ...f }): TabNote => {
+    const next = steps.find((s) => s > step) ?? total
+    return {
+      ...f, beat: step / c.stepsPerBeat, duration: Math.min(2, (next - step) / c.stepsPerBeat),
+      ...(f.slur ? {} : { stroke: picked.indexOf(step) % 2 === 0 ? 'down' as const : 'up' as const }),
+    }
+  })
+  return { id: `custom|${c.id}`, name: c.name.trim(), beatsPerBar: c.beatsPerBar, bars: c.bars, notes, defaultTempo: 60 }
+}
+
+/** Keeps notes at the same musical time when the grid gets finer or coarser. */
+export function changeSteps(c: CustomPattern, stepsPerBeat: number): CustomPattern {
+  const cells: Record<string, string> = {}
+  for (const [key, text] of Object.entries(c.cells)) {
+    const [string, step] = key.split('/').map(Number) as [number, number]
+    const moved = (step * stepsPerBeat) / c.stepsPerBeat
+    if (Number.isInteger(moved)) cells[`${string}/${moved}`] = text
+  }
+  return { ...c, stepsPerBeat, cells }
+}

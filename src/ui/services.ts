@@ -13,4 +13,7 @@ export function stopAudio(): void {
   engine?.stop()
 }
 
+/** The engine if any sound has been played yet. */
+export const currentAudio = () => engine
+
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))

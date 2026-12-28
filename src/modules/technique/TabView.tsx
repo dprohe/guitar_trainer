@@ -1,0 +1,84 @@
+import { memo, useEffect, useRef } from 'react'
+import type { PassInfo } from '../../audio/scheduler'
+import type { Pattern } from '../../core/technique/patterns'
+
+const LINE = 16
+const TOP = 26
+const HEIGHT = TOP + 5 * LINE + 30
+const PAD = 14
+
+interface Props {
+  pattern: Pattern
+  /** What is being heard now; null when stopped */
+  position: () => PassInfo | null
+}
+
+/** The whole pattern as tab, with a line that follows the sound. */
+export function TabView({ pattern, position }: Props) {
+  const box = useRef<HTMLDivElement>(null)
+  const cursor = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let frame = 0
+    let shownBar = -1
+    const draw = () => {
+      frame = requestAnimationFrame(draw)
+      const line = cursor.current
+      const bars = box.current?.querySelectorAll<HTMLElement>('.bar-tab')
+      if (!line || !bars) return
+      const now = position()
+      const beat = now ? now.beat - now.lead : -1
+      const index = Math.floor(beat / pattern.beatsPerBar)
+      const bar = beat < 0 ? undefined : bars[index]
+      line.hidden = !bar
+      if (!bar) { shownBar = -1; return }
+      const share = beat / pattern.beatsPerBar - index
+      line.style.transform = `translate(${bar.offsetLeft + PAD + share * (bar.offsetWidth - PAD)}px, ${bar.offsetTop}px)`
+      if (index !== shownBar) bar.scrollIntoView({ block: 'nearest' })
+      shownBar = index
+    }
+    draw()
+    return () => cancelAnimationFrame(frame)
+  }, [pattern, position])
+
+  return (
+    <div className="tab" ref={box}>
+      {Array.from({ length: pattern.bars }, (_, bar) => (
+        <div key={bar} className="bar-tab"><Bar pattern={pattern} bar={bar} /></div>
+      ))}
+      <div className="cursor" ref={cursor} style={{ height: HEIGHT }} hidden />
+    </div>
+  )
+}
+
+const Bar = memo(function Bar({ pattern, bar }: { pattern: Pattern; bar: number }) {
+  const { beatsPerBar } = pattern
+  const start = bar * beatsPerBar
+  const notes = pattern.notes.filter((n) => n.beat >= start - 1e-9 && n.beat < start + beatsPerBar - 1e-9)
+  const smallest = Math.min(1, ...pattern.notes.map((n) => n.duration))
+  const width = PAD + Math.max(120, (beatsPerBar / smallest) * 24)
+  const x = (beat: number) => PAD + ((beat - start) / beatsPerBar) * (width - PAD)
+  const y = (string: number) => TOP + (string - 1) * LINE
+  return (
+    <svg viewBox={`0 0 ${width} ${HEIGHT}`} width={width} height={HEIGHT} aria-hidden="true">
+      {[1, 2, 3, 4, 5, 6].map((s) => <line key={s} x1={0} x2={width} y1={y(s)} y2={y(s)} className="axis" />)}
+      {[0.5, width - 0.5].map((at) => <line key={at} x1={at} x2={at} y1={y(1)} y2={y(6)} className="axis" />)}
+      {notes.map((n) => {
+        const text = String(n.fret)
+        return (
+          <g key={`${n.string}/${n.beat}`}>
+            <rect x={x(n.beat) - 4 * text.length - 1} y={y(n.string) - 7} width={8 * text.length + 2} height={14} className="gap" />
+            <text x={x(n.beat)} y={y(n.string) + 4.5} textAnchor="middle" className="fret-text">{text}</text>
+            {n.slur
+              ? <text x={x(n.beat)} y={14} textAnchor="middle">{n.slur}</text>
+              : n.stroke && <path d={n.stroke === 'down' ? 'M-4 5V-3H4V5' : 'M-4 -4L0 5L4 -4'}
+                  transform={`translate(${x(n.beat)} 10)`} className="stroke" />}
+          </g>
+        )
+      })}
+      {Array.from({ length: beatsPerBar }, (_, b) => (
+        <text key={b} x={x(start + b)} y={HEIGHT - 8} textAnchor="middle">{b + 1}</text>
+      ))}
+    </svg>
+  )
+})

@@ -72,7 +72,9 @@ export function Progress({ profileId, exercise, custom }: Props) {
             typical time {seconds(overall.medianMs)}
           </p>
           <h3>Accuracy by day</h3>
-          <TrendChart points={trend(shown)} />
+          <TrendChart name="Accuracy by day" max={1} format={percent} points={trend(shown).map((d) => ({
+            day: d.key, value: d.accuracy, detail: `${percent(d.accuracy)} of ${d.count}`,
+          }))} />
           <MissMap attempts={shown} />
           <h3>By item, weakest first</h3>
           <SummaryTable heading="Item" rows={groupBy(shown, (a) => a.itemId).sort(weakestFirst)} label={label} />

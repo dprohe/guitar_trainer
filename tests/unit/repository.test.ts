@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { beforeEach, expect, it } from 'vitest'
 import { TrainerDb } from '../../src/data/db'
 import { Repository } from '../../src/data/repository'
@@ -49,4 +50,38 @@ it('remembers the sound', async () => {
 })
 it('rejects blank profile names', async () => {
   await expect(repo.addProfile('  ')).rejects.toThrow('Enter a name')
+})
+it('keeps ratings per profile and pattern, in order', async () => {
+  const rating = { profileId: 'a', module: 'technique', itemId: 'spider-1234', tempo: 80, score: 9 }
+  await repo.addRating(rating)
+  await repo.addRating({ ...rating, itemId: 'other' })
+  await repo.addRating({ ...rating, profileId: 'b' })
+  expect(await repo.ratings('a', 'technique', 'spider-1234')).toMatchObject([rating])
+  expect(await repo.ratings('a', 'technique')).toHaveLength(2)
+})
+it('remembers preferences per profile and settings per device', async () => {
+  await repo.savePreference('a', 'tempo/x', 95)
+  expect(await repo.preference('a', 'tempo/x', 60)).toBe(95)
+  expect(await repo.preference('b', 'tempo/x', 60)).toBe(60)
+  await repo.saveLocalSetting('scoreKeys', { KeyQ: 1 })
+  expect(await repo.localSetting('scoreKeys', {})).toEqual({ KeyQ: 1 })
+})
+it('checks patterns before saving and hides deleted ones', async () => {
+  const pattern = { id: 'p', name: 'Riff', beatsPerBar: 4, bars: 1, stepsPerBeat: 2, cells: { '6/0': '3' }, updatedAt: 0 }
+  await expect(repo.savePattern({ ...pattern, cells: {} })).rejects.toThrow('at least one note')
+  await repo.savePattern(pattern)
+  expect(await repo.customPatterns()).toHaveLength(1)
+  await repo.deletePattern('p')
+  expect(await repo.customPatterns()).toHaveLength(0)
+})
+it('opens data saved by the first version without losing it', async () => {
+  const name = crypto.randomUUID()
+  const old = new Dexie(name)
+  old.version(1).stores({ profiles: 'id', attempts: 'id, [profileId+module+exercise]', settings: '[profileId+exercise]', progressions: 'id', local: 'key' })
+  await old.table('profiles').add({ id: 'dan', name: 'Player 1', createdAt: 1 })
+  await old.table('attempts').add({ ...attempt('dan'), id: 'x', deviceId: 'd', at: 1 })
+  old.close()
+  const upgraded = new Repository(new TrainerDb(name))
+  expect((await upgraded.loadProfiles()).active.id).toBe('dan')
+  expect(await upgraded.attempts('dan', 'ear', 'interval')).toHaveLength(1)
 })

@@ -1,5 +1,6 @@
-import type { NoteEvent } from '../core/events'
-import { Scheduler } from './scheduler'
+import type { ClickKind, LoopPass, NoteEvent, SoundEvent } from '../core/events'
+import { renderClick } from './click'
+import { LoopScheduler, Scheduler, type PassInfo } from './scheduler'
 import { renderNote, type Tone } from './tones'
 
 const TICK_MS = 100
@@ -8,6 +9,7 @@ const START_DELAY = 0.08
 const FADE = 0.06
 /** Leaves room for several notes at once; see TARGET_LOUDNESS in tones.ts */
 const NOTE_GAIN = 0.93
+const CLICK_GAIN: Record<ClickKind, number> = { accent: 0.5, beat: 0.35, sub: 0.15 }
 
 export interface Playback {
   /** performance.now() time at which the last note is heard */
@@ -19,10 +21,12 @@ export interface Playback {
 export class AudioEngine {
   private readonly buffers = new Map<string, AudioBuffer>()
   private readonly master: GainNode
+  private readonly notes: GainNode
+  private readonly clicks: GainNode
   private readonly active = new Set<{ source: AudioBufferSourceNode; gain: GainNode }>()
-  private readonly scheduler: Scheduler<NoteEvent>
+  private scheduler: Scheduler<NoteEvent> | undefined
+  private looper: LoopScheduler<SoundEvent> | undefined
   private timer: ReturnType<typeof setInterval> | undefined
-  private secondsPerBeat = 0.5
   private request = 0
   private tone: Tone = 'pluck'
 
@@ -30,11 +34,20 @@ export class AudioEngine {
     const limiter = context.createDynamicsCompressor()
     this.master = context.createGain()
     this.master.connect(limiter).connect(context.destination)
-    this.scheduler = new Scheduler(() => context.currentTime, (e, when) => this.pluck(e, when))
+    this.notes = context.createGain()
+    this.notes.connect(this.master)
+    this.clicks = context.createGain()
+    this.clicks.connect(this.master)
   }
 
   setVolume(volume: number): void {
-    this.master.gain.setTargetAtTime(volume, this.context.currentTime, 0.01)
+    this.fadeTo(this.master, volume)
+  }
+
+  /** Takes effect at once, even in the middle of a pass. */
+  setAudible(parts: { notes: boolean; clicks: boolean }): void {
+    this.fadeTo(this.notes, parts.notes ? 1 : 0)
+    this.fadeTo(this.clicks, parts.clicks ? 1 : 0)
   }
 
   /** Applies from the next play(); anything sounding now is stopped. */
@@ -45,36 +58,56 @@ export class AudioEngine {
   }
 
   get lateEvents(): number {
-    return this.scheduler.late
+    return (this.scheduler?.late ?? 0) + (this.looper?.late ?? 0)
   }
 
   /** Returns null if stop() or another play() happened before sound started. */
   async play(events: readonly NoteEvent[], tempo: number): Promise<Playback | null> {
-    this.stop()
-    const request = this.request
-    if (this.context.state !== 'running') await this.context.resume()
-    if (request !== this.request) return null
-    for (const e of events) this.buffer(e.midi)
-
-    this.secondsPerBeat = 60 / tempo
-    const start = this.context.currentTime + START_DELAY
-    this.scheduler.start(events, tempo, start)
+    if (!(await this.prepare(events))) return null
+    this.setAudible({ notes: true, clicks: true })
+    const secondsPerBeat = 60 / tempo
+    const scheduler = new Scheduler<NoteEvent>(
+      () => this.context.currentTime, (e, when) => this.pluck(e, when, secondsPerBeat))
+    this.scheduler = scheduler
+    scheduler.start(events, tempo, this.context.currentTime + START_DELAY)
     this.timer = setInterval(() => {
-      if (!this.scheduler.tick()) clearInterval(this.timer)
+      if (!scheduler.tick()) clearInterval(this.timer)
     }, TICK_MS)
 
     const heardAt = (beat: number) =>
-      performance.now() + (START_DELAY + beat * this.secondsPerBeat + (this.context.outputLatency || 0)) * 1000
+      performance.now() + (START_DELAY + beat * secondsPerBeat + (this.context.outputLatency || 0)) * 1000
     return {
       lastOnset: heardAt(Math.max(0, ...events.map((e) => e.beat))),
       end: heardAt(Math.max(0, ...events.map((e) => e.beat + e.duration))),
     }
   }
 
+  /**
+   * Repeats until stopped, asking `plan` for each pass shortly before it begins.
+   * `notes` lists every note that may occur, so all sounds are ready in advance.
+   */
+  async loop(plan: () => LoopPass, notes: readonly { midi: number }[]): Promise<boolean> {
+    if (!(await this.prepare(notes))) return false
+    const looper = new LoopScheduler<SoundEvent>(() => this.context.currentTime, (e, when, secondsPerBeat) => {
+      if ('click' in e) this.click(e.click, when, e.countIn ? this.master : this.clicks)
+      else this.pluck(e, when, secondsPerBeat)
+    }, plan)
+    this.looper = looper
+    looper.start(this.context.currentTime + START_DELAY)
+    this.timer = setInterval(() => looper.tick(), TICK_MS)
+    return true
+  }
+
+  /** What is being heard right now in a loop. */
+  position(): PassInfo | null {
+    return this.looper?.at(this.context.currentTime - (this.context.outputLatency || 0)) ?? null
+  }
+
   stop(): void {
     this.request++
     clearInterval(this.timer)
-    this.scheduler.stop()
+    this.scheduler = undefined
+    this.looper = undefined
     const now = this.context.currentTime
     for (const { source, gain } of this.active) {
       gain.gain.cancelScheduledValues(now)
@@ -84,11 +117,23 @@ export class AudioEngine {
     this.active.clear()
   }
 
-  private buffer(midi: number): AudioBuffer {
-    const key = `${this.tone}/${midi}`
+  private async prepare(notes: readonly { midi: number }[]): Promise<boolean> {
+    this.stop()
+    const request = this.request
+    if (this.context.state !== 'running') await this.context.resume()
+    if (request !== this.request) return false
+    for (const n of notes) this.noteBuffer(n.midi)
+    return true
+  }
+
+  private fadeTo(node: GainNode, value: number): void {
+    node.gain.setTargetAtTime(value, this.context.currentTime, 0.01)
+  }
+
+  private buffer(key: string, render: (rate: number) => Float32Array<ArrayBuffer>): AudioBuffer {
     let buffer = this.buffers.get(key)
     if (!buffer) {
-      const samples = renderNote(this.tone, midi, this.context.sampleRate)
+      const samples = render(this.context.sampleRate)
       buffer = this.context.createBuffer(1, samples.length, this.context.sampleRate)
       buffer.copyToChannel(samples, 0)
       this.buffers.set(key, buffer)
@@ -96,18 +141,33 @@ export class AudioEngine {
     return buffer
   }
 
-  private pluck(event: NoteEvent, when: number): void {
+  private noteBuffer(midi: number): AudioBuffer {
+    return this.buffer(`${this.tone}/${midi}`, (rate) => renderNote(this.tone, midi, rate))
+  }
+
+  private start(buffer: AudioBuffer, level: number, when: number, output: AudioNode) {
     const source = this.context.createBufferSource()
     const gain = this.context.createGain()
-    source.buffer = this.buffer(event.midi)
-    source.connect(gain).connect(this.master)
-    const end = when + event.duration * this.secondsPerBeat
-    gain.gain.setValueAtTime(NOTE_GAIN, when)
-    gain.gain.setTargetAtTime(0, end, FADE / 3)
+    source.buffer = buffer
+    source.connect(gain).connect(output)
+    gain.gain.setValueAtTime(level, when)
     source.start(when)
-    source.stop(end + FADE * 3)
     const voice = { source, gain }
     this.active.add(voice)
     source.onended = () => this.active.delete(voice)
+    return voice
+  }
+
+  private click(kind: ClickKind, when: number, output: AudioNode): void {
+    const buffer = this.buffer(`click/${kind}`, (rate) => renderClick(kind === 'accent' ? 1600 : 1050, rate))
+    this.start(buffer, CLICK_GAIN[kind], when, output)
+  }
+
+  private pluck(event: NoteEvent, when: number, secondsPerBeat: number): void {
+    const { source, gain } = this.start(
+      this.noteBuffer(event.midi), NOTE_GAIN * (event.gain ?? 1), when, this.notes)
+    const end = when + event.duration * secondsPerBeat
+    gain.gain.setTargetAtTime(0, end, FADE / 3)
+    source.stop(end + FADE * 3)
   }
 }

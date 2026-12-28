@@ -4,6 +4,8 @@ An app to help with building guitar skills.
 - **Ear training:** intervals, chords, scales, chord progressions and single notes
 - **Fretboard:** name a note, find a note, name a triad
 - **Theory:** name chords and scales, fill in missing notes, write scales and chords, chords in a key
+- **Technique:** scale shapes, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
+  remembered tempos and automatic tempo changes, plus a metronome
 
 Progress is tracked separately for each profile.
 
@@ -30,5 +32,5 @@ npm run build && npm run test:e2e   # full app and audio timing
 - `src/core` – music theory, question generation and statistics. No UI, audio or storage code.
 - `src/audio` – instrument sounds and the note scheduler.
 - `src/data` – saved profiles, answers and settings.
-- `src/modules/quiz`, `src/ui` – screens.
+- `src/modules`, `src/ui` – screens.
 - `electron` – the Windows app window.
