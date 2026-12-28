@@ -118,7 +118,9 @@ export function TakePlayer({ take, name, blocked, onChanged, onError }: Props) {
     try {
       const blob = await repository.sound(take.id)
       const clean = name.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim() || 'Recording'
-      await saveFile(`${clean} ${dayKey(take.at)}.${blob.type.includes('webm') ? 'webm' : 'm4a'}`, blob)
+      const made = new Date(take.at)
+      const time = [made.getHours(), made.getMinutes()].map((n) => String(n).padStart(2, '0')).join('-')
+      await saveFile(`${clean} ${dayKey(take.at)} ${time}.${blob.type.includes('webm') ? 'webm' : 'm4a'}`, blob)
     } catch (e) {
       report(e)
     }

@@ -27,7 +27,7 @@ export const postTo = (address: string): Post => async (bytes) => {
 /** Returns false if no place was chosen. Windows asks where to put it by itself. */
 export async function saveFile(name: string, content: Blob): Promise<boolean> {
   if (isPhone()) {
-    const { place } = await phone.choosePlace({ name, type: content.type })
+    const { place } = await phone.choosePlace({ name, type: content.type.split(';')[0]! })
     if (place) await phone.write({ place, data: toBase64(new Uint8Array(await content.arrayBuffer())) })
     return place !== undefined
   }
