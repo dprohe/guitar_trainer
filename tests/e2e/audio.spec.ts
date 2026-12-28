@@ -122,7 +122,7 @@ test('audio files are linked, loop at any speed, and are found again after movin
   ;({ app, page } = await launch(dataDir))
   await page.getByRole('button', { name: 'Songs' }).click()
   await page.getByRole('button', { name: 'Slow Blues' }).click()
-  await expect(page.getByRole('alert')).toContainText('is not where it used to be')
+  await expect(page.getByRole('alert')).toContainText('was not found on this device')
   await expect(page.getByRole('button', { name: 'Play (Space)' })).toBeDisabled()
   await choose(app, [path.join(moved, path.basename(tagged))])
   await page.getByRole('button', { name: 'Find the file' }).click()

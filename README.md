@@ -38,7 +38,7 @@ npm run build && npm run test:e2e   # full app and audio timing
 - `src/audio` – instrument sounds and the note scheduler.
 - `src/data` – saved profiles, answers and settings.
 - `src/modules`, `src/ui` – screens.
-- `electron` – the Windows app window and access to audio and tab files.
+- `electron` – the Windows app window, access to audio and tab files, and the connection for syncing.
 
 ## Android
 
@@ -50,6 +50,15 @@ Android command-line tools in `../android-sdk`, next to this repository.
 
 Audio and tab files on the phone are linked, not copied (`MediaFilesPlugin.java`). Android remembers access to
 at most 512 linked files per app and forgets the oldest ones after that; the app then asks to find those again.
+
+## Syncing
+
+**Sync or back up** in the menu combines the progress on a phone and a computer over Wi-Fi, or through a file.
+`src/core/sync/merge.ts` has the rules: results are only ever added, and of two versions of a setting, song or list the
+newer one stays. File locations, volume, sound and rating keys belong to each device and do not sync.
+
+The computer listens on TCP port 41739 only while it shows a code. The code holds its address and the key that
+encrypts everything sent (`code.ts`, `secret.ts`).
 
 `android-sdk/user-home` holds the key that signs the app. If it is deleted, Android refuses to update the
 installed app, and removing the app to reinstall it also removes the progress saved on the phone.

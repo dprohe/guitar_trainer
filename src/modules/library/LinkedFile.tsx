@@ -12,7 +12,7 @@ interface Props {
 }
 
 export function LinkedFile({ fileId, name, type, children }: Props) {
-  /** null means the file is not where it used to be */
+  /** null means the file moved, or was never linked on this device */
   const [path, setPath] = useState<string | null>()
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -42,7 +42,7 @@ export function LinkedFile({ fileId, name, type, children }: Props) {
   if (path === undefined) return null
   if (path === null) {
     return canUseFiles()
-      ? <p role="alert">“{name}” is not where it used to be. <button onClick={() => void find()}>Find the file</button> {message}</p>
+      ? <p role="alert">“{name}” was not found on this device. <button onClick={() => void find()}>Find the file</button> {message}</p>
       : <p role="alert">Files can only be played in the Windows or phone app.</p>
   }
   return <>{message && <p role="status">{message}</p>}{children(path)}</>

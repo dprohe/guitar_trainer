@@ -2,6 +2,7 @@ const { app, BrowserWindow, net, protocol, session, shell } = require('electron'
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { handleMediaFiles, serveFile } = require('./mediaFiles.cjs')
+const { handleSync } = require('./syncServer.cjs')
 
 const DIST = path.join(__dirname, '..', 'dist')
 const DEV_URL = process.env.GUITAR_TRAINER_DEV_URL
@@ -66,6 +67,7 @@ if (!app.requestSingleInstanceLock()) {
     protocol.handle('app', serveDist)
     identifyToYouTube()
     handleMediaFiles()
+    handleSync()
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

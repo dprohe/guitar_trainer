@@ -4,9 +4,20 @@ import type { QuizSettings } from '../core/quiz/types'
 import { checkSection, cleanFolder, moveFolder, type MediaItem, type MediaKind, type Setlist } from '../core/library/media'
 import type { SessionRecord } from '../core/session/record'
 import { checkTemplate, withStarters, type SessionTemplate } from '../core/session/template'
+import {
+  currentProfiles, keyOf, mergeTables, profileFinder, TABLE_NAMES, type Row, type Tables,
+} from '../core/sync/merge'
 import { TONES, type Tone } from '../audio/tones'
 import { customToPattern, type CustomPattern } from '../core/technique/customPattern'
 import { TrainerDb, type Attempt, type Play, type Profile, type Rating } from './db'
+
+/** How much was new to this device */
+export interface Received {
+  /** Answers, ratings and plays */
+  results: number
+  /** Songs, licks and backing tracks, new or changed */
+  songs: number
+}
 
 export type NewAttempt = Omit<Attempt, 'id' | 'deviceId' | 'at'>
 
@@ -31,8 +42,10 @@ export class Repository {
         profiles = [{ id: crypto.randomUUID(), name: 'Player 1', createdAt: Date.now() }]
         await this.db.profiles.bulkAdd(profiles)
       }
-      profiles.sort((a, b) => a.createdAt - b.createdAt)
-      const activeId = (await this.db.local.get('activeProfile'))?.value
+      const find = profileFinder(profiles)
+      profiles = currentProfiles(profiles).sort((a, b) => a.createdAt - b.createdAt)
+      const saved = (await this.db.local.get('activeProfile'))?.value
+      const activeId = saved && find(saved)
       return { profiles, active: profiles.find((p) => p.id === activeId) ?? profiles[0]! }
     })
   }
@@ -48,7 +61,7 @@ export class Repository {
   }
 
   async renameProfile(id: string, name: string): Promise<void> {
-    await this.db.profiles.update(id, { name: cleanName(name) })
+    await this.db.profiles.update(id, { name: cleanName(name), updatedAt: Date.now() })
   }
 
   async addAttempt(attempt: NewAttempt): Promise<void> {
@@ -65,7 +78,9 @@ export class Repository {
   }
 
   async saveSettings(profileId: string, exercise: string, settings: QuizSettings): Promise<void> {
-    await this.db.settings.put({ profileId, exercise, settings })
+    // Only a real change may win over the other device's settings.
+    if (same(await this.settings(profileId, exercise), settings)) return
+    await this.db.settings.put({ profileId, exercise, settings, updatedAt: Date.now() })
   }
 
   /** The instrument sound suits the speakers in use, so it is kept per device. */
@@ -95,7 +110,8 @@ export class Repository {
   }
 
   async savePreference(profileId: string, key: string, value: unknown): Promise<void> {
-    await this.db.preferences.put({ profileId, key, value })
+    if (same(await this.preference(profileId, key, undefined), value)) return
+    await this.db.preferences.put({ profileId, key, value, updatedAt: Date.now() })
   }
 
   /** Settings that depend on this computer, such as which keyboard is plugged in. */
@@ -129,6 +145,18 @@ export class Repository {
     const id = crypto.randomUUID()
     await this.saveFilePath(id, path)
     return id
+  }
+
+  /** Files used by songs, licks or backing tracks from another device that are not linked here yet, by lower-case name. */
+  async unlinkedFiles(): Promise<Map<string, string[]>> {
+    const here = new Set((await this.filePaths()).map((f) => f.id))
+    const found = new Map<string, string[]>()
+    for (const { source, deleted } of await this.db.media.toArray()) {
+      if (deleted || source.type === 'youtube' || here.has(source.fileId)) continue
+      const name = source.name.toLowerCase()
+      found.set(name, [...new Set([...(found.get(name) ?? []), source.fileId])])
+    }
+    return found
   }
 
   async customPatterns(): Promise<CustomPattern[]> {
@@ -219,7 +247,8 @@ export class Repository {
 
   async customProgressions(): Promise<string[]> {
     const all = await this.db.progressions.toArray()
-    return all.sort((a, b) => a.createdAt - b.createdAt).map((p) => p.text)
+    // Two devices may have added the same one before syncing.
+    return [...new Set(all.sort((a, b) => a.createdAt - b.createdAt).map((p) => p.text))]
   }
 
   /** Validates and stores a progression, returning its normalised text. */
@@ -236,7 +265,37 @@ export class Repository {
     await this.db.progressions.add({ id: crypto.randomUUID(), text, createdAt: Date.now() })
     return text
   }
+
+  /** Everything that syncs, which is all but the facts about this device. */
+  async allTables(): Promise<Tables> {
+    return this.db.transaction('r', TABLE_NAMES, async () =>
+      Object.fromEntries(await Promise.all(TABLE_NAMES.map(async (name) => [name, await this.db.table<Row>(name).toArray()]))) as Tables)
+  }
+
+  /** Adds what another device has. Either all of it is saved or none. */
+  async receive(theirs: Tables): Promise<Received> {
+    return this.db.transaction('rw', TABLE_NAMES, async () => {
+      const mine = await this.allTables()
+      const merged = mergeTables(mine, theirs)
+      const news = {} as Record<(typeof TABLE_NAMES)[number], number>
+      for (const name of TABLE_NAMES) {
+        const table = this.db.table<Row, string | string[]>(name)
+        const key = (row: Row) => { const parts = keyOf(name, row); return parts.length === 1 ? parts[0]! : parts }
+        const before = new Set(mine[name])
+        const known = new Set(mine[name].map((row) => String(key(row))))
+        const kept = new Set(merged[name].map((row) => String(key(row))))
+        const different = merged[name].filter((row) => !before.has(row))
+        news[name] = name === 'media' ? different.length : different.filter((row) => !known.has(String(key(row)))).length
+        // Settings move to another key when their profile is joined to another.
+        await table.bulkDelete(mine[name].map(key).filter((k) => !kept.has(String(k))))
+        await table.bulkPut(different)
+      }
+      return { results: news.attempts + news.ratings + news.plays, songs: news.media }
+    })
+  }
 }
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function cleanName(name: string): string {
   const trimmed = name.trim()

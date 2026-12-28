@@ -6,12 +6,9 @@ import type { Rated } from '../core/technique/history'
 import type { QuizSettings } from '../core/quiz/types'
 import type { SessionRecord } from '../core/session/record'
 import type { SessionTemplate } from '../core/session/template'
+import type { ProfileRow } from '../core/sync/merge'
 
-export interface Profile {
-  id: string
-  name: string
-  createdAt: number
-}
+export type Profile = ProfileRow
 
 /** Never edited after it is written, so syncing devices is a union of records. */
 export interface Attempt extends Scored {
@@ -28,6 +25,8 @@ export interface StoredSettings {
   /** Exercise id, unique across modules */
   exercise: string
   settings: QuizSettings
+  /** 0 if it was saved before this was kept and nothing shows when */
+  updatedAt: number
 }
 
 /** Shared by all profiles. */
@@ -51,6 +50,7 @@ export interface Preference {
   profileId: string
   key: string
   value: unknown
+  updatedAt: number
 }
 
 /** Time spent with a recording, whether or not it was rated. Append-only. */
@@ -98,5 +98,21 @@ export class TrainerDb extends Dexie {
     })
     this.version(3).stores({ media: 'id', setlists: 'id', plays: 'id, profileId' })
     this.version(4).stores({ templates: 'id', sessions: 'id, profileId' })
+    // Syncing keeps the newer of two settings, so older ones get the date of the last practice they were used for.
+    this.version(5).upgrade(async (tx) => {
+      const last = new Map<string, number>()
+      const seen = (profileId: string, what: string, at: number) => {
+        const key = JSON.stringify([profileId, what])
+        last.set(key, Math.max(at, last.get(key) ?? 0))
+      }
+      await tx.table<Rating>('ratings').each((r) => seen(r.profileId, r.itemId, r.at))
+      await tx.table<Attempt>('attempts').each((a) => seen(a.profileId, a.exercise, a.at))
+      const date = (profileId: string, what: string) => last.get(JSON.stringify([profileId, what])) ?? 0
+      await tx.table<StoredSettings>('settings').toCollection().modify((s) => { s.updatedAt = date(s.profileId, s.exercise) })
+      await tx.table<Preference>('preferences').toCollection().modify((p) => {
+        // Tempos and speeds are stored under the name of what they belong to.
+        p.updatedAt = date(p.profileId, p.key.replace(/^(tempo|speed)\//, ''))
+      })
+    })
   }
 }

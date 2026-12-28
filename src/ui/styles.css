@@ -39,6 +39,8 @@ button { cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--series); }
 button:disabled { cursor: default; opacity: 0.55; }
 button[aria-current], button[aria-pressed='true'] { border-color: var(--series); box-shadow: inset 0 0 0 1px var(--series); }
+input.sync-code { width: 13rem; }
+.sync-code { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.08em; }
 .primary { background: #2370cd; border-color: #2370cd; color: #fff; }
 input[type='range'] { vertical-align: middle; }
 fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 12px 0; }

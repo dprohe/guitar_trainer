@@ -22,6 +22,9 @@ declare global {
     desktop?: {
       pickFiles(many: boolean, type: FileType | 'any'): Promise<Omit<PickedFile, 'name'>[]>
       fileExists(path: string): Promise<boolean>
+      /** Listens for the phone and returns this computer's addresses, likeliest first */
+      startSync(answer: (bytes: Uint8Array<ArrayBuffer>) => Promise<Uint8Array<ArrayBuffer> | null>): Promise<string[]>
+      stopSync(): Promise<void>
     }
   }
 }
