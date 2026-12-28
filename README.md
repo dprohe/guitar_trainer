@@ -38,3 +38,14 @@ npm run build && npm run test:e2e   # full app and audio timing
 - `src/data` – saved profiles, answers and settings.
 - `src/modules`, `src/ui` – screens.
 - `electron` – the Windows app window and access to audio and tab files.
+
+## Android
+
+The phone app is the same web app, wrapped with Capacitor (`android/`). Building it needs JDK 21 and the
+Android command-line tools in `../android-sdk`, next to this repository.
+
+- `npm run android:build` builds the app without installing it.
+- `npm run android` builds it and installs it on a phone connected by USB with USB debugging turned on.
+
+`android-sdk/user-home` holds the key that signs the app. If it is deleted, Android refuses to update the
+installed app, and removing the app to reinstall it also removes the progress saved on the phone.

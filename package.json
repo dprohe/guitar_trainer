@@ -13,9 +13,13 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "android:build": "npm run build && node scripts/android.mjs",
+    "android": "npm run build && node scripts/android.mjs install"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@coderline/alphatab": "^1.9.0",
     "dexie": "^4.4.7",
     "music-metadata": "^13.9.1",
@@ -23,6 +27,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@coderline/alphatab-vite": "^1.9.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Guitar Trainer</string>
+    <string name="title_activity_main">Guitar Trainer</string>
+    <string name="package_name">com.guitartrainer.app</string>
+    <string name="custom_url_scheme">com.guitartrainer.app</string>
+</resources>
