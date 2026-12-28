@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type { Scored } from '../core/stats/stats'
+import type { MediaItem, Setlist } from '../core/library/media'
 import type { CustomPattern } from '../core/technique/customPattern'
 import type { Rated } from '../core/technique/history'
 import type { QuizSettings } from '../core/quiz/types'
@@ -50,6 +51,16 @@ export interface Preference {
   value: unknown
 }
 
+/** Time spent with a recording, whether or not it was rated. Append-only. */
+export interface Play {
+  id: string
+  profileId: string
+  deviceId: string
+  itemId: string
+  at: number
+  seconds: number
+}
+
 export class TrainerDb extends Dexie {
   profiles!: EntityTable<Profile, 'id'>
   attempts!: EntityTable<Attempt, 'id'>
@@ -59,6 +70,10 @@ export class TrainerDb extends Dexie {
   preferences!: Table<Preference, [string, string]>
   /** Shared by all profiles */
   patterns!: EntityTable<CustomPattern, 'id'>
+  /** Songs, licks and backing tracks; shared by all profiles, like setlists */
+  media!: EntityTable<MediaItem, 'id'>
+  setlists!: EntityTable<Setlist, 'id'>
+  plays!: EntityTable<Play, 'id'>
   /** Facts about this device only; never synced */
   local!: Table<{ key: string; value: string }, string>
 
@@ -76,5 +91,6 @@ export class TrainerDb extends Dexie {
       preferences: '[profileId+key]',
       patterns: 'id',
     })
+    this.version(3).stores({ media: 'id', setlists: 'id', plays: 'id, profileId' })
   }
 }

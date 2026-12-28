@@ -4,11 +4,13 @@ import { SCORES } from './keys'
 interface Props {
   value: AutoTempo
   onChange: (value: AutoTempo) => void
+  /** What the tempo is measured in */
+  unit?: string
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 
-export function AutoTempoSettings({ value, onChange }: Props) {
+export function AutoTempoSettings({ value, onChange, unit = 'BPM' }: Props) {
   const select = (rule: 'up' | 'down', field: keyof TempoRule, label: string, options: number[]) => (
     <select aria-label={label} value={value[rule][field]}
       onChange={(e) => onChange({ ...value, [rule]: { ...value[rule], [field]: Number(e.target.value) } })}>
@@ -26,10 +28,10 @@ export function AutoTempoSettings({ value, onChange }: Props) {
       </legend>
       {value.enabled ? (
         <>
-          <p className="line">Speed up by {select('up', 'step', 'Speed up by', range(20))} BPM
+          <p className="line">Speed up by {select('up', 'step', 'Speed up by', range(20))} {unit}{' '}
             after {select('up', 'streak', 'High scores in a row', range(20))} scores in a row
             of {select('up', 'score', 'High score', above)} or more.</p>
-          <p className="line">Slow down by {select('down', 'step', 'Slow down by', range(20))} BPM
+          <p className="line">Slow down by {select('down', 'step', 'Slow down by', range(20))} {unit}{' '}
             after {select('down', 'streak', 'Low scores in a row', range(20))} scores in a row
             of {select('down', 'score', 'Low score', below)} or less.</p>
         </>

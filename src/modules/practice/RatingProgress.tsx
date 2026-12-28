@@ -4,17 +4,20 @@ import type { Rating } from '../../data/db'
 import { errorText, repository } from '../../ui/services'
 import { TrendChart } from '../../ui/TrendChart'
 
-export function PatternProgress({ profileId, patternId }: { profileId: string; patternId: string }) {
+export function RatingProgress({ profileId, module, itemId, unit }: {
+  profileId: string; module: string; itemId: string; unit: 'BPM' | '%'
+}) {
+  const withUnit = (value: number | string) => (unit === '%' ? `${value}%` : `${value} ${unit}`)
   const [ratings, setRatings] = useState<Rating[]>()
   const [tempo, setTempo] = useState(0)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let current = true
-    repository.ratings(profileId, 'technique', patternId).then(
+    repository.ratings(profileId, module, itemId).then(
       (r) => { if (current) setRatings(r) }, (e: unknown) => setError(errorText(e)))
     return () => { current = false }
-  }, [profileId, patternId])
+  }, [profileId, module, itemId])
 
   if (error) return <p role="alert" className="error">{error}</p>
   if (!ratings) return <p>Loading…</p>
@@ -25,20 +28,20 @@ export function PatternProgress({ profileId, patternId }: { profileId: string; p
   const top = Math.ceil(Math.max(...tempos.map((t) => t.fastest)) / 50) * 50
   return (
     <>
-      <h3>Fastest tempo rated each day</h3>
-      <TrendChart name="Fastest tempo rated each day" max={top} format={(v) => String(Math.round(v))}
+      <h3>Fastest speed rated each day</h3>
+      <TrendChart name="Fastest speed rated each day" max={top} format={(v) => String(Math.round(v))}
         points={byDay(ratings).map((d) => ({
-          day: d.key, value: d.fastest, detail: `${d.fastest} BPM, average score ${d.average.toFixed(1)}`,
+          day: d.key, value: d.fastest, detail: `${withUnit(d.fastest)}, average score ${d.average.toFixed(1)}`,
         }))} />
-      <h3>Scores by tempo</h3>
+      <h3>Scores by speed</h3>
       <Legend />
-      <ScoreTable heading="Tempo" rows={tempos} label={(r) => `${r.key} BPM`} />
+      <ScoreTable heading="Speed" rows={tempos} label={(r) => withUnit(r.key)} />
       <h3>Scores over time</h3>
       <div className="row">
-        <label>Tempo{' '}
+        <label>Speed{' '}
           <select value={tempo} onChange={(e) => setTempo(Number(e.target.value))}>
             <option value={0}>All</option>
-            {tempos.map((t) => <option key={t.key} value={t.key}>{t.key} BPM</option>)}
+            {tempos.map((t) => <option key={t.key} value={t.key}>{withUnit(t.key)}</option>)}
           </select>
         </label>
         <Legend />

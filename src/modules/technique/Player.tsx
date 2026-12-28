@@ -5,9 +5,10 @@ import { patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { midiAt } from '../../core/theory/fretboard'
 import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
-import { AutoTempoSettings } from './AutoTempoSettings'
-import { KeySettings } from './KeySettings'
-import { isTyping, keyName, SCORES, type KeyBindings } from './keys'
+import { AutoTempoSettings } from '../practice/AutoTempoSettings'
+import { KeySettings } from '../practice/KeySettings'
+import { isTyping, type KeyBindings } from '../practice/keys'
+import { RatingRow } from '../practice/RatingRow'
 import { ScaleNeck } from './ScaleNeck'
 import { TabView } from './TabView'
 
@@ -180,25 +181,7 @@ export function Player({ profileId, pattern, start }: Props) {
         </label>
       </div>
       <TabView pattern={pattern} position={position} />
-      <h3>How did it go?</h3>
-      <div className="scores">
-        {SCORES.map((s) => (
-          <button key={s} disabled={!hasPlayed} aria-pressed={pending === s} aria-label={`Score ${s}`} onClick={() => rate(s)}>
-            {s}<kbd>{Object.keys(keys).filter((c) => keys[c] === s).slice(0, 1).map(keyName)}</kbd>
-          </button>
-        ))}
-      </div>
-      <p className="hint">
-        1 is poor, 10 is perfect. {pending !== null
-          ? 'Saved when this repeat ends. Press another key to change it.'
-          : 'Rate any repeat you like; the others are not counted.'}
-      </p>
-      {recent.length > 0 && (
-        <p data-testid="recent">This session: {recent.map((r) => r.score).join(', ')}
-          {auto.enabled && coach.upStreak > 0 && ` · ${coach.upStreak} of ${auto.up.streak} towards speeding up`}
-          {auto.enabled && coach.downStreak > 0 && ` · ${coach.downStreak} of ${auto.down.streak} towards slowing down`}
-        </p>
-      )}
+      <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />
       <KeySettings keys={keys} onChange={(next) => {

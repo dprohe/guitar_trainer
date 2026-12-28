@@ -25,7 +25,18 @@ export const DEFAULT_AUTO: AutoTempo = {
   down: { score: 4, streak: 10, step: 5 },
 }
 
-export const clampTempo = (tempo: number) => Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, Math.round(tempo)))
+export interface Limits {
+  min: number
+  max: number
+  /** Automatic increases stop here */
+  autoMax: number
+}
+const BPM: Limits = { min: MIN_TEMPO, max: MAX_TEMPO, autoMax: MAX_TEMPO }
+/** For recordings, in percent. Speeding up by itself stops at the original speed. */
+export const PERCENT: Limits = { min: 25, max: 150, autoMax: 100 }
+
+export const clampTempo = (tempo: number, limits = BPM) =>
+  Math.min(limits.max, Math.max(limits.min, Math.round(tempo)))
 
 export interface Settled {
   /** The rating that is now final, with the tempo it was given for */
@@ -46,7 +57,8 @@ export class TempoCoach {
   private scores: number[]
 
   /** `scores` are those already given at this tempo, oldest first. */
-  constructor(public tempo: number, public auto: AutoTempo, scores: readonly number[] = []) {
+  constructor(public tempo: number, public auto: AutoTempo, scores: readonly number[] = [],
+    private readonly limits = BPM) {
     this.scores = [...scores]
   }
 
@@ -73,8 +85,11 @@ export class TempoCoach {
     const { up, down } = this.auto
     const change = this.upStreak >= up.streak ? 'up' : this.downStreak >= down.streak ? 'down' : undefined
     if (!change) return { rating }
-    const next = clampTempo(this.tempo + (change === 'up' ? up.step : -down.step))
-    if (next === this.tempo) return { rating }
+    const next = change === 'up'
+      ? Math.min(this.limits.autoMax, this.tempo + up.step)
+      : clampTempo(this.tempo - down.step, this.limits)
+    // Already at the limit, or set beyond it by hand.
+    if (change === 'up' ? next <= this.tempo : next >= this.tempo) return { rating }
     this.tempo = next
     this.scores = []
     return { rating, change }
@@ -85,7 +100,7 @@ export class TempoCoach {
     const score = this.pending
     const settled: Settled = score === null ? {} : { rating: { score, tempo: this.tempo } }
     this.pending = null
-    this.tempo = clampTempo(tempo)
+    this.tempo = clampTempo(tempo, this.limits)
     this.scores = []
     return settled
   }

@@ -1,9 +1,10 @@
 import { parseProgression, progressionLabel, soundSignature } from '../core/theory/numerals'
 import { PROGRESSIONS } from '../core/theory/progressions'
 import type { QuizSettings } from '../core/quiz/types'
+import { checkSection, cleanFolder, moveFolder, type MediaItem, type MediaKind, type Setlist } from '../core/library/media'
 import { TONES, type Tone } from '../audio/tones'
 import { customToPattern, type CustomPattern } from '../core/technique/customPattern'
-import { TrainerDb, type Attempt, type Profile, type Rating } from './db'
+import { TrainerDb, type Attempt, type Play, type Profile, type Rating } from './db'
 
 export type NewAttempt = Omit<Attempt, 'id' | 'deviceId' | 'at'>
 
@@ -118,6 +119,52 @@ export class Repository {
 
   async deletePattern(id: string): Promise<void> {
     await this.db.patterns.update(id, { deleted: true, updatedAt: Date.now() })
+  }
+
+  async media(kind: MediaKind): Promise<MediaItem[]> {
+    return (await this.db.media.toArray()).filter((m) => m.kind === kind && !m.deleted)
+  }
+
+  /** Adds or updates an item. */
+  async saveMedia(item: MediaItem): Promise<MediaItem> {
+    checkSection(item.start, item.end)
+    const saved = { ...item, title: item.title.trim(), folder: cleanFolder(item.folder), updatedAt: Date.now() }
+    await this.db.media.put(saved)
+    return saved
+  }
+
+  async deleteMedia(id: string): Promise<void> {
+    await this.db.media.update(id, { deleted: true, updatedAt: Date.now() })
+  }
+
+  async renameFolder(kind: MediaKind, from: string, to: string): Promise<void> {
+    await this.db.media.filter((m) => m.kind === kind).modify((m) => {
+      const folder = moveFolder(m.folder, from, to)
+      if (folder !== m.folder) Object.assign(m, { folder, updatedAt: Date.now() })
+    })
+  }
+
+  async setlists(): Promise<Setlist[]> {
+    const all = await this.db.setlists.toArray()
+    return all.filter((s) => !s.deleted).sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  async saveSetlist(list: Setlist): Promise<void> {
+    await this.db.setlists.put({ ...list, name: cleanName(list.name), updatedAt: Date.now() })
+  }
+
+  async deleteSetlist(id: string): Promise<void> {
+    await this.db.setlists.update(id, { deleted: true, updatedAt: Date.now() })
+  }
+
+  async addPlay(play: Omit<Play, 'id' | 'deviceId' | 'at'>): Promise<void> {
+    const at = Date.now()
+    const deviceId = await this.deviceId()
+    await this.db.plays.add({ ...play, id: crypto.randomUUID(), deviceId, at })
+  }
+
+  plays(profileId: string): Promise<Play[]> {
+    return this.db.plays.where({ profileId }).toArray()
   }
 
   async customProgressions(): Promise<string[]> {

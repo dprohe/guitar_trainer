@@ -126,3 +126,8 @@ svg text { fill: var(--muted); font-size: 12px; }
 .band-3 { background: light-dark(#0e3d7e, #b6d5f8); }
 details { margin: 16px 0; }
 summary { cursor: pointer; }
+.video { width: 100%; max-width: 720px; min-height: 200px; aspect-ratio: 16 / 9; margin: 12px 0; background: #000; }
+.video iframe { display: block; border: 0; }
+.time { width: 6rem; }
+th .link { color: inherit; font-weight: 500; text-decoration: none; }
+ol .row { margin: 4px 0; }

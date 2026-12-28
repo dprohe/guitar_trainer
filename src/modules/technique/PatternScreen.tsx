@@ -3,9 +3,9 @@ import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import type { Pattern } from '../../core/technique/patterns'
 import { errorText, repository } from '../../ui/services'
-import { DEFAULT_KEYS } from './keys'
+import { DEFAULT_KEYS } from '../practice/keys'
+import { RatingProgress } from '../practice/RatingProgress'
 import { Player, type PlayerStart } from './Player'
-import { PatternProgress } from './PatternProgress'
 
 interface Props {
   profileId: string
@@ -46,7 +46,7 @@ export function PatternScreen({ profileId, pattern, onBack }: Props) {
       </div>
       <h2>{pattern.name}</h2>
       {error && <p role="alert" className="error">{error}</p>}
-      {view === 'progress' ? <PatternProgress profileId={profileId} patternId={pattern.id} />
+      {view === 'progress' ? <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" />
         : start ? <Player profileId={profileId} pattern={pattern} start={start} /> : <p>Loading…</p>}
     </section>
   )

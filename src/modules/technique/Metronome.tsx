@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SoundEvent } from '../../core/events'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO } from '../../core/technique/coach'
 import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
-import { isTyping } from './keys'
+import { isTyping } from '../practice/keys'
 
 interface Settings {
   tempo: number

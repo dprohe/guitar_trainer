@@ -1,0 +1,159 @@
+export type MediaKind = 'song' | 'lick' | 'improv'
+
+/** Audio and tab files will be added here as further types. */
+export type MediaSource = { type: 'youtube'; videoId: string }
+
+export interface MediaItem {
+  id: string
+  kind: MediaKind
+  title: string
+  artist: string
+  genre: string
+  tags: string[]
+  /** Path such as "Rock/Seventies"; empty for the top level */
+  folder: string
+  /** Beats per minute, if known */
+  bpm: number | null
+  source: MediaSource
+  /** Part to play, in seconds; null means the very start or end */
+  start: number | null
+  end: number | null
+  /** The song a lick was taken from */
+  parentId?: string
+  createdAt: number
+  updatedAt: number
+  /** Kept as a marker so that a later sync does not bring the item back */
+  deleted?: boolean
+}
+
+export interface Setlist {
+  id: string
+  name: string
+  itemIds: string[]
+  updatedAt: number
+  deleted?: boolean
+}
+
+export const MIN_SECTION = 0.5
+
+/** Accepts "83", "1:23", "1:23.5" and "1:02:03". Empty means null. */
+export function parseTime(text: string): number | null {
+  const trimmed = text.trim()
+  if (!trimmed) return null
+  if (!/^(\d+:){0,2}\d+(\.\d+)?$/.test(trimmed)) throw new Error(`"${trimmed}" is not a time. Use minutes and seconds, like 1:23.5.`)
+  return trimmed.split(':').reduce((total, part) => total * 60 + Number(part), 0)
+}
+
+export function formatTime(seconds: number): string {
+  const tenths = Math.round(seconds * 10)
+  const whole = Math.floor(tenths / 10)
+  const [h, m, s] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60]
+  const two = (n: number) => String(n).padStart(2, '0')
+  const fraction = tenths % 10 ? `.${tenths % 10}` : ''
+  return (h ? `${h}:${two(m)}` : String(m)) + `:${two(s)}${fraction}`
+}
+
+const VIDEO_ID = /^[\w-]{11}$/
+
+/** Understands the usual kinds of YouTube link, including a start time, or a bare video id. */
+export function parseYouTube(text: string): { videoId: string; start: number | null } {
+  const input = text.trim()
+  const problem = new Error('That is not a YouTube link. Copy it from the address bar or the Share button.')
+  if (VIDEO_ID.test(input)) return { videoId: input, start: null }
+  let url: URL
+  try {
+    url = new URL(/^https?:\/\//.test(input) ? input : `https://${input}`)
+  } catch {
+    throw problem
+  }
+  const host = url.hostname.replace(/^(www|m|music)\./, '')
+  const path = url.pathname.split('/').filter(Boolean)
+  let id: string | null | undefined
+  if (host === 'youtu.be') id = path[0]
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = path[0] === 'watch' ? url.searchParams.get('v')
+      : ['shorts', 'embed', 'live', 'v'].includes(path[0] ?? '') ? path[1] : undefined
+  }
+  if (!id || !VIDEO_ID.test(id)) throw problem
+  const time = url.searchParams.get('t') ?? url.searchParams.get('start') ?? ''
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(time)
+  const start = m && time ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0
+  return { videoId: id, start: start || null }
+}
+
+export const youTubeLink = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`
+
+export function checkSection(start: number | null, end: number | null): void {
+  if (end !== null && end - (start ?? 0) < MIN_SECTION) {
+    throw new Error(`The end must be at least ${MIN_SECTION} seconds after the start.`)
+  }
+}
+
+/** Tidies "Rock / /Blues/" into "Rock/Blues". */
+export const cleanFolder = (path: string) =>
+  path.split('/').map((p) => p.trim()).filter(Boolean).join('/')
+
+export const cleanTags = (text: string) =>
+  [...new Set(text.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))]
+
+export const isInside = (path: string, folder: string) =>
+  folder === '' || path === folder || path.startsWith(`${folder}/`)
+
+/** Names of the folders directly inside `current`. */
+export function subfolders(paths: readonly string[], current: string): string[] {
+  const depth = current ? current.split('/').length : 0
+  const names = paths.filter((p) => p !== current && isInside(p, current)).map((p) => p.split('/')[depth]!)
+  return [...new Set(names)].filter(Boolean).sort((a, b) => a.localeCompare(b))
+}
+
+/** The new path of something inside a folder that is being renamed or moved. */
+export const moveFolder = (path: string, from: string, to: string) =>
+  isInside(path, from) ? cleanFolder(to + path.slice(from.length)) : path
+
+export interface MediaRow {
+  item: MediaItem
+  lastPlayed: number | null
+  /** Percent of full speed */
+  speed: number
+  /** Average of the latest scores */
+  score: number | null
+}
+
+export type SortKey = 'title' | 'artist' | 'genre' | 'bpm' | 'lastPlayed' | 'speed' | 'score'
+
+export interface View {
+  folder: string
+  search: string
+  tag: string
+  sort: SortKey
+  descending: boolean
+}
+
+/** Items in the open folder, or everything below it while searching or filtering. */
+export function visibleRows(rows: readonly MediaRow[], view: View): MediaRow[] {
+  const words = view.search.toLowerCase().split(/\s+/).filter(Boolean)
+  const found = rows.filter(({ item }) => {
+    if (words.length === 0 && !view.tag) return item.folder === view.folder
+    const text = [item.title, item.artist, item.genre, item.folder, ...item.tags].join(' ').toLowerCase()
+    return isInside(item.folder, view.folder) && words.every((w) => text.includes(w))
+      && (!view.tag || item.tags.includes(view.tag))
+  })
+  const value = (r: MediaRow): string | number | null => {
+    switch (view.sort) {
+      case 'title': case 'artist': case 'genre': return r.item[view.sort] || null
+      case 'bpm': return r.item.bpm
+      default: return r[view.sort]
+    }
+  }
+  const direction = view.descending ? -1 : 1
+  return found.sort((a, b) => {
+    const [x, y] = [value(a), value(b)]
+    if (x === null || y === null) {
+      if (x === y) return a.item.title.localeCompare(b.item.title)
+      // Never played counts as longest ago; other missing values go last.
+      return view.sort === 'lastPlayed' ? (x === null ? -direction : direction) : x === null ? 1 : -1
+    }
+    const order = typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y)
+    return order * direction || a.item.title.localeCompare(b.item.title)
+  })
+}

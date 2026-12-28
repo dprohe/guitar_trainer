@@ -1,4 +1,4 @@
-const { app, BrowserWindow, net, protocol } = require('electron')
+const { app, BrowserWindow, net, protocol, session, shell } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
@@ -18,6 +18,23 @@ function serveDist(request) {
   return net.fetch(pathToFileURL(file).toString())
 }
 
+// YouTube refuses to play videos for apps that do not say who they are (error 153).
+// Its rules ask for the app's id in the form of a web address. Nothing personal is sent.
+const APP_IDENTITY = 'https://com.guitartrainer.desktop/'
+
+function identifyToYouTube() {
+  const urls = ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*']
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls }, ({ requestHeaders }, callback) => {
+    callback({ requestHeaders: { ...requestHeaders, Referer: requestHeaders.Referer || APP_IDENTITY } })
+  })
+}
+
+function openOutside({ url }) {
+  // The player's own links, such as "Watch on YouTube", open in the normal browser.
+  if (/^https:\/\/(www\.)?youtube\.com\//.test(url)) void shell.openExternal(url)
+  return { action: 'deny' }
+}
+
 function createWindow() {
   const window = new BrowserWindow({
     width: 1100,
@@ -29,7 +46,7 @@ function createWindow() {
     // Keeps note scheduling running at full rate while minimised.
     webPreferences: { backgroundThrottling: false },
   })
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  window.webContents.setWindowOpenHandler(openOutside)
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.loadURL(START_URL)
 }
@@ -45,6 +62,7 @@ if (!app.requestSingleInstanceLock()) {
   })
   app.whenReady().then(() => {
     protocol.handle('app', serveDist)
+    identifyToYouTube()
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

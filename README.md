@@ -4,6 +4,7 @@ An app to help with building guitar skills.
 - **Ear training:** intervals, chords, scales, chord progressions and single notes
 - **Fretboard:** name a note, find a note, name a triad
 - **Theory:** name chords and scales, fill in missing notes, write scales and chords, chords in a key
+- **Songs, Licks and Improv:** YouTube videos at any speed, looped sections, folders, tags and setlists
 - **Technique:** scale shapes, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
   remembered tempos and automatic tempo changes, plus a metronome
 
