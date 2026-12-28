@@ -5,6 +5,7 @@ import { launch } from './launch'
 test('quiz results survive a restart and stay with their profile', async ({}, info) => {
   const dataDir = info.outputPath('data')
   let { app, page } = await launch(dataDir)
+  await page.getByRole('button', { name: 'Ear training' }).click()
   await expect(page.getByLabel('Perfect 4th')).toBeChecked()
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await page.getByLabel('Continue when correct').uncheck()
@@ -29,6 +30,7 @@ test('quiz results survive a restart and stay with their profile', async ({}, in
   await app.close()
 
   ;({ app, page } = await launch(dataDir))
+  await page.getByRole('button', { name: 'Ear training' }).click()
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await expect(page.getByLabel('Sound')).toHaveValue('piano')
   await page.screenshot({ path: info.outputPath('sound.png') })
@@ -45,6 +47,7 @@ test('quiz results survive a restart and stay with their profile', async ({}, in
 
 test('every exercise starts and accepts an answer', async ({}, info) => {
   const { app, page } = await launch(info.outputPath('data'))
+  await page.getByRole('button', { name: 'Ear training' }).click()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   for (const name of ['Intervals', 'Chords', 'Scales', 'Progressions', 'Single notes']) {

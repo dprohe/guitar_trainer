@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Tone } from '../../audio/tones'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { errorText, repository, stopAudio } from '../../ui/services'
+import type { SessionControl } from '../practice/session'
 import { Progress } from './Progress'
 import { Quiz } from './Quiz'
 import { Setup } from './Setup'
@@ -9,9 +10,22 @@ import { Setup } from './Setup'
 interface Props {
   profileId: string
   exercise: ExerciseDefinition
+  /** Set when opened by a practice session: goes straight to the questions */
+  session?: SessionControl
 }
 
-export function ExerciseScreen({ profileId, exercise }: Props) {
+/** The settings can be left without anything to ask, which a session has to get around. */
+function usable(exercise: ExerciseDefinition, settings: QuizSettings, custom: string[]): QuizSettings {
+  try {
+    exercise.generate(settings, Math.random, custom)
+    return settings
+  } catch {
+    return exercise.defaults
+  }
+}
+
+export function ExerciseScreen({ profileId, exercise, session }: Props) {
+  const inSession = session !== undefined
   const [view, setView] = useState<'setup' | 'quiz' | 'progress'>('setup')
   const [settings, setSettings] = useState<QuizSettings>()
   const [custom, setCustom] = useState<string[]>([])
@@ -23,7 +37,8 @@ export function ExerciseScreen({ profileId, exercise }: Props) {
     Promise.all([repository.settings(profileId, exercise.id), repository.customProgressions(), repository.tone()]).then(
       ([saved, progressions, savedTone]) => {
         if (!current) return
-        setSettings({ ...exercise.defaults, ...saved })
+        const merged = { ...exercise.defaults, ...saved }
+        setSettings(inSession ? usable(exercise, merged, progressions) : merged)
         setCustom(progressions)
         setTone(savedTone)
       },
@@ -33,7 +48,7 @@ export function ExerciseScreen({ profileId, exercise }: Props) {
       current = false
       stopAudio()
     }
-  }, [profileId, exercise])
+  }, [profileId, exercise, inSession])
 
   const change = (next: QuizSettings) => {
     setSettings(next)
@@ -50,6 +65,12 @@ export function ExerciseScreen({ profileId, exercise }: Props) {
 
   if (error) return <p role="alert" className="error">{error}</p>
   if (!settings) return <p>Loading…</p>
+  if (session) {
+    // Closed while paused, so that the pause does not count as thinking time.
+    if (session.paused) return <section><h2>Paused</h2><p>A new question will be ready when you resume.</p></section>
+    return <Quiz profileId={profileId} exercise={exercise} settings={settings} custom={custom}
+      tone={tone} onToneChange={changeTone} session={session} />
+  }
   if (view === 'quiz') {
     return <Quiz profileId={profileId} exercise={exercise} settings={settings} custom={custom}
       tone={tone} onToneChange={changeTone} onExit={() => show('setup')} />

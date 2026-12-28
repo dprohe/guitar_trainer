@@ -1,0 +1,40 @@
+import { MODULES } from '../../core/quiz/modules'
+import { buildActivities, isQuiz, type Activity } from '../../core/session/activities'
+import { duringStep, type StepRecord } from '../../core/session/record'
+import { repository } from '../../ui/services'
+
+const RATED = ['technique', 'song', 'lick', 'improv'] as const
+
+export async function loadActivities(profileId: string): Promise<Activity[]> {
+  const exercises = MODULES.flatMap((m) => m.exercises)
+  const [attempts, ratings, plays, media, custom, sessions] = await Promise.all([
+    Promise.all(exercises.map(async (e) => [e.id, await repository.attempts(profileId, e.module, e.id)] as const)),
+    Promise.all(RATED.map((m) => repository.ratings(profileId, m))),
+    repository.plays(profileId),
+    Promise.all((['song', 'lick', 'improv'] as const).map((kind) => repository.media(kind))),
+    repository.customPatterns(), repository.sessions(profileId),
+  ])
+  const items = media.flat()
+  const speeds = await Promise.all(items.map(async (m) =>
+    [m.id, await repository.preference(profileId, `speed/${m.id}`, 100)] as const))
+  return buildActivities({
+    attempts: new Map(attempts), ratings: ratings.flat(), plays, media: items, custom, speeds: new Map(speeds), sessions,
+  }, Math.random)
+}
+
+/** What was scored during one activity, in words. */
+export async function resultOf(profileId: string, step: StepRecord): Promise<string> {
+  if (isQuiz(step.module)) {
+    const answers = duringStep(await repository.attempts(profileId, step.module, step.itemId), step)
+    return answers.length ? `${answers.filter((a) => a.correct).length} of ${answers.length} correct` : ''
+  }
+  const scores = duringStep(await repository.ratings(profileId, step.module, step.itemId), step).map((r) => r.score)
+  if (scores.length === 0) return ''
+  const average = scores.reduce((a, b) => a + b, 0) / scores.length
+  return scores.length === 1 ? `Score ${scores[0]}` : `${scores.length} scores, average ${average.toFixed(1)}`
+}
+
+export function minutes(seconds: number): string {
+  if (seconds > 0 && seconds < 60) return 'under 1 min'
+  return `${Math.round(seconds / 60)} min`
+}

@@ -1,0 +1,148 @@
+import { useState } from 'react'
+import { moduleTitle, SESSION_MODULES, type Activity, type SessionModule } from '../../core/session/activities'
+import { MAX_AMOUNT, MAX_WEIGHT, newBlock, type Block, type SessionTemplate, type Weights } from '../../core/session/template'
+import { errorText, repository } from '../../ui/services'
+
+const WEIGHTS: readonly { key: keyof Weights; label: string }[] = [
+  { key: 'recency', label: 'Not practiced lately' }, { key: 'weak', label: 'Not going well yet' }, { key: 'strong', label: 'Going well' },
+]
+
+interface Props {
+  start: SessionTemplate
+  isNew: boolean
+  activities: Activity[]
+  onDone: () => void
+}
+
+export function TemplateEditor({ start, isNew, activities, onDone }: Props) {
+  const [template, setTemplate] = useState(start)
+  const [error, setError] = useState('')
+  const { blocks, weights } = template
+  const change = (part: Partial<SessionTemplate>) => { setTemplate({ ...template, ...part }); setError('') }
+  const setBlock = (index: number, block: Block) => change({ blocks: blocks.with(index, block) })
+  const move = (index: number, by: number) => {
+    const next = [...blocks]
+    next.splice(index + by, 0, ...next.splice(index, 1))
+    change({ blocks: next })
+  }
+  const run = (action: Promise<void>) => { action.then(onDone, (e: unknown) => setError(errorText(e))) }
+
+  return (
+    <section>
+      <h2>{isNew ? 'New session' : 'Edit session'}</h2>
+      <label>Name <input value={template.name} maxLength={80} onChange={(e) => change({ name: e.target.value })} /></label>
+      {blocks.map((block, i) => (
+        <BlockEditor key={block.id} number={i + 1} block={block} activities={activities} onChange={(b) => setBlock(i, b)}>
+          <button aria-label={`Move block ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+          <button aria-label={`Move block ${i + 1} down`} disabled={i === blocks.length - 1} onClick={() => move(i, 1)}>↓</button>
+          <button aria-label={`Remove block ${i + 1}`} onClick={() => change({ blocks: blocks.filter((b) => b !== block) })}>Remove</button>
+        </BlockEditor>
+      ))}
+      <button onClick={() => change({ blocks: [...blocks, newBlock(crypto.randomUUID())] })}>Add a block</button>
+      <h3>When choosing for me, prefer things that are…</h3>
+      <div className="fields">
+        {WEIGHTS.map(({ key, label }) => (
+          <label key={key}>{label}: {weights[key]} of {MAX_WEIGHT}
+            <input type="range" aria-label={label} min={0} max={MAX_WEIGHT} value={weights[key]}
+              onChange={(e) => change({ weights: { ...weights, [key]: Number(e.target.value) } })} />
+          </label>
+        ))}
+      </div>
+      {error && <p role="alert" className="error">{error}</p>}
+      <div className="row">
+        <button className="primary" onClick={() => run(repository.saveTemplate(template))}>Save</button>
+        <button onClick={onDone}>Cancel</button>
+        {!isNew && <button onClick={() => run(repository.deleteTemplate(start))}>Delete session</button>}
+      </div>
+    </section>
+  )
+}
+
+function BlockEditor({ number, block, activities, onChange, children }: {
+  number: number; block: Block; activities: Activity[]; onChange: (block: Block) => void; children: React.ReactNode
+}) {
+  const { source } = block
+  const change = (part: Partial<Block>) => onChange({ ...block, ...part })
+  const kind = source.type === 'activity' ? 'activity' : source.modules.length === 0 ? 'any' : 'modules'
+  const choose = (activity: Activity) => change({
+    source: { type: 'activity', id: activity.id, title: activity.title },
+    unit: activity.module === 'song' ? block.unit : 'minutes',
+  })
+  const setKind = (next: string) => {
+    if (next === 'any') change({ source: { type: 'modules', modules: [] } })
+    else if (next === 'modules') change({ source: { type: 'modules', modules: ['technique'] } })
+    else choose(activities[0]!)
+  }
+  const toggle = (id: SessionModule) => {
+    if (source.type !== 'modules') return
+    const modules = source.modules.includes(id) ? source.modules.filter((m) => m !== id) : [...source.modules, id]
+    // An empty list would mean anything, so the last one stays.
+    if (modules.length > 0) change({ source: { type: 'modules', modules } })
+  }
+  const isSong = source.type === 'activity' && source.id.startsWith('song/')
+  const mayHaveSongs = source.type === 'modules' && (source.modules.length === 0 || source.modules.includes('song'))
+  const onlySongs = source.type === 'modules' && source.modules.length === 1 && source.modules[0] === 'song'
+  return (
+    <fieldset aria-label={`Block ${number}`}>
+      <legend>Block {number}</legend>
+      <div className="row spread">
+        <span className="row">
+          <label>Practice{' '}
+            <select value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="any">anything</option><option value="modules">something from…</option><option value="activity">exactly…</option>
+            </select>
+          </label>
+          <label>for{' '}
+            <input type="number" className="amount" aria-label="Amount" min={1} max={MAX_AMOUNT} value={block.amount || ''}
+              onChange={(e) => change({ amount: Number(e.target.value) })} />
+          </label>
+          {source.type === 'activity' && !isSong ? 'minutes' : (
+            <select aria-label="Unit" value={block.unit} onChange={(e) => change({ unit: e.target.value as Block['unit'] })}>
+              <option value="minutes">minutes</option><option value="activities">{isSong ? 'plays' : 'activities'}</option>
+            </select>
+          )}
+        </span>
+        <span className="row">{children}</span>
+      </div>
+      {source.type === 'activity' && (
+        <select aria-label="Activity" className="wide" value={source.id}
+          onChange={(e) => choose(activities.find((a) => a.id === e.target.value)!)}>
+          {!activities.some((a) => a.id === source.id) && <option value={source.id}>{source.title} (no longer there)</option>}
+          {SESSION_MODULES.map((m) => (
+            <optgroup key={m.id} label={moduleTitle(m.id)}>
+              {activities.filter((a) => a.module === m.id && (a.known || !a.itemId.startsWith('scale|')))
+                .map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      )}
+      {kind === 'modules' && source.type === 'modules' && (
+        <div className="row">
+          {SESSION_MODULES.map((m) => (
+            <label key={m.id}><input type="checkbox" checked={source.modules.includes(m.id)} onChange={() => toggle(m.id)} /> {m.title}</label>
+          ))}
+        </div>
+      )}
+      {source.type === 'modules' && (
+        <div className="row">
+          {!onlySongs && (
+            <label>Time for each{' '}
+              <select value={block.minutesEach ?? ''} onChange={(e) => change({ minutesEach: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">Usual (quizzes 3 min, others 5)</option>
+                {[2, 3, 5, 7, 10, 15, 20, 30].map((m) => <option key={m} value={m}>{m} min</option>)}
+              </select>
+            </label>
+          )}
+          {mayHaveSongs && (
+            <label>Play each song{' '}
+              <select value={block.songPlays} onChange={(e) => change({ songPlays: Number(e.target.value) })}>
+                <option value={1}>once</option><option value={2}>twice</option><option value={3}>3 times</option>
+              </select>
+            </label>
+          )}
+          <label><input type="checkbox" checked={block.includeNew} onChange={(e) => change({ includeNew: e.target.checked })} /> Include new things</label>
+        </div>
+      )}
+    </fieldset>
+  )
+}

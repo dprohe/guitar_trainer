@@ -4,6 +4,7 @@ import { MODULES } from '../core/quiz/modules'
 import type { Profile } from '../data/db'
 import { LibraryScreen } from '../modules/library/LibraryScreen'
 import { ExerciseScreen } from '../modules/quiz/ExerciseScreen'
+import { SessionsScreen } from '../modules/session/SessionsScreen'
 import { TechniqueScreen } from '../modules/technique/TechniqueScreen'
 import { ProfileBar } from './ProfileBar'
 import { errorText, repository } from './services'
@@ -12,6 +13,7 @@ const LIBRARIES: readonly { id: MediaKind; title: string }[] = [
   { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' }, { id: 'improv', title: 'Improv' },
 ]
 const PLACES = [
+  { id: 'session', title: 'Sessions' },
   ...MODULES.map(({ id, title }) => ({ id, title })), { id: 'technique', title: 'Technique' }, ...LIBRARIES,
 ]
 
@@ -21,6 +23,8 @@ export function App() {
   const [place, setPlace] = useState(PLACES[0]!.id)
   const [exerciseId, setExerciseId] = useState<string>()
   const [openItem, setOpenItem] = useState<MediaItem>()
+  /** A practice session has its own way out */
+  const [running, setRunning] = useState(false)
   const [error, setError] = useState('')
 
   const reload = async () => {
@@ -50,13 +54,13 @@ export function App() {
     <div className="page">
       <header>
         <h1>Guitar Trainer</h1>
-        <ProfileBar profiles={profiles} active={active} onChange={reload} />
+        {!running && <ProfileBar profiles={profiles} active={active} onChange={reload} />}
       </header>
-      <nav aria-label="Modules" className="modules">
+      {!running && <nav aria-label="Modules" className="modules">
         {PLACES.map((p) => (
           <button key={p.id} aria-current={p.id === place ? 'page' : undefined} onClick={() => go(p.id)}>{p.title}</button>
         ))}
-      </nav>
+      </nav>}
       {quiz && (
         <nav aria-label="Exercises">
           {quiz.exercises.map((e) => (
@@ -66,6 +70,7 @@ export function App() {
         </nav>
       )}
       <main>
+        {place === 'session' && <SessionsScreen key={active.id} profileId={active.id} onRunning={setRunning} />}
         {exercise && <ExerciseScreen key={`${active.id}/${exercise.id}`} profileId={active.id} exercise={exercise} />}
         {place === 'technique' && <TechniqueScreen key={active.id} profileId={active.id} />}
         {library && (

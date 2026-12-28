@@ -1,0 +1,90 @@
+import { moduleTitle, SESSION_MODULES, type SessionModule } from './activities'
+
+export type BlockSource =
+  | { type: 'activity'; id: string; title: string }
+  /** An empty list means anything at all */
+  | { type: 'modules'; modules: SessionModule[] }
+
+export interface Block {
+  id: string
+  source: BlockSource
+  unit: 'minutes' | 'activities'
+  amount: number
+  /** Minutes for each activity other than songs; null for the usual time */
+  minutesEach: number | null
+  songPlays: number
+  includeNew: boolean
+}
+
+/** How much each quality counts when choosing, from 0 (ignore) to MAX_WEIGHT */
+export interface Weights {
+  /** Things not practiced lately */
+  recency: number
+  /** Things that are not going well */
+  weak: number
+  /** Things that are going well */
+  strong: number
+}
+export const MAX_WEIGHT = 5
+
+export interface SessionTemplate {
+  id: string
+  name: string
+  blocks: Block[]
+  weights: Weights
+  updatedAt: number
+  /** Kept as a marker so that a later sync does not bring it back */
+  deleted?: boolean
+}
+
+export const DEFAULT_WEIGHTS: Weights = { recency: 4, weak: 3, strong: 1 }
+export const MAX_AMOUNT = 240
+
+export const newBlock = (id: string, modules: SessionModule[] = [], amount = 15): Block => ({
+  id, source: { type: 'modules', modules }, unit: 'minutes', amount, minutesEach: null, songPlays: 1, includeNew: false,
+})
+
+const starter = (id: string, name: string, blocks: [SessionModule[], number][]): SessionTemplate => ({
+  id: `starter-${id}`, name, weights: DEFAULT_WEIGHTS, updatedAt: 0,
+  blocks: blocks.map(([modules, amount], i) => newBlock(String(i + 1), modules, amount)),
+})
+/** The ids never change, so an edited or deleted starter stays that way. */
+export const STARTERS: readonly SessionTemplate[] = [
+  starter('quiz', '10 minutes of quizzes', [[['ear', 'fretboard', 'theory'], 10]]),
+  starter('30', '30 minutes, a bit of everything', [
+    [['ear', 'fretboard', 'theory'], 5], [['technique'], 10], [['song', 'lick'], 15],
+  ]),
+  starter('60', '1 hour', [[['technique'], 15], [['improv'], 15], [['song'], 30]]),
+  starter('120', '2 hours', [
+    [['technique'], 25], [['ear', 'fretboard', 'theory'], 15], [['lick'], 20], [['improv'], 20], [['song'], 40],
+  ]),
+]
+
+/** Saved templates replace starters with the same id. */
+export function withStarters(saved: readonly SessionTemplate[]): SessionTemplate[] {
+  const ids = new Set(saved.map((t) => t.id))
+  const own = saved.filter((t) => !t.deleted && !t.id.startsWith('starter-')).sort((a, b) => a.name.localeCompare(b.name))
+  const starters = STARTERS.map((s) => (ids.has(s.id) ? saved.find((t) => t.id === s.id)! : s)).filter((t) => !t.deleted)
+  return [...starters, ...own]
+}
+
+export function describeBlock(block: Block): string {
+  const { source, amount } = block
+  const what = source.type === 'activity' ? source.title
+    : source.modules.length === 0 || source.modules.length === SESSION_MODULES.length ? 'Anything'
+      : source.modules.map(moduleTitle).join(', ')
+  const isSong = source.type === 'activity' && source.id.startsWith('song/')
+  const unit = block.unit === 'minutes' ? 'min' : isSong ? (amount === 1 ? 'play' : 'plays') : amount === 1 ? 'activity' : 'activities'
+  return `${what}: ${amount} ${unit}`
+}
+
+/** Throws a readable error if the template cannot be used. */
+export function checkTemplate(template: SessionTemplate): void {
+  if (!template.name.trim()) throw new Error('Enter a name')
+  if (template.blocks.length === 0) throw new Error('Add at least one block.')
+  for (const { amount } of template.blocks) {
+    if (!Number.isInteger(amount) || amount < 1 || amount > MAX_AMOUNT) {
+      throw new Error(`Each block needs a whole number from 1 to ${MAX_AMOUNT}.`)
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { DEFAULT_KEYS } from '../practice/keys'
+import type { SessionControl } from '../practice/session'
 import { RatingProgress } from '../practice/RatingProgress'
 import { MediaForm } from './MediaForm'
 import { MediaPlayer } from './MediaPlayer'
@@ -13,15 +14,17 @@ import type { PlayerStart } from './usePractice'
 interface Props {
   profileId: string
   item: MediaItem
-  folders: string[]
+  folders?: string[]
   autoPlay?: boolean
-  onBack: () => void
+  onBack?: () => void
+  /** Set when opened by a practice session, which has its own controls */
+  session?: SessionControl
   onFinished?: () => void
   /** Offered for songs: opens a lick that was just made */
   onOpenLick?: (lick: MediaItem) => void
 }
 
-export function MediaScreen({ profileId, item: initial, folders, autoPlay = false, onBack, onFinished, onOpenLick }: Props) {
+export function MediaScreen({ profileId, item: initial, folders = [], autoPlay = false, onBack = () => {}, session, onFinished, onOpenLick }: Props) {
   const [item, setItem] = useState(initial)
   const [view, setView] = useState<'practice' | 'progress' | 'edit'>('practice')
   const [start, setStart] = useState<PlayerStart>()
@@ -59,12 +62,12 @@ export function MediaScreen({ profileId, item: initial, folders, autoPlay = fals
   const Player = item.source.type === 'tab' ? TabPlayer : MediaPlayer
   return (
     <section>
-      <div className="row">
+      {!session && <div className="row">
         <button onClick={onBack}>Back</button>
         <button aria-pressed={view === 'practice'} onClick={() => show('practice')}>Practice</button>
         <button aria-pressed={view === 'progress'} onClick={() => show('progress')}>Progress</button>
         <button aria-pressed={view === 'edit'} onClick={() => show('edit')}>Details</button>
-      </div>
+      </div>}
       <h2>{item.title || 'Loading title…'}{item.artist && ` – ${item.artist}`}</h2>
       {error && <p role="alert" className="error">{error}</p>}
       {lick && (
@@ -77,7 +80,7 @@ export function MediaScreen({ profileId, item: initial, folders, autoPlay = fals
             onSaved={(saved) => { setItem(saved); show('practice') }} />
         ) : start ? (
           <Player key={sourceKey(item.source)} profileId={profileId} item={item} start={start} autoPlay={autoPlay} onItemSaved={setItem}
-            onFinished={onFinished} onLickMade={onOpenLick && setLick} />
+            session={session} onFinished={onFinished} onLickMade={onOpenLick && setLick} />
         ) : <p>Loading…</p>}
     </section>
   )

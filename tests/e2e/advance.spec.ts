@@ -3,6 +3,7 @@ import { launch } from './launch'
 
 test('a correct answer lets the scale finish before moving on', async ({}, info) => {
   const { app, page } = await launch(info.outputPath('data'))
+  await page.getByRole('button', { name: 'Ear training' }).click()
   await page.getByRole('button', { name: 'Scales', exact: true }).click()
   // At 40 BPM a scale takes about 6.75 seconds.
   await page.getByRole('slider', { name: /Tempo/ }).fill('40')

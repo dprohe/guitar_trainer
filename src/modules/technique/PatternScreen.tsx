@@ -4,16 +4,19 @@ import { scoresAtTempo } from '../../core/technique/history'
 import type { Pattern } from '../../core/technique/patterns'
 import { errorText, repository } from '../../ui/services'
 import { DEFAULT_KEYS } from '../practice/keys'
+import type { SessionControl } from '../practice/session'
 import { RatingProgress } from '../practice/RatingProgress'
 import { Player, type PlayerStart } from './Player'
 
 interface Props {
   profileId: string
   pattern: Pattern
-  onBack: () => void
+  onBack?: () => void
+  /** Set when opened by a practice session, which has its own controls */
+  session?: SessionControl
 }
 
-export function PatternScreen({ profileId, pattern, onBack }: Props) {
+export function PatternScreen({ profileId, pattern, onBack, session }: Props) {
   const [view, setView] = useState<'practice' | 'progress'>('practice')
   const [start, setStart] = useState<PlayerStart>()
   const [error, setError] = useState('')
@@ -39,15 +42,15 @@ export function PatternScreen({ profileId, pattern, onBack }: Props) {
 
   return (
     <section>
-      <div className="row">
+      {!session && <div className="row">
         <button onClick={onBack}>Back</button>
         <button aria-pressed={view === 'practice'} onClick={() => setView('practice')}>Practice</button>
         <button aria-pressed={view === 'progress'} onClick={() => { setStart(undefined); setView('progress') }}>Progress</button>
-      </div>
+      </div>}
       <h2>{pattern.name}</h2>
       {error && <p role="alert" className="error">{error}</p>}
       {view === 'progress' ? <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" />
-        : start ? <Player profileId={profileId} pattern={pattern} start={start} /> : <p>Loading…</p>}
+        : start ? <Player profileId={profileId} pattern={pattern} start={start} session={session} /> : <p>Loading…</p>}
     </section>
   )
 }

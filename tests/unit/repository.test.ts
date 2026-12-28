@@ -85,3 +85,17 @@ it('opens data saved by the first version without losing it', async () => {
   expect((await upgraded.loadProfiles()).active.id).toBe('dan')
   expect(await upgraded.attempts('dan', 'ear', 'interval')).toHaveLength(1)
 })
+it('keeps session templates for everyone and session history per profile', async () => {
+  const [first] = await repo.templates()
+  await repo.saveTemplate({ ...first!, name: ' Mine ' })
+  expect((await repo.templates())[0]!.name).toBe('Mine')
+  await repo.deleteTemplate(first!)
+  expect((await repo.templates()).some((t) => t.id === first!.id)).toBe(false)
+  await expect(repo.saveTemplate({ ...first!, blocks: [] })).rejects.toThrow('block')
+  const session = { id: 's', profileId: 'a', name: 'x', startedAt: 1, endedAt: 2, steps: [] }
+  await repo.saveSession(session)
+  await repo.saveSession({ ...session, endedAt: 3 })
+  await repo.saveSession({ ...session, id: 't', startedAt: 9 })
+  expect((await repo.sessions('a')).map((s) => [s.id, s.endedAt])).toEqual([['t', 2], ['s', 3]])
+  expect(await repo.sessions('b')).toEqual([])
+})

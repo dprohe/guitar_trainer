@@ -4,6 +4,8 @@ import type { MediaItem, Setlist } from '../core/library/media'
 import type { CustomPattern } from '../core/technique/customPattern'
 import type { Rated } from '../core/technique/history'
 import type { QuizSettings } from '../core/quiz/types'
+import type { SessionRecord } from '../core/session/record'
+import type { SessionTemplate } from '../core/session/template'
 
 export interface Profile {
   id: string
@@ -74,6 +76,9 @@ export class TrainerDb extends Dexie {
   media!: EntityTable<MediaItem, 'id'>
   setlists!: EntityTable<Setlist, 'id'>
   plays!: EntityTable<Play, 'id'>
+  /** Shared by all profiles */
+  templates!: EntityTable<SessionTemplate, 'id'>
+  sessions!: EntityTable<SessionRecord, 'id'>
   /** Facts about this device only; never synced */
   local!: Table<{ key: string; value: string }, string>
 
@@ -92,5 +97,6 @@ export class TrainerDb extends Dexie {
       patterns: 'id',
     })
     this.version(3).stores({ media: 'id', setlists: 'id', plays: 'id, profileId' })
+    this.version(4).stores({ templates: 'id', sessions: 'id, profileId' })
   }
 }

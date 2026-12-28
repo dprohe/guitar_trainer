@@ -3,6 +3,7 @@ import { TONES, type Tone } from '../../audio/tones'
 import { judge } from '../../core/quiz/common'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
+import type { SessionControl } from '../practice/session'
 import { QuestionBoard } from './QuestionBoard'
 
 interface Props {
@@ -12,7 +13,9 @@ interface Props {
   custom: string[]
   tone: Tone
   onToneChange: (tone: Tone) => void
-  onExit: () => void
+  /** Missing in a practice session */
+  onExit?: () => void
+  session?: SessionControl
 }
 
 const HOTKEYS = '1234567890qwertyuiopasdfghjklzxcvbnm'
@@ -21,7 +24,7 @@ const ADVANCE_MS = 1300
 /** Breathing space between the end of the sound and the next question */
 const PAUSE_MS = 250
 
-export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, onExit }: Props) {
+export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, onExit, session }: Props) {
   const newQuestion = useCallback(
     () => exercise.generate(settings, Math.random, custom), [exercise, settings, custom])
   const [question, setQuestion] = useState(newQuestion)
@@ -66,11 +69,17 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
 
   useEffect(() => audio().setVolume(volume), [volume])
 
+  const due = session?.due ?? false
+  const onDone = session?.onDone
   const next = useCallback(() => {
+    if (due) {
+      onDone?.()
+      return
+    }
     setResponse(undefined)
     setPicked([])
     setQuestion(newQuestion())
-  }, [newQuestion])
+  }, [newQuestion, due, onDone])
 
   const replay = useCallback(() => {
     if (!canPlay || readyAt.current === null) return
@@ -125,7 +134,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
         if (answered) next()
         else if (question.response === 'notes') submit(picked)
         else return
-      } else if (e.key === 'Escape') onExit()
+      } else if (e.key === 'Escape') onExit?.()
       else {
         const index = HOTKEYS.indexOf(e.key.toLowerCase())
         const option = e.key.length === 1 && index >= 0 ? question.options[index] : undefined
@@ -146,7 +155,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   return (
     <section>
       <div className="row spread">
-        <button onClick={onExit}>End (Esc)</button>
+        {onExit ? <button onClick={onExit}>End (Esc)</button> : <strong>{exercise.title}</strong>}
         <span data-testid="score">{score.right} of {score.total} correct</span>
       </div>
       <h2>{question.ask}</h2>

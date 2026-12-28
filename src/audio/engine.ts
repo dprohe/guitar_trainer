@@ -84,9 +84,10 @@ export class AudioEngine {
 
   /**
    * Repeats until stopped, asking `plan` for each pass shortly before it begins.
+   * If `plan` returns null, the current pass is the last and `onEnd` follows it.
    * `notes` lists every note that may occur, so all sounds are ready in advance.
    */
-  async loop(plan: () => LoopPass, notes: readonly { midi: number }[]): Promise<boolean> {
+  async loop(plan: () => LoopPass | null, notes: readonly { midi: number }[], onEnd?: () => void): Promise<boolean> {
     if (!(await this.prepare(notes))) return false
     const looper = new LoopScheduler<SoundEvent>(() => this.context.currentTime, (e, when, secondsPerBeat) => {
       if ('click' in e) this.click(e.click, when, e.countIn ? this.master : this.clicks)
@@ -94,7 +95,11 @@ export class AudioEngine {
     }, plan)
     this.looper = looper
     looper.start(this.context.currentTime + START_DELAY)
-    this.timer = setInterval(() => looper.tick(), TICK_MS)
+    this.timer = setInterval(() => {
+      if (looper.tick()) return
+      this.stop()
+      onEnd?.()
+    }, TICK_MS)
     return true
   }
 

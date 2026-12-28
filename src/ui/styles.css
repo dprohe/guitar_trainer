@@ -142,3 +142,7 @@ ol .row { margin: 4px 0; }
 .at-selection div { background: #2a78d622; }
 .at-highlight * { fill: #2370cd; stroke: #2370cd; }
 .tracks { width: auto; }
+.amount { width: 5rem; }
+.end { justify-content: flex-end; flex-wrap: nowrap; margin: 0; }
+.session-bar { position: sticky; top: 0; z-index: 2000; margin: 12px 0; padding: 8px 16px; }
+.session-bar .row { margin: 4px 0; }

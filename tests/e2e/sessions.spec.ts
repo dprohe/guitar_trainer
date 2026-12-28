@@ -1,0 +1,193 @@
+import { expect, test, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { choose, wav, writeTab } from './files'
+import { launch } from './launch'
+
+/** Moves the session's clock on without the wait. Big leaps would look like the computer had been asleep. */
+async function skip(page: Page, seconds: number) {
+  for (let left = seconds; left > 0; left -= 40) await page.clock.fastForward(Math.min(left, 40) * 1000)
+}
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
+const steps = (page: Page) => page.getByTestId('step')
+const heading = (page: Page) => page.getByRole('region', { name: 'Practice session' }).locator('strong').first()
+
+test('a planned quiz session can be adjusted, played and looked back on', async ({}, info) => {
+  const dataDir = info.outputPath('data')
+  let { app, page } = await launch(dataDir)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.clock.install()
+  await expect(button(page, 'New session')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('list.png'), fullPage: true })
+  await button(page, 'Plan 10 minutes of quizzes').click()
+  // Nothing has been practiced yet, so everything is new.
+  await expect(page.getByRole('alert')).toContainText('nothing to choose from yet')
+  await expect(button(page, 'Start session')).toBeDisabled()
+  await button(page, 'Include new things').click()
+  await expect(steps(page)).toHaveCount(3)
+  await expect(page.getByTestId('total')).toHaveText('About 10 min')
+  const titles = () => steps(page).locator('td:first-child').allInnerTexts()
+  const before = await titles()
+  await button(page, /^Lock /).first().click()
+  await button(page, 'Shuffle the unlocked ones').click()
+  const after = await titles()
+  expect(after[0]).toBe(before[0])
+  expect(after[1]).not.toBe(before[1])
+  await page.screenshot({ path: info.outputPath('plan.png'), fullPage: true })
+  await button(page, /^Remove /).last().click()
+  await expect(steps(page)).toHaveCount(2)
+
+  await button(page, 'Start session').click()
+  await expect(page.getByRole('navigation', { name: 'Modules' })).toHaveCount(0)
+  await expect(page.getByTestId('clock')).toContainText(/^(3:00|2:5\d) left/)
+  const answer = async (total: number) => {
+    await expect(async () => {
+      if (await page.getByRole('button', { name: /string, fret \d+$/ }).count()) await page.getByRole('button', { name: /string, fret \d+$/ }).first().click({ timeout: 300 })
+      else await page.keyboard.press('1')
+      if (await button(page, 'Check (Enter)').count()) await page.keyboard.press('Enter')
+      await expect(page.getByTestId('score')).toHaveText(new RegExp(`of ${total} correct`), { timeout: 300 })
+    }).toPass()
+  }
+  await page.getByLabel('Continue when correct').uncheck()
+  await answer(1)
+  await page.keyboard.press('Enter')
+
+  // Pausing stops the clock.
+  await button(page, 'Pause session').click()
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
+  const time = await page.getByTestId('clock').innerText()
+  await skip(page, 80)
+  await expect(page.getByTestId('clock')).toHaveText(time)
+  await button(page, 'Resume session').click()
+
+  // Time runs out during a question, which can still be answered.
+  await page.getByLabel('Continue when correct').uncheck()
+  await skip(page, 185)
+  await expect(page.getByText('Moving on after this question')).toBeVisible()
+  await button(page, '+2 min').click()
+  await expect(page.getByTestId('clock')).toContainText(/^(2:00|1:5\d) left/)
+  await skip(page, 125)
+  await expect(page.getByText('Moving on after this question')).toBeVisible()
+  await answer(1)
+  await expect(page.getByText('1 of 2')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('quiz.png'), fullPage: true })
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('2 of 2')).toBeVisible()
+  await skip(page, 40)
+  await expect(page.getByTestId('clock')).toContainText('left')
+  await page.waitForTimeout(700)
+  await button(page, 'Finish').click()
+  await expect(page.getByRole('heading', { name: 'Session finished' })).toBeVisible()
+  await expect(page.getByTestId('practiced')).toHaveText('10 minutes of quizzes: 6 min of practice.')
+  await expect(page.getByText(/[012] of 2 correct/)).toBeVisible()
+  await page.screenshot({ path: info.outputPath('finished.png'), fullPage: true })
+  expect(errors).toEqual([])
+  await app.close()
+
+  ;({ app, page } = await launch(dataDir))
+  await button(page, 'History').click()
+  await page.getByText(/10 minutes of quizzes · 6 min/).click()
+  await expect(page.getByText(/[012] of 2 correct/)).toBeVisible()
+  // What was practiced is now something to choose from.
+  await button(page, 'Sessions to play').click()
+  await button(page, 'Plan 10 minutes of quizzes').click()
+  await expect(steps(page).first()).toBeVisible()
+  await app.close()
+})
+
+test('a session of your own runs through technique, a song, a tab lick and a backing track', async ({}, info) => {
+  const { app, page } = await launch(info.outputPath('data'))
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  writeFileSync(info.outputPath('Tune.wav'), wav(4, {}))
+  writeFileSync(info.outputPath('Jam.wav'), wav(120, {}))
+  writeTab(info.outputPath('lick.gp'))
+  for (const [place, file] of [['Songs', 'Tune.wav'], ['Licks', 'lick.gp'], ['Improv', 'Jam.wav']] as const) {
+    await button(page, place).click()
+    await choose(app, [info.outputPath(file)])
+    await button(page, 'Add audio or tab files').click()
+    await expect(page.getByText('Added 1 file.')).toBeVisible()
+  }
+  await button(page, 'Sessions').click()
+  await button(page, 'New session').click()
+  await button(page, 'Save').click()
+  await expect(page.getByRole('alert')).toHaveText('Enter a name')
+  await page.getByLabel('Name').fill('My mix')
+  for (let i = 0; i < 3; i++) await button(page, 'Add a block').click()
+  const block = (n: number) => page.getByRole('group', { name: `Block ${n}`, exact: true })
+  const exactly = async (n: number, title: string) => {
+    await block(n).getByLabel('Practice').selectOption('exactly…')
+    await block(n).getByLabel('Activity').selectOption(title)
+    await block(n).getByLabel('Amount').fill('1')
+  }
+  await exactly(1, 'Spider 1-2-3-4')
+  await exactly(2, 'Tune')
+  await block(2).getByLabel('Unit').selectOption('plays')
+  await block(2).getByLabel('Amount').fill('2')
+  await exactly(3, 'Test Tune – The Testers')
+  await exactly(4, 'Jam')
+  await page.screenshot({ path: info.outputPath('editor.png'), fullPage: true })
+  await button(page, 'Save').click()
+  await expect(page.getByText('Spider 1-2-3-4: 1 min · Tune: 2 plays')).toBeVisible()
+  await page.clock.install()
+  await button(page, 'Plan My mix').click()
+  await expect(steps(page)).toHaveCount(4)
+  await button(page, 'Start session').click()
+
+  // Technique: stops by itself after the repeat, then leaves time for a score.
+  await expect(heading(page)).toHaveText('My mix')
+  await page.getByLabel('Tempo', { exact: true }).fill('300')
+  await page.keyboard.press('Space')
+  await expect(page.locator('.cursor')).toBeVisible()
+  await skip(page, 61)
+  await expect(page.getByText('Moving on after this repeat')).toBeVisible()
+  await expect(page.getByText(/Rate that one if you like/)).toBeVisible({ timeout: 15_000 })
+  await expect(button(page, 'Play (Space)')).toBeVisible()
+  await page.keyboard.press('8')
+  await page.screenshot({ path: info.outputPath('technique.png'), fullPage: true })
+  await expect(page.getByText(/2 of 4/)).toBeVisible({ timeout: 12_000 })
+
+  // A song with two plays: about eight seconds, whatever the clock says.
+  await expect(page.getByTestId('clock')).toContainText('2 plays')
+  await expect(button(page, 'Play (Space)')).toBeEnabled()
+  const begin = Date.now()
+  await page.keyboard.press('Space')
+  await expect(page.getByText(/Rate that one if you like/)).toBeVisible({ timeout: 15_000 })
+  expect(Date.now() - begin).toBeGreaterThan(7000)
+  await button(page, 'Wait').click()
+  await page.waitForTimeout(1500)
+  await expect(page.getByText('Waiting. Press Next')).toBeVisible()
+  await button(page, 'Next').click()
+
+  // A tab, repeating until time is up. Pausing the session pauses the music.
+  await expect(page.getByText(/3 of 4/)).toBeVisible()
+  await expect(button(page, 'Play (Space)')).toBeEnabled({ timeout: 20_000 })
+  await page.getByLabel('Count-in').selectOption('Never')
+  await page.keyboard.press('Space')
+  await expect(button(page, 'Pause (Space)')).toBeVisible()
+  await button(page, 'Pause session').click()
+  await expect(button(page, 'Play (Space)')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(button(page, 'Pause session')).toBeVisible()
+  await skip(page, 61)
+  await expect(page.getByText('Moving on after this repeat')).toBeVisible()
+  await expect(page.getByText(/Rate that one if you like/)).toBeVisible({ timeout: 20_000 })
+  await page.screenshot({ path: info.outputPath('tab.png'), fullPage: true })
+  await button(page, 'Next').click()
+
+  // A long backing track is not allowed to run on for ever.
+  await expect(button(page, 'Play (Space)')).toBeEnabled()
+  await page.keyboard.press('Space')
+  await expect(button(page, 'Pause (Space)')).toBeVisible()
+  await skip(page, 61)
+  await expect(page.getByText('or within a minute')).toBeVisible()
+  await skip(page, 61)
+  await expect(button(page, 'Play (Space)')).toBeVisible()
+  await expect(page.getByText(/Finishing in/)).toBeVisible()
+  await button(page, 'Finish').click()
+  await expect(page.getByRole('heading', { name: 'Session finished' })).toBeVisible()
+  await expect(page.getByText('Score 8')).toBeVisible()
+  await expect(page.getByRole('row')).toHaveCount(5)
+  expect(errors).toEqual([])
+  await app.close()
+})

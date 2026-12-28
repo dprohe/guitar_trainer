@@ -8,6 +8,7 @@ import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/
 import { AutoTempoSettings } from '../practice/AutoTempoSettings'
 import { KeySettings } from '../practice/KeySettings'
 import { isTyping, type KeyBindings } from '../practice/keys'
+import { useSession, type SessionControl } from '../practice/session'
 import { RatingRow } from '../practice/RatingRow'
 import { TempoButtons } from '../practice/TempoButtons'
 import { ScaleNeck } from './ScaleNeck'
@@ -26,11 +27,12 @@ interface Props {
   profileId: string
   pattern: Pattern
   start: PlayerStart
+  session?: SessionControl | undefined
 }
 
 const position = () => currentAudio()?.position() ?? null
 
-export function Player({ profileId, pattern, start }: Props) {
+export function Player({ profileId, pattern, start, session }: Props) {
   const [coach] = useState(() => new TempoCoach(start.tempo, start.auto, start.scores))
   const [tempo, setTempo] = useState(start.tempo)
   const [auto, setAuto] = useState(start.auto)
@@ -78,27 +80,30 @@ export function Player({ profileId, pattern, start }: Props) {
     setPlaying(false)
     record(coach.settle())
   }, [coach, record])
+  const control = useSession(session, playing, stop)
 
   const play = useCallback(async () => {
     setError('')
     setPlaying(true)
     setHasPlayed(true)
+    control.current?.onPlay()
     let lastTempo: number | null = null
     try {
       audio().setTone(tone)
       const started = await audio().loop(() => {
         record(coach.settle())
+        if (control.current?.due) return null
         // A new speed gets a bar of clicks to settle into.
         const countIn = coach.tempo !== lastTempo
         lastTempo = coach.tempo
         return patternPass(pattern, coach.tempo, countIn)
-      }, pattern.notes.map((n) => ({ midi: midiAt(n) })))
+      }, pattern.notes.map((n) => ({ midi: midiAt(n) })), stop)
       if (!started) setPlaying(false)
     } catch (e) {
       setPlaying(false)
       setError(errorText(e))
     }
-  }, [coach, pattern, record, tone])
+  }, [coach, pattern, record, tone, stop, control])
 
   useEffect(() => { if (playing) audio().setAudible({ notes, clicks }) }, [playing, notes, clicks])
   useEffect(() => audio().setVolume(volume), [volume])

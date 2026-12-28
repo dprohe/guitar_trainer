@@ -1,6 +1,8 @@
 # guitar_trainer
 An app to help with building guitar skills.
 
+- **Sessions:** practice plans by time or number of activities, chosen for you from what you have not done lately, what
+  needs work and what is going well, with a history of what you did
 - **Ear training:** intervals, chords, scales, chord progressions and single notes
 - **Fretboard:** name a note, find a note, name a triad
 - **Theory:** name chords and scales, fill in missing notes, write scales and chords, chords in a key

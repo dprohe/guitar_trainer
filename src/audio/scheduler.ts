@@ -84,12 +84,14 @@ export class LoopScheduler<T extends Timed> {
   private passes: ActivePass<T>[] = []
   private next = 0
   private count = 0
+  private ending = false
   late = 0
 
   constructor(
     private readonly now: () => number,
     private readonly trigger: (event: T, when: number, secondsPerBeat: number) => void,
-    private readonly plan: () => PassPlan<T>,
+    /** Returns null to end after the current pass */
+    private readonly plan: () => PassPlan<T> | null,
     readonly lookahead = 1,
   ) {}
 
@@ -97,24 +99,27 @@ export class LoopScheduler<T extends Timed> {
     this.passes = []
     this.count = 0
     this.late = 0
+    this.ending = false
     this.add(startTime)
     this.tick()
   }
 
-  tick(): void {
+  /** Call regularly. Returns false once the last pass is over. */
+  tick(): boolean {
     const horizon = this.now() + this.lookahead
     for (;;) {
       const pass = this.passes.at(-1)
-      if (!pass) return
+      if (!pass) return false
       const event = pass.events[this.next]
       if (event) {
         const when = pass.start + event.beat * pass.secondsPerBeat
-        if (when > horizon) return
+        if (when > horizon) return true
         if (when < this.now()) this.late++
         this.trigger(event, when, pass.secondsPerBeat)
         this.next++
       } else {
-        if (pass.end > horizon) return
+        if (this.ending) return this.now() < pass.end
+        if (pass.end > horizon) return true
         this.add(pass.end)
       }
     }
@@ -130,7 +135,12 @@ export class LoopScheduler<T extends Timed> {
   }
 
   private add(start: number): void {
-    const { events, beats, lead, tempo } = this.plan()
+    const plan = this.plan()
+    if (!plan) {
+      this.ending = true
+      return
+    }
+    const { events, beats, lead, tempo } = plan
     if (!(tempo > 0 && beats > 0)) throw new Error('A pass needs a tempo and a length')
     const secondsPerBeat = 60 / tempo
     this.next = 0

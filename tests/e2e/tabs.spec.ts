@@ -1,18 +1,8 @@
-import * as alphaTab from '@coderline/alphatab'
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { writeFileSync } from 'node:fs'
+import { choose, writeTab } from './files'
 import { launch } from './launch'
 
-/** Eight bars of one second each, for guitar and bass, as a Guitar Pro 7 file. */
-function writeTab(file: string) {
-  const bars = (note: string) => Array(8).fill(`${`${note} `.repeat(4)}`).join('| ')
-  const score = alphaTab.importer.ScoreLoader.loadAlphaTex(
-    `\\title "Test Tune" \\artist "The Testers" \\tempo 240 \\track "Bass" \\instrument 33 \\tuning G2 D2 A1 E1 . :4 ${bars('3.3')} \\track "Lead" \\instrument 27 . :4 ${bars('5.3')}`)
-  writeFileSync(file, new alphaTab.exporter.Gp7Exporter().export(score, null))
-}
-const choose = (app: ElectronApplication, filePaths: string[]) => app.evaluate(({ dialog }, paths) => {
-  dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: paths })
-}, filePaths)
 const barNow = async (page: Page) => Number(/Bar (\d+)/.exec(await page.getByTestId('now').innerText())![1])
 /** The bars seen while watching for a while */
 async function watch(page: Page, ms: number) {

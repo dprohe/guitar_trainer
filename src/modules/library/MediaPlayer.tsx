@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkSection, formatTime, parseTime, type MediaItem } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { errorText, repository } from '../../ui/services'
+import { useSession, type SessionControl } from '../practice/session'
 import { TempoButtons } from '../practice/TempoButtons'
 import { AudioDeck } from './AudioDeck'
 import type { Deck, DeckEvents } from './deck'
@@ -19,13 +20,14 @@ export interface PlayerProps {
   onItemSaved: (item: MediaItem) => void
   /** Called when a recording that does not repeat has reached its end */
   onFinished?: () => void
-  onLickMade?: (lick: MediaItem) => void
+  onLickMade?: ((lick: MediaItem) => void) | undefined
+  session?: SessionControl | undefined
 }
 
 const TICK_MS = 25
 /** Moving further than this between two looks at the clock means that the player was moved by hand */
 const JUMP = 1
-export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onFinished, onLickMade }: PlayerProps) {
+export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onFinished, onLickMade, session }: PlayerProps) {
   const practice = usePractice(profileId, item, start)
   const { coach, speed, hasPlayed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [realRate, setRealRate] = useState<number>()
@@ -36,6 +38,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
   const [startText, setStartText] = useState(item.start === null ? '' : formatTime(item.start))
   const [endText, setEndText] = useState(item.end === null ? '' : formatTime(item.end))
   const [now, setNow] = useState(0)
+  const passes = useRef(0)
 
   /** Things the timer reads; they change without needing a new timer. */
   const live = useRef({ waiting: false, seeking: 0, ended: false, wantsPlay: autoPlay,
@@ -60,6 +63,14 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
 
   useEffect(() => () => clearTimeout(gapTimer.current), [])
 
+  const halt = useCallback(() => {
+    clearTimeout(gapTimer.current)
+    live.current.waiting = false
+    deck?.pause()
+    setPlaying(false)
+  }, [deck])
+  const control = useSession(session, playing, halt)
+
   const run = useCallback((target: Deck, fromStart: boolean) => {
     live.current.waiting = false
     live.current.ended = false
@@ -80,16 +91,14 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
   const toggle = useCallback(() => {
     if (!deck || section.problem) return
     if (playing) {
-      clearTimeout(gapTimer.current)
-      live.current.waiting = false
-      deck.pause()
-      setPlaying(false)
+      halt()
       return
     }
+    control.current?.onPlay()
     const time = deck.time()
     const outside = time < (section.from ?? 0) - 0.3 || time >= endOf(deck) - 0.3
     run(deck, live.current.ended || (outside && !live.current.moved))
-  }, [deck, playing, section, run, endOf])
+  }, [deck, playing, section, run, endOf, halt, control])
 
   const seek = (target: number) => {
     if (!deck) return
@@ -121,11 +130,15 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
 
   const finishPass = useCallback((target: Deck) => {
     settle()
-    if (!loop) {
+    const limits = control.current
+    passes.current++
+    const again = !limits ? loop : limits.plays === null ? !limits.due : passes.current < limits.plays
+    if (!again) {
       target.pause()
       live.current.ended = true
       setPlaying(false)
       onFinished?.()
+      limits?.onDone()
     } else if (gap === 0) run(target, true)
     else {
       live.current.waiting = true
@@ -133,7 +146,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
       clearTimeout(gapTimer.current)
       gapTimer.current = setTimeout(() => run(target, true), gap * 1000)
     }
-  }, [gap, loop, onFinished, settle, run])
+  }, [gap, loop, onFinished, settle, run, control])
 
   useEffect(() => {
     if (!deck || !playing) return
@@ -218,6 +231,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
         </button>
         <button disabled={!deck || section.problem !== ''} onClick={() => {
           clearTimeout(gapTimer.current)
+          control.current?.onPlay()
           if (deck) run(deck, true)
         }}>From the start</button>
         <TempoButtons value={speed} unit="%" onChange={practice.changeSpeed} />
@@ -237,8 +251,8 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
       </div>
       {section.problem && <p role="alert" className="error">{section.problem}</p>}
       <div className="row">
-        <label><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Repeat</label>
-        {loop && (
+        {!session && <label><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Repeat</label>}
+        {(loop || session) && (
           <label>Pause between repeats{' '}
             <select value={gap} onChange={(e) => setGap(Number(e.target.value))}>
               {[0, 1, 2, 4, 8].map((s) => <option key={s} value={s}>{s === 0 ? 'None' : `${s} s`}</option>)}

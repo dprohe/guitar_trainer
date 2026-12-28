@@ -2,6 +2,8 @@ import { parseProgression, progressionLabel, soundSignature } from '../core/theo
 import { PROGRESSIONS } from '../core/theory/progressions'
 import type { QuizSettings } from '../core/quiz/types'
 import { checkSection, cleanFolder, moveFolder, type MediaItem, type MediaKind, type Setlist } from '../core/library/media'
+import type { SessionRecord } from '../core/session/record'
+import { checkTemplate, withStarters, type SessionTemplate } from '../core/session/template'
 import { TONES, type Tone } from '../audio/tones'
 import { customToPattern, type CustomPattern } from '../core/technique/customPattern'
 import { TrainerDb, type Attempt, type Play, type Profile, type Rating } from './db'
@@ -188,6 +190,31 @@ export class Repository {
 
   plays(profileId: string): Promise<Play[]> {
     return this.db.plays.where({ profileId }).toArray()
+  }
+
+  async templates(): Promise<SessionTemplate[]> {
+    return withStarters(await this.db.templates.toArray())
+  }
+
+  /** Throws a readable error if the template cannot be used. */
+  async saveTemplate(template: SessionTemplate): Promise<void> {
+    checkTemplate(template)
+    await this.db.templates.put({ ...template, name: template.name.trim(), updatedAt: Date.now() })
+  }
+
+  /** The whole template is kept, since a starter may not have been saved before. */
+  async deleteTemplate(template: SessionTemplate): Promise<void> {
+    await this.db.templates.put({ ...template, deleted: true, updatedAt: Date.now() })
+  }
+
+  /** Called again after each activity, so little is lost if the app closes. */
+  async saveSession(session: Omit<SessionRecord, 'deviceId'>): Promise<void> {
+    await this.db.sessions.put({ ...session, deviceId: await this.deviceId() })
+  }
+
+  /** Newest first. */
+  async sessions(profileId: string): Promise<SessionRecord[]> {
+    return (await this.db.sessions.where({ profileId }).toArray()).sort((a, b) => b.startedAt - a.startedAt)
   }
 
   async customProgressions(): Promise<string[]> {

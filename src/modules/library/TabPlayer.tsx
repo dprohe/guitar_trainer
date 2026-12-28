@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { parseBars, type BarRange } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { errorText, repository } from '../../ui/services'
+import { useSession } from '../practice/session'
 import { TempoButtons } from '../practice/TempoButtons'
 import { LinkedFile } from './LinkedFile'
 import type { PlayerProps } from './MediaPlayer'
@@ -32,7 +33,7 @@ export function TabPlayer(props: PlayerProps) {
   )
 }
 
-function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinished, onLickMade }: PlayerProps & { path: string }) {
+function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinished, onLickMade, session }: PlayerProps & { path: string }) {
   const practice = usePractice(profileId, item, start)
   const { speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const box = useRef<HTMLDivElement>(null)
@@ -51,6 +52,9 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
   const [fromText, setFromText] = useState(item.bars ? String(item.bars.from) : '')
   const [toText, setToText] = useState(item.bars ? String(item.bars.to) : '')
   const [now, setNow] = useState({ bar: 1, bpm: 0 })
+  const passes = useRef(0)
+  const pause = useCallback(() => api?.pause(), [api])
+  const control = useSession(session, playing, pause)
   /** What to do as soon as the player has stopped */
   const restart = useRef<'no' | 'plain' | 'counted'>('no')
 
@@ -115,7 +119,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
 
   useEffect(() => { if (api) api.playbackSpeed = speed / 100 }, [api, speed])
   useEffect(() => { if (api) api.metronomeVolume = metronome ? CLICK_VOLUME : 0 }, [api, metronome])
-  useEffect(() => { if (api) api.isLooping = loop && countIn !== 'every' }, [api, loop, countIn])
+  useEffect(() => { if (api) api.isLooping = (session ? !session.due && session.plays === null : loop) && countIn !== 'every' }, [api, loop, countIn, session])
   useEffect(() => {
     if (!api || !score || !ready) return
     score.tracks.forEach((t, i) => {
@@ -193,10 +197,21 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
     const off = [
       api.playerFinished.on(() => {
         const changed = settle()
-        if (!loop) onFinished?.()
+        const limits = control.current
+        passes.current++
+        const again = !limits ? loop : limits.plays === null ? !limits.due : passes.current < limits.plays
+        if (!again) {
+          onFinished?.()
+          if (limits) {
+            // It may already have been set to repeat before the time was up.
+            if (api.isLooping) api.stop()
+            limits.onDone()
+          }
+        }
         // A new speed always gets a count-in, as in Technique.
         else if (countIn === 'every') restart.current = 'counted'
         else if (changed) playFromStart(true)
+        else if (limits && limits.plays !== null) restart.current = 'plain'
       }),
       api.playerStateChanged.on((e) => {
         const next = restart.current
@@ -215,7 +230,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
       }),
     ]
     return () => off.forEach((stop) => stop())
-  }, [api, loop, countIn, settle, onFinished, play, playFromStart])
+  }, [api, loop, countIn, settle, onFinished, play, playFromStart, control])
 
   useEffect(() => {
     if (!playing) return
@@ -227,8 +242,11 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
   const toggle = useCallback(() => {
     if (!api || !usable) return
     if (playing) api.pause()
-    else play(countIn !== 'never')
-  }, [api, usable, playing, play, countIn])
+    else {
+      control.current?.onPlay()
+      play(countIn !== 'never')
+    }
+  }, [api, usable, playing, play, countIn, control])
   usePracticeKeys(practice, playing, toggle)
 
   const wantsPlay = useRef(autoPlay)
@@ -273,7 +291,10 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
       {practice.error && <p role="alert" className="error">{practice.error}</p>}
       <div className="row">
         <button className="primary" disabled={!usable} onClick={toggle}>{playing ? 'Pause (Space)' : 'Play (Space)'}</button>
-        <button disabled={!usable} onClick={() => playFromStart(countIn !== 'never')}>From the start</button>
+        <button disabled={!usable} onClick={() => {
+          control.current?.onPlay()
+          playFromStart(countIn !== 'never')
+        }}>From the start</button>
         <TempoButtons value={speed} unit="%" onChange={practice.changeSpeed} />
         <input type="range" aria-label="Speed" min={PERCENT.min} max={PERCENT.max} value={speed}
           onChange={(e) => practice.changeSpeed(Number(e.target.value))} />
@@ -292,7 +313,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
       </div>
       {section.problem && <p role="alert" className="error">{section.problem}</p>}
       <div className="row">
-        <label><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Repeat</label>
+        {!session && <label><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> Repeat</label>}
         <label>Count-in{' '}
           <select value={countIn} onChange={(e) => setCountIn(e.target.value as CountIn)}>
             <option value="every">Before every repeat</option><option value="start">Only at the start</option><option value="never">Never</option>

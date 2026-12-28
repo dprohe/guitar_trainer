@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Scheduler } from '../../src/audio/scheduler'
+import { LoopScheduler, Scheduler } from '../../src/audio/scheduler'
 import { renderNote, TONES } from '../../src/audio/tones'
 
 describe.each(TONES)('$name', ({ id }) => {
@@ -33,4 +33,17 @@ describe('scheduler', () => {
   it('rejects a bad tempo', () => {
     expect(() => new Scheduler(() => 0, () => {}).start([], 0, 0)).toThrow()
   })
+})
+it('ends a loop after the current pass when there is no next one', () => {
+  let time = 0
+  let passes = 0
+  const heard: number[] = []
+  const looper = new LoopScheduler<{ beat: number }>(() => time, (_, when) => heard.push(when),
+    () => (passes++ < 2 ? { events: [{ beat: 0 }, { beat: 1 }], beats: 2, lead: 0, tempo: 60 } : null))
+  looper.start(0)
+  const running: boolean[] = []
+  for (; time < 5; time += 0.5) running.push(looper.tick())
+  expect(heard).toEqual([0, 1, 2, 3])
+  expect(running.indexOf(false) * 0.5).toBe(4)
+  expect(passes).toBe(3)
 })
