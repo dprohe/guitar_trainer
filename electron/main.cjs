@@ -42,8 +42,8 @@ function limitPermissions() {
 }
 
 function openOutside({ url }) {
-  // The player's own links, such as "Watch on YouTube", open in the normal browser.
-  if (/^https:\/\/(www\.)?youtube\.com\//.test(url)) void shell.openExternal(url)
+  // Links on the About screen, and the video player's own, such as "Watch on YouTube", open in the normal browser.
+  if (/^https:\/\/((www\.)?youtube\.com|github\.com\/dprohe\/guitar_trainer|dprohe\.github\.io|alphatab\.net)(\/|$)/.test(url)) void shell.openExternal(url)
   return { action: 'deny' }
 }
 

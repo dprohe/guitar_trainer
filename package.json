@@ -8,14 +8,19 @@
   "scripts": {
     "postinstall": "install-electron",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/licenses.mjs",
     "app": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "android:build": "npm run build && node scripts/android.mjs",
-    "android": "npm run build && node scripts/android.mjs install"
+    "android": "npm run build && node scripts/android.mjs install",
+    "windows": "npm run build && electron-builder --win --publish never && node scripts/check-package.mjs",
+    "android:release": "npm run build && node scripts/android.mjs release",
+    "manual": "cd docs && npx --yes jupyter-book@2.2.0 start",
+    "manual:build": "cd docs && npx --yes jupyter-book@2.2.0 build --html --strict",
+    "manual:screenshots": "npm run build && playwright test -c docs/screenshots.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -37,6 +42,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.9",
@@ -44,5 +50,42 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "author": "dprohe",
+  "build": {
+    "appId": "com.guitartrainer.desktop",
+    "productName": "Guitar Trainer",
+    "directories": {
+      "output": "release",
+      "buildResources": "resources"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "LICENSE",
+      "!node_modules/**"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Guitar-Trainer-${version}-windows-setup.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

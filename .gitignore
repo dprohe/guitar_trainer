@@ -7,3 +7,9 @@ playwright-report/
 # Copied from alphaTab by the build
 public/font/
 public/soundfont/
+release/
+docs/_build/
+
+# Keys that sign the app must never be published
+*.jks
+*.keystore

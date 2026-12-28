@@ -29,6 +29,7 @@ h3 { font-size: 1rem; margin: 24px 0 8px; }
 .top > button { white-space: nowrap; }
 .top .modules button { padding: 8px 10px; }
 .profile-name { display: inline-block; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.menu > button { margin: 0 8px 8px 0; }
 .menu { margin: 8px 0; padding: 4px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 section { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
 button, select, input:not([type='checkbox'], [type='range']) {
@@ -113,7 +114,8 @@ svg:not(.at-surface-svg) .chord-name { fill: var(--text); font-size: 14px; font-
 .scores [aria-pressed='true'] kbd { color: #fff; }
 .marker.plain { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px #2370cd; }
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
-.fields label { display: grid; gap: 4px; }
+.fields label { display: grid; gap: 4px; min-width: 0; }
+.fields select { width: 100%; }
 .grid-editor { display: grid; gap: 2px; min-width: min-content; margin: 12px 0; }
 .grid-editor input { width: 34px; height: 30px; padding: 0; text-align: center; border-radius: 3px; }
 .grid-editor .bar-start { border-left: 3px solid var(--muted); }
@@ -172,6 +174,7 @@ ol .row { margin: 4px 0; }
 .steps { display: flex; flex-wrap: wrap; gap: 8px; }
 .row > label { max-width: 100%; }
 select { max-width: 100%; text-overflow: ellipsis; }
+.licenses { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 .record { white-space: nowrap; }
 .record-dot { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 6px; border: 2px solid var(--bad); }
 .record[aria-pressed='true'] .record-dot { background: var(--bad); }

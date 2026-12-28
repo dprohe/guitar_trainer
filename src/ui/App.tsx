@@ -6,6 +6,7 @@ import { LibraryScreen } from '../modules/library/LibraryScreen'
 import { ExerciseScreen } from '../modules/quiz/ExerciseScreen'
 import { SessionsScreen } from '../modules/session/SessionsScreen'
 import { TechniqueScreen } from '../modules/technique/TechniqueScreen'
+import { AboutScreen } from './AboutScreen'
 import { useBack } from './back'
 import { useNarrow } from './device'
 import { ProfileBar } from './ProfileBar'
@@ -71,7 +72,7 @@ export function App() {
       {!running && (
         <header onKeyDown={(e) => { if (e.key === 'Escape') closeMenu() }}>
           <div className="top">
-            {narrow ? <h1>{PLACES.find((p) => p.id === place)?.title ?? 'Sync'}</h1> : modules}
+            {narrow ? <h1>{PLACES.find((p) => p.id === place)?.title ?? (place === 'about' ? 'About' : 'Sync')}</h1> : modules}
             <button aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
               {narrow ? '☰ Menu' : <><span className="profile-name">{active.name}</span> ▾</>}
             </button>
@@ -81,6 +82,7 @@ export function App() {
               {narrow && modules}
               <ProfileBar profiles={profiles} active={active} onChange={reload} />
               <button aria-current={place === 'sync' ? 'page' : undefined} onClick={() => go('sync')}>Sync or back up</button>
+              <button aria-current={place === 'about' ? 'page' : undefined} onClick={() => go('about')}>About</button>
             </div>
           )}
         </header>
@@ -99,6 +101,7 @@ export function App() {
       ))}
       <main>
         {place === 'sync' && <SyncScreen onChange={reload} />}
+        {place === 'about' && <AboutScreen />}
         {place === 'session' && <SessionsScreen key={active.id} profileId={active.id} onRunning={setRunning} />}
         {exercise && <ExerciseScreen key={`${active.id}/${exercise.id}`} profileId={active.id} exercise={exercise} />}
         {place === 'technique' && <TechniqueScreen key={active.id} profileId={active.id} />}

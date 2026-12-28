@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'android', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'android', 'test-results', 'playwright-report', 'release', 'docs/_build'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -25,7 +25,7 @@ export default tseslint.config(
   },
   {
     // Playwright requires the first argument to be a destructuring pattern
-    files: ['tests/e2e/**/*.ts'],
+    files: ['tests/e2e/**/*.ts', 'docs/*.ts'],
     rules: { 'no-empty-pattern': 'off' },
   },
 )

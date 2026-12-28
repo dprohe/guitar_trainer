@@ -1,32 +1,44 @@
-// Builds the Android app, and installs it on a connected phone when run with "install".
-// The Android tools live next to the repository, in ../android-sdk.
+// Builds the Android app:  node scripts/android.mjs [release] [install]
+// "release" makes the smaller version for publishing, "install" puts it on a phone connected by USB.
+// Locally, the Android tools and the key that signs the app live next to the repository, in ../android-sdk and ../signing.
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const root = path.resolve(import.meta.dirname, '..')
-const sdk = path.resolve(root, '..', 'android-sdk')
-if (!existsSync(sdk)) {
-  console.error(`The Android tools were not found in ${sdk}. See README.md.`)
+const local = path.resolve(root, '..', 'android-sdk')
+const key = path.resolve(root, '..', 'signing')
+const type = process.argv.includes('release') ? 'release' : 'debug'
+const env = { ...process.env }
+if (existsSync(local)) {
+  env.ANDROID_HOME = local
+  // Keeps downloads out of the user's home folder.
+  env.GRADLE_USER_HOME = path.join(local, 'gradle-home')
+  env.ANDROID_USER_HOME = path.join(local, 'user-home')
+}
+if (!env.ANDROID_HOME) {
+  console.error(`The Android tools were not found in ${local}. See README.md.`)
   process.exit(1)
 }
-
-const env = {
-  ...process.env,
-  ANDROID_HOME: sdk,
-  // Keeps downloads, and the key that signs the app, out of the user's home folder.
-  GRADLE_USER_HOME: path.join(sdk, 'gradle-home'),
-  ANDROID_USER_HOME: path.join(sdk, 'user-home'),
+if (!env.ANDROID_KEYSTORE && existsSync(key)) {
+  env.ANDROID_KEYSTORE = path.join(key, 'guitar-trainer.jks')
+  env.ANDROID_KEYSTORE_PASSWORD = readFileSync(path.join(key, 'password.txt'), 'utf8').trim()
+}
+if (type === 'release' && !env.ANDROID_KEYSTORE) {
+  console.error('A release has to be signed. Set ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD.')
+  process.exit(1)
 }
 const run = (file, args, cwd = root) => execFileSync(file, args, { cwd, env, stdio: 'inherit' })
 
 try {
   run(process.execPath, [path.join(root, 'node_modules/@capacitor/cli/bin/capacitor'), 'sync', 'android'])
   const android = path.join(root, 'android')
-  run(process.env.ComSpec, ['/d', '/c', '.\\gradlew.bat', 'assembleDebug', '--console=plain'], android)
-  const apk = path.join(android, 'app/build/outputs/apk/debug/app-debug.apk')
+  const task = [type === 'release' ? 'assembleRelease' : 'assembleDebug', '--console=plain']
+  if (process.platform === 'win32') run(process.env.ComSpec, ['/d', '/c', '.\\gradlew.bat', ...task], android)
+  else run('sh', ['./gradlew', ...task], android)
+  const apk = path.join(android, `app/build/outputs/apk/${type}/app-${type}.apk`)
   console.log(`\nBuilt ${apk}`)
-  if (process.argv.includes('install')) run(path.join(sdk, 'platform-tools/adb.exe'), ['install', '-r', apk])
+  if (process.argv.includes('install')) run(path.join(env.ANDROID_HOME, 'platform-tools/adb'), ['install', '-r', apk])
 } catch (error) {
   // The tool that failed has already explained itself.
   process.exit(error.status || 1)

@@ -1,5 +1,7 @@
-# guitar_trainer
-An app to help with building guitar skills.
+# Guitar Trainer
+A free practice app for guitar players, for Windows and Android.
+
+**[Download](https://github.com/dprohe/guitar_trainer/releases)** · **[User's manual](https://dprohe.github.io/guitar_trainer/)** · [Changes](CHANGELOG.md)
 
 - **Sessions:** practice plans by time or number of activities, chosen for you from what you have not done lately, what
   needs work and what is going well, with a history of what you did
@@ -14,7 +16,7 @@ An app to help with building guitar skills.
 
 Progress is tracked separately for each profile.
 
-## Running it
+## Running it from the source
 Needs [Node.js](https://nodejs.org) LTS.
 
 ```
@@ -43,10 +45,13 @@ npm run build && npm run test:e2e   # full app and audio timing
 ## Android
 
 The phone app is the same web app, wrapped with Capacitor (`android/`). Building it needs JDK 21 and the
-Android command-line tools in `../android-sdk`, next to this repository.
+Android command-line tools in `../android-sdk`, next to this repository, or wherever `ANDROID_HOME` points.
 
 - `npm run android:build` builds the app without installing it.
 - `npm run android` builds it and installs it on a phone connected by USB with USB debugging turned on.
+- `npm run android:release` builds the smaller version for publishing.
+
+With `APP_ID_SUFFIX=.test` set, the app installs as a second copy that cannot touch real progress.
 
 Audio and tab files on the phone are linked, not copied (`MediaFilesPlugin.java`). Android remembers access to
 at most 512 linked files per app and forgets the oldest ones after that; the app then asks to find those again.
@@ -60,9 +65,6 @@ newer one stays. File locations, volume, sound and rating keys belong to each de
 The computer listens on TCP port 41739 only while it shows a code. The code holds its address and the key that
 encrypts everything sent (`code.ts`, `secret.ts`).
 
-`android-sdk/user-home` holds the key that signs the app. If it is deleted, Android refuses to update the
-installed app, and removing the app to reinstall it also removes the progress saved on the phone.
-
 Keyboard shortcuts are only shown on a touch screen once a connected keyboard has been used. Options fold away in
 panels, which start closed on small screens; each device remembers which ones were left open.
 
@@ -72,3 +74,25 @@ panels, which start closed on small screens; each device remembers which ones we
 input as it was one second ago (`src/audio/recorder.ts`), so the first note is there even if it comes right with Play.
 The last three recordings of each song or exercise stay, plus those marked to keep. They are stored on the device they
 were made on and are neither synced nor part of a backup file; save them as audio files to move them.
+
+## Manual
+
+The manual is a [Jupyter Book](https://jupyterbook.org) in `docs/`. `npm run manual` shows it while you edit, and
+`npm run manual:screenshots` takes its pictures again from the real app. It is published whenever `main` changes.
+
+## Releasing
+
+1. Set the version in `package.json` (`npm version 0.2.0 --no-git-tag-version`), and describe it in `CHANGELOG.md`.
+2. Run `npm run build && npm run test:e2e`. Its live timing test measures real time, so it does not run on GitHub.
+3. Merge to `main`, then push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`.
+4. GitHub runs the checks and prepares a draft on the Releases page. Try the downloads, then publish it.
+
+`npm run windows` builds the installer locally, in `release/`.
+
+The Android app is signed with one permanent key, kept outside this repository in `../signing` and, for releases, in the
+secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Without that key, nobody can update an installed app:
+people would have to remove it first, which also removes their progress. Keep a copy somewhere safe.
+
+## License
+
+[MIT](LICENSE). The libraries inside the app have their own licenses, shown in the app under **About**.
