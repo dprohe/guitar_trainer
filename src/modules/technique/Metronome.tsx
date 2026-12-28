@@ -3,6 +3,7 @@ import type { SoundEvent } from '../../core/events'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO } from '../../core/technique/coach'
 import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
 import { isTyping } from '../practice/keys'
+import { TempoButtons } from '../practice/TempoButtons'
 
 interface Settings {
   tempo: number
@@ -94,9 +95,7 @@ export function Metronome({ profileId }: { profileId: string }) {
     <section>
       <div className="row">
         <button className="primary" onClick={() => void toggle()}>{playing ? 'Stop (Space)' : 'Start (Space)'}</button>
-        <button aria-label="Slower" onClick={() => change({ tempo: clampTempo(tempo - 1) })}>−</button>
-        <strong className="tempo" data-testid="tempo">{tempo} BPM</strong>
-        <button aria-label="Faster" onClick={() => change({ tempo: clampTempo(tempo + 1) })}>+</button>
+        <TempoButtons value={tempo} unit="BPM" onChange={(next) => change({ tempo: clampTempo(next) })} />
         <button onClick={tap}>Tap tempo (T)</button>
       </div>
       <input type="range" aria-label="Tempo" className="wide" min={MIN_TEMPO} max={MAX_TEMPO} value={tempo}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { MediaItem } from '../../core/library/media'
+import { sourceKey, type MediaItem } from '../../core/library/media'
 import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import { errorText, repository, stopAudio } from '../../ui/services'
@@ -73,7 +73,7 @@ export function MediaScreen({ profileId, item: initial, folders, autoPlay = fals
           <MediaForm start={item} folders={folders} isNew={false} onCancel={() => show('practice')} onDeleted={onBack}
             onSaved={(saved) => { setItem(saved); show('practice') }} />
         ) : start ? (
-          <MediaPlayer key={item.source.videoId} profileId={profileId} item={item} start={start} autoPlay={autoPlay} onItemSaved={setItem}
+          <MediaPlayer key={sourceKey(item.source)} profileId={profileId} item={item} start={start} autoPlay={autoPlay} onItemSaved={setItem}
             onFinished={onFinished} onLickMade={onOpenLick && setLick} />
         ) : <p>Loading…</p>}
     </section>

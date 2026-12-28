@@ -106,6 +106,29 @@ export class Repository {
     await this.db.local.put({ key, value: JSON.stringify(value) })
   }
 
+  /** Where a linked file is on this device. */
+  filePath(fileId: string): Promise<string | null> {
+    return this.localSetting<string | null>(`file/${fileId}`, null)
+  }
+
+  saveFilePath(fileId: string, path: string): Promise<void> {
+    return this.saveLocalSetting(`file/${fileId}`, path)
+  }
+
+  async filePaths(): Promise<{ id: string; path: string }[]> {
+    const rows = await this.db.local.where('key').startsWith('file/').toArray()
+    return rows.map((r) => ({ id: r.key.slice('file/'.length), path: JSON.parse(r.value) as string }))
+  }
+
+  /** The id for a file, which stays the same if it was linked before. */
+  async linkFile(path: string): Promise<string> {
+    const known = (await this.filePaths()).find((f) => f.path.toLowerCase() === path.toLowerCase())
+    if (known) return known.id
+    const id = crypto.randomUUID()
+    await this.saveFilePath(id, path)
+    return id
+  }
+
   async customPatterns(): Promise<CustomPattern[]> {
     const all = await this.db.patterns.toArray()
     return all.filter((p) => !p.deleted).sort((a, b) => a.name.localeCompare(b.name))

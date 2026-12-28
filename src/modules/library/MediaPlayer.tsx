@@ -6,7 +6,10 @@ import { AutoTempoSettings } from '../practice/AutoTempoSettings'
 import { KeySettings } from '../practice/KeySettings'
 import { isTyping, type KeyBindings } from '../practice/keys'
 import { RatingRow } from '../practice/RatingRow'
+import { TempoButtons } from '../practice/TempoButtons'
+import { AudioDeck } from './AudioDeck'
 import type { Deck, DeckEvents } from './deck'
+import { PositionBar } from './PositionBar'
 import { YouTubeDeck } from './YouTubeDeck'
 
 export interface PlayerStart {
@@ -29,6 +32,8 @@ interface Props {
 }
 
 const TICK_MS = 25
+/** Moving further than this between two looks at the clock means that the player was moved by hand */
+const JUMP = 1
 /** Shorter listens do not count as having played something */
 const MIN_PLAY_SECONDS = 20
 
@@ -53,7 +58,14 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
   const [error, setError] = useState('')
 
   /** Things the timer reads; they change without needing a new timer. */
-  const live = useRef({ waiting: false, seeking: 0, ended: false, seconds: 0, wantsPlay: autoPlay })
+  const live = useRef({ waiting: false, seeking: 0, ended: false, seconds: 0, wantsPlay: autoPlay,
+    /** Position at the last look */
+    last: 0,
+    /** Moved by hand while paused, so playing starts right there */
+    moved: false,
+    /** Moved past the end of the section, so playing goes on to the end of the recording */
+    beyond: false,
+  })
   const gapTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const section = useMemo(() => {
@@ -101,6 +113,8 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
   const run = useCallback((target: Deck, fromStart: boolean) => {
     live.current.waiting = false
     live.current.ended = false
+    live.current.moved = false
+    live.current.beyond = !fromStart && section.to !== null && target.time() >= section.to
     if (fromStart) {
       live.current.seeking = performance.now()
       target.seek(section.from ?? 0)
@@ -109,7 +123,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     target.play()
     setPlaying(true)
     setHasPlayed(true)
-  }, [coach, section.from])
+  }, [coach, section])
 
   const endOf = useCallback((target: Deck) => section.to ?? (target.duration() || Infinity), [section.to])
 
@@ -123,8 +137,37 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
       return
     }
     const time = deck.time()
-    run(deck, live.current.ended || time < (section.from ?? 0) - 0.3 || time >= endOf(deck) - 0.3)
+    const outside = time < (section.from ?? 0) - 0.3 || time >= endOf(deck) - 0.3
+    run(deck, live.current.ended || (outside && !live.current.moved))
   }, [deck, playing, section, run, endOf])
+
+  const seek = (target: number) => {
+    if (!deck) return
+    const time = Math.min(Math.max(0, target), Math.max(0, deck.duration() - 0.05))
+    const state = live.current
+    deck.seek(time)
+    Object.assign(state, { last: time, moved: true, ended: false, seeking: 0, beyond: section.to !== null && time >= section.to })
+    setNow(time)
+    if (state.waiting) {
+      // Moving during the pause between repeats skips the rest of the pause.
+      clearTimeout(gapTimer.current)
+      state.waiting = false
+      deck.play()
+    }
+  }
+
+  // The position can also be changed inside a video while it is paused.
+  useEffect(() => {
+    if (!deck || playing) return
+    const look = () => {
+      const time = deck.time()
+      if (Math.abs(time - live.current.last) > JUMP / 2) Object.assign(live.current, { moved: true, ended: false })
+      live.current.last = time
+      setNow(time)
+    }
+    const timer = setInterval(look, 200)
+    return () => clearInterval(timer)
+  }, [deck, playing])
 
   const finishPass = useCallback((target: Deck) => {
     record(coach.settle())
@@ -152,8 +195,13 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
       last = clock
       const time = deck.time()
       setNow(time)
+      const jumped = time - state.last > JUMP
+      state.last = time
       if (state.waiting) return
-      const end = endOf(deck)
+      const sectionEnd = endOf(deck)
+      if (time < sectionEnd - 0.1) state.beyond = false
+      else if (jumped && !state.seeking) state.beyond = true
+      const end = state.beyond ? deck.duration() || Infinity : sectionEnd
       if (state.seeking) {
         // Until the jump has happened, the old position is still reported.
         if (time < end - 0.1 && !state.ended) state.seeking = 0
@@ -244,7 +292,9 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
 
   return (
     <>
-      <YouTubeDeck videoId={item.source.videoId} events={events} />
+      {item.source.type === 'youtube'
+        ? <YouTubeDeck videoId={item.source.videoId} events={events} />
+        : <AudioDeck fileId={item.source.fileId} name={item.source.name} events={events} />}
       {error && <p role="alert" className="error">{error}</p>}
       <div className="row">
         <button className="primary" disabled={!deck || section.problem !== ''} onClick={toggle}>
@@ -254,21 +304,20 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
           clearTimeout(gapTimer.current)
           if (deck) run(deck, true)
         }}>From the start</button>
-        <button aria-label="Slower" onClick={() => changeSpeed(speed - 5)}>−</button>
-        <strong className="tempo" data-testid="speed">{speed}%</strong>
-        <button aria-label="Faster" onClick={() => changeSpeed(speed + 5)}>+</button>
+        <TempoButtons value={speed} unit="%" onChange={changeSpeed} />
         <input type="range" aria-label="Speed" min={PERCENT.min} max={PERCENT.max} value={speed}
           onChange={(e) => changeSpeed(Number(e.target.value))} />
         {item.bpm && <span>{Math.round((item.bpm * speed) / 100)} BPM</span>}
         <span role="status">{message}</span>
       </div>
+      <PositionBar now={now} duration={deck?.duration() || 0} from={section.from} to={section.to}
+        slider={item.source.type === 'audio'} onSeek={seek} />
       {slower && hasPlayed && <p className="hint">This video is really playing at {Math.round(realRate * 100)}%.</p>}
       <div className="row">
         <label>From <input className="time" value={startText} placeholder="start" onChange={(e) => setStartText(e.target.value)} /></label>
         <button disabled={!deck} onClick={() => setStartText(formatTime(deck!.time()))}>Set to now</button>
         <label>to <input className="time" value={endText} placeholder="end" onChange={(e) => setEndText(e.target.value)} /></label>
         <button disabled={!deck} onClick={() => setEndText(formatTime(deck!.time()))}>Set to now</button>
-        <span className="hint" data-testid="now">Now at {formatTime(now)}</span>
       </div>
       {section.problem && <p role="alert" className="error">{section.problem}</p>}
       <div className="row">

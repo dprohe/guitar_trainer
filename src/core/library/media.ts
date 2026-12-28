@@ -1,7 +1,9 @@
 export type MediaKind = 'song' | 'lick' | 'improv'
 
-/** Audio and tab files will be added here as further types. */
-export type MediaSource = { type: 'youtube'; videoId: string }
+export type MediaSource =
+  | { type: 'youtube'; videoId: string }
+  /** Where the file is differs per device, so that is stored apart, under this id */
+  | { type: 'audio'; fileId: string; name: string }
 
 export interface MediaItem {
   id: string
@@ -34,6 +36,9 @@ export interface Setlist {
   deleted?: boolean
 }
 
+/** Changes only when something else has to be loaded. */
+export const sourceKey = (source: MediaSource) => (source.type === 'youtube' ? source.videoId : source.fileId)
+
 export const MIN_SECTION = 0.5
 
 /** Accepts "83", "1:23", "1:23.5" and "1:02:03". Empty means null. */
@@ -44,12 +49,14 @@ export function parseTime(text: string): number | null {
   return trimmed.split(':').reduce((total, part) => total * 60 + Number(part), 0)
 }
 
-export function formatTime(seconds: number): string {
-  const tenths = Math.round(seconds * 10)
-  const whole = Math.floor(tenths / 10)
+export function formatTime(seconds: number, decimals = 2): string {
+  const scale = 10 ** decimals
+  const parts = Math.round(seconds * scale)
+  const whole = Math.floor(parts / scale)
   const [h, m, s] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60]
   const two = (n: number) => String(n).padStart(2, '0')
-  const fraction = tenths % 10 ? `.${tenths % 10}` : ''
+  const rest = String(parts % scale).padStart(decimals, '0').replace(/0+$/, '')
+  const fraction = rest && `.${rest}`
   return (h ? `${h}:${two(m)}` : String(m)) + `:${two(s)}${fraction}`
 }
 

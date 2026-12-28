@@ -1,6 +1,7 @@
 const { app, BrowserWindow, net, protocol, session, shell } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
+const { handleAudioFiles, serveAudio } = require('./audioFiles.cjs')
 
 const DIST = path.join(__dirname, '..', 'dist')
 const DEV_URL = process.env.GUITAR_TRAINER_DEV_URL
@@ -8,11 +9,12 @@ const START_URL = DEV_URL || 'app://guitar-trainer/index.html'
 
 // A real origin (unlike file://) gives saved progress a stable home.
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 
 function serveDist(request) {
-  const { pathname } = new URL(request.url)
+  const { pathname, searchParams } = new URL(request.url)
+  if (pathname === '/audio') return serveAudio(request, searchParams.get('path'))
   const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)))
   if (!file.startsWith(DIST + path.sep)) return new Response('Not found', { status: 404 })
   return net.fetch(pathToFileURL(file).toString())
@@ -44,7 +46,7 @@ function createWindow() {
     title: 'Guitar Trainer',
     autoHideMenuBar: true,
     // Keeps note scheduling running at full rate while minimised.
-    webPreferences: { backgroundThrottling: false },
+    webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, 'preload.cjs') },
   })
   window.webContents.setWindowOpenHandler(openOutside)
   window.webContents.on('will-navigate', (event) => event.preventDefault())
@@ -63,6 +65,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle('app', serveDist)
     identifyToYouTube()
+    handleAudioFiles()
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

@@ -9,6 +9,7 @@ import { AutoTempoSettings } from '../practice/AutoTempoSettings'
 import { KeySettings } from '../practice/KeySettings'
 import { isTyping, type KeyBindings } from '../practice/keys'
 import { RatingRow } from '../practice/RatingRow'
+import { TempoButtons } from '../practice/TempoButtons'
 import { ScaleNeck } from './ScaleNeck'
 import { TabView } from './TabView'
 
@@ -157,9 +158,7 @@ export function Player({ profileId, pattern, start }: Props) {
         <button className="primary" onClick={() => (playing ? stop() : void play())}>
           {playing ? 'Stop (Space)' : 'Play (Space)'}
         </button>
-        <button aria-label="Slower" onClick={() => changeTempo(tempo - 1)}>−</button>
-        <strong data-testid="tempo" className="tempo">{tempo} BPM</strong>
-        <button aria-label="Faster" onClick={() => changeTempo(tempo + 1)}>+</button>
+        <TempoButtons value={tempo} unit="BPM" onChange={changeTempo} />
         <input type="range" aria-label="Tempo" min={MIN_TEMPO} max={MAX_TEMPO} value={tempo}
           onChange={(e) => changeTempo(Number(e.target.value))} />
         <span role="status">{countdown > 0 ? <strong className="count">{countdown}</strong> : message}</span>

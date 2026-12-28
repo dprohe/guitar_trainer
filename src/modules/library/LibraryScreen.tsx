@@ -3,15 +3,16 @@ import {
   subfolders, visibleRows, type MediaItem, type MediaKind, type MediaRow, type SortKey, type View,
 } from '../../core/library/media'
 import { dayKey } from '../../core/stats/stats'
+import { canUseFiles, pickAudio } from '../../ui/files'
 import { errorText, repository } from '../../ui/services'
 import { emptyItem, MediaForm } from './MediaForm'
 import { MediaScreen } from './MediaScreen'
 import { Setlists } from './Setlists'
 
 const TEXT: Record<MediaKind, { add: string; empty: string }> = {
-  song: { add: 'Add a song', empty: 'No songs here yet. Add a YouTube link to start.' },
-  lick: { add: 'Add a lick', empty: 'No licks here yet. Add a YouTube link, or send part of a song here from Songs.' },
-  improv: { add: 'Add a backing track', empty: 'No backing tracks here yet. Add a YouTube link to start.' },
+  song: { add: 'Add a song', empty: 'No songs here yet. Add a YouTube link or audio files to start.' },
+  lick: { add: 'Add a lick', empty: 'No licks here yet. Add a YouTube link or audio files, or send part of a song here from Songs.' },
+  improv: { add: 'Add a backing track', empty: 'No backing tracks here yet. Add a YouTube link or audio files to start.' },
 }
 const COLUMNS: readonly { key: SortKey; title: string; number?: boolean }[] = [
   { key: 'title', title: 'Title' }, { key: 'artist', title: 'Artist' }, { key: 'genre', title: 'Genre' },
@@ -50,6 +51,7 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
   const [adding, setAdding] = useState(false)
   const [renaming, setRenaming] = useState<string>()
   const [view, setView] = useState<View>({ folder: '', search: '', tag: '', sort: 'title', descending: false })
+  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   const reload = useCallback(() => {
@@ -83,6 +85,31 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
     )
   }
 
+  const addFiles = async () => {
+    try {
+      const files = await pickAudio(true)
+      if (files.length === 0) return
+      const known = new Set(rows.flatMap(({ item }) => (item.source.type === 'audio' ? item.source.fileId : [])))
+      let added = 0
+      for (const file of files) {
+        const fileId = await repository.linkFile(file.path)
+        // Several licks may come from one recording, but a song is only needed once.
+        if (kind !== 'lick' && known.has(fileId)) continue
+        const name = file.path.split(/[\\/]/).at(-1)!
+        await repository.saveMedia({
+          ...emptyItem(kind, view.folder), source: { type: 'audio', fileId, name },
+          title: file.title || name.replace(/\.[^.]+$/, ''), artist: file.artist, genre: file.genre, bpm: file.bpm,
+        })
+        added++
+      }
+      const skipped = files.length - added
+      setMessage(`Added ${added} ${added === 1 ? 'file' : 'files'}.${skipped ? ` ${skipped} already here.` : ''}`)
+      reload()
+    } catch (e) {
+      setError(errorText(e))
+    }
+  }
+
   const shown = visibleRows(rows, view)
   const tags = [...new Set(rows.flatMap((r) => r.item.tags))].sort()
   const crumbs = view.folder ? view.folder.split('/') : []
@@ -111,9 +138,11 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
       {tab === 'setlists' ? <Setlists profileId={profileId} songs={rows.map((r) => r.item)} folders={folders} /> : (
         <section>
           <div className="row">
-            <button className="primary" onClick={() => setAdding(true)}>{TEXT[kind].add}</button>
+            <button className="primary" onClick={() => setAdding(true)}>{TEXT[kind].add} from YouTube</button>
+            {canUseFiles() && <button onClick={() => void addFiles()}>Add audio files</button>}
             <input type="search" aria-label="Search" placeholder="Search" value={view.search}
               onChange={(e) => setView({ ...view, search: e.target.value })} />
+            <span role="status">{message}</span>
             {tags.length > 0 && (
               <label>Tag{' '}
                 <select value={view.tag} onChange={(e) => setView({ ...view, tag: e.target.value })}>
@@ -157,7 +186,7 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
               <tbody>
                 {shown.map(({ item, speed, score, lastPlayed }) => (
                   <tr key={item.id}>
-                    <td><button className="link" onClick={() => setOpen(item)}>{item.title || 'Untitled video'}</button>
+                    <td><button className="link" onClick={() => setOpen(item)}>{item.title || 'Untitled'}</button>
                       {item.tags.length > 0 && <div className="hint">{item.tags.join(', ')}</div>}</td>
                     <td>{item.artist}</td><td>{item.genre}</td>
                     <td className="num">{item.bpm ?? ''}</td>

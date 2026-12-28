@@ -10,8 +10,12 @@ describe('times', () => {
     expect(parseTime(text)).toBe(seconds)
   })
   it.each(['abc', '1:', '1:2:3:4', '-5', '1,5'])('rejects "%s"', (text) => expect(() => parseTime(text)).toThrow('not a time'))
-  it.each([[83, '1:23'], [83.52, '1:23.5'], [3723, '1:02:03'], [59.97, '1:00'], [0, '0:00']])('writes %d', (seconds, text) => {
+  it.each([[83, '1:23'], [83.52, '1:23.52'], [83.05, '1:23.05'], [83.5, '1:23.5'], [3723, '1:02:03'], [59.997, '1:00'], [0, '0:00']])('writes %d', (seconds, text) => {
     expect(formatTime(seconds)).toBe(text)
+  })
+  it('can round to tenths', () => {
+    expect(formatTime(83.52, 1)).toBe('1:23.5')
+    expect(formatTime(59.97, 1)).toBe('1:00')
   })
   it('needs a section to have some length', () => {
     expect(() => checkSection(10, 10.2)).toThrow()

@@ -131,3 +131,7 @@ summary { cursor: pointer; }
 .time { width: 6rem; }
 th .link { color: inherit; font-weight: 500; text-decoration: none; }
 ol .row { margin: 4px 0; }
+.position { margin: 12px 0 4px; }
+.position input { display: block; width: 100%; margin: 0; }
+.section { position: relative; height: 4px; margin: 4px 8px 0; background: #e3e3e3; border-radius: 2px; }
+.section div { position: absolute; top: 0; bottom: 0; background: #2a78d6; border-radius: 2px; }

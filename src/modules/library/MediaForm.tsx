@@ -19,8 +19,9 @@ export const emptyItem = (kind: MediaKind, folder: string): MediaItem => ({
 })
 
 export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted }: Props) {
+  const { source } = start
   const [text, setText] = useState({
-    link: start.source.videoId && youTubeLink(start.source.videoId), title: start.title, artist: start.artist,
+    link: source.type === 'youtube' && source.videoId ? youTubeLink(source.videoId) : '', title: start.title, artist: start.artist,
     genre: start.genre, tags: start.tags.join(', '), folder: start.folder, bpm: start.bpm ? String(start.bpm) : '',
     from: start.start === null ? '' : formatTime(start.start), to: start.end === null ? '' : formatTime(start.end),
   })
@@ -41,13 +42,13 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
   const save = (event: FormEvent) => {
     event.preventDefault()
     void run(async () => {
-      const { videoId, start: linkStart } = parseYouTube(text.link)
+      const link = source.type === 'youtube' ? parseYouTube(text.link) : null
       const bpm = text.bpm.trim() ? Number(text.bpm) : null
       if (bpm !== null && !(bpm >= 20 && bpm <= 400)) throw new Error('The tempo must be a number from 20 to 400.')
       onSaved(await repository.saveMedia({
-        ...start, source: { type: 'youtube', videoId }, title: text.title, artist: text.artist.trim(),
+        ...start, source: link ? { type: 'youtube', videoId: link.videoId } : source, title: text.title, artist: text.artist.trim(),
         genre: text.genre.trim(), tags: cleanTags(text.tags), folder: text.folder, bpm,
-        start: parseTime(text.from) ?? (isNew ? linkStart : null), end: parseTime(text.to),
+        start: parseTime(text.from) ?? (isNew && link ? link.start : null), end: parseTime(text.to),
       }))
     })
   }
@@ -55,7 +56,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
   return (
     <form onSubmit={save}>
       <div className="fields">
-        {field('link', 'YouTube link', 'https://www.youtube.com/watch?v=…')}
+        {source.type === 'youtube' && field('link', 'YouTube link', 'https://www.youtube.com/watch?v=…')}
         {field('title', 'Title', isNew ? 'Filled in from the video if empty' : '')}
         {field('artist', 'Artist')}
         {field('genre', 'Genre')}
@@ -65,6 +66,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
         {field('from', 'Play from', 'start')}
         {field('to', 'Play to', 'end')}
       </div>
+      {source.type === 'audio' && <p>File: {source.name}</p>}
       <datalist id="folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
       <p className="hint">Separate tags with commas. Use / for folders inside folders.</p>
       {error && <p role="alert" className="error">{error}</p>}
