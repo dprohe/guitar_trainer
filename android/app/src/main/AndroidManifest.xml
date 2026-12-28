@@ -38,6 +38,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Recording the user's own playing -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Needed since Android 17 to reach the computer when syncing -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 </manifest>

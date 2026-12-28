@@ -16,11 +16,12 @@ interface Props {
   tempo: { value: number; unit: 'BPM' | '%'; min: number; max: number; onChange: (value: number) => void }
   /** Position, tempo or messages */
   info: ReactNode
+  record: { on: boolean; busy: boolean; onToggle: () => void }
   rating: { keys: KeyBindings; disabled: boolean; pending: number | null; coach: TempoCoach; onRate: (score: number) => void }
 }
 
 /** Play and tempo. On a small screen these stay within reach at the bottom, together with the scores. */
-export function PlayerControls({ playing, stopName, disabled = false, onToggle, onRestart, tempo, info, rating }: Props) {
+export function PlayerControls({ playing, stopName, disabled = false, onToggle, onRestart, tempo, info, record, rating }: Props) {
   const narrow = useNarrow()
   useKeepAwake(playing)
   const main = (
@@ -33,6 +34,10 @@ export function PlayerControls({ playing, stopName, disabled = false, onToggle, 
           {narrow ? '⏮\uFE0E' : 'From the start'}
         </button>
       )}
+      <button className="record" aria-pressed={record.on} disabled={record.busy || playing} aria-label="Record"
+        title={record.on ? 'Your playing is recorded from the next Play' : 'Record your playing'} onClick={record.onToggle}>
+        <span className="record-dot" aria-hidden="true" />{narrow ? '' : record.on && playing ? 'Recording' : 'Record'}
+      </button>
       <TempoButtons value={tempo.value} unit={tempo.unit} onChange={tempo.onChange} />
     </>
   )

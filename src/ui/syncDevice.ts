@@ -5,8 +5,8 @@ import type { Post } from '../data/sync'
 interface SyncPlugin {
   send(options: { address: string; data: string }): Promise<{ data: string }>
   /** `place` is missing if none was chosen */
-  choosePlace(options: { name: string }): Promise<{ place?: string }>
-  write(options: { place: string; text: string }): Promise<void>
+  choosePlace(options: { name: string; type: string }): Promise<{ place?: string }>
+  write(options: { place: string; data: string }): Promise<void>
 }
 const phone = registerPlugin<SyncPlugin>('Sync')
 
@@ -25,14 +25,14 @@ export const postTo = (address: string): Post => async (bytes) => {
 }
 
 /** Returns false if no place was chosen. Windows asks where to put it by itself. */
-export async function saveFile(name: string, text: string): Promise<boolean> {
+export async function saveFile(name: string, content: Blob): Promise<boolean> {
   if (isPhone()) {
-    const { place } = await phone.choosePlace({ name })
-    if (place) await phone.write({ place, text })
+    const { place } = await phone.choosePlace({ name, type: content.type })
+    if (place) await phone.write({ place, data: toBase64(new Uint8Array(await content.arrayBuffer())) })
     return place !== undefined
   }
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  link.href = URL.createObjectURL(content)
   link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)

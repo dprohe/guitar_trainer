@@ -65,3 +65,10 @@ installed app, and removing the app to reinstall it also removes the progress sa
 
 Keyboard shortcuts are only shown on a touch screen once a connected keyboard has been used. Options fold away in
 panels, which start closed on small screens; each device remembers which ones were left open.
+
+## Recording
+
+**Record** in Technique, Songs, Licks and Improv records the chosen input while something plays. What is recorded is the
+input as it was one second ago (`src/audio/recorder.ts`), so the first note is there even if it comes right with Play.
+The last three recordings of each song or exercise stay, plus those marked to keep. They are stored on the device they
+were made on and are neither synced nor part of a backup file; save them as audio files to move them.

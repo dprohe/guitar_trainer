@@ -4,9 +4,11 @@ import { parseBars, type BarRange } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { useNarrow, useTouch } from '../../ui/device'
 import { Panel } from '../../ui/Panel'
-import { errorText, repository } from '../../ui/services'
+import { errorText, recorder, repository } from '../../ui/services'
 import { useSession } from '../practice/session'
 import { PlayerControls } from '../practice/PlayerControls'
+import { RecordingPanel } from '../recording/RecordingPanel'
+import { useRecording } from '../recording/useRecording'
 import { LinkedFile } from './LinkedFile'
 import type { PlayerProps } from './MediaPlayer'
 import { PracticePanel } from './PracticePanel'
@@ -60,6 +62,9 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
   const touch = useTouch()
   const scale = useNarrow() ? 0.85 : 1
   const passes = useRef(0)
+  const recording = useRecording({ profileId, module: item.kind, itemId: item.id, unit: '%', tempo: speed, playing })
+  /** The next sign of movement is where a time through begins, for the recording */
+  const beginning = useRef(false)
   const pause = useCallback(() => api?.pause(), [api])
   const control = useSession(session, playing, pause)
   /** What to do as soon as the player has stopped */
@@ -193,6 +198,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
     if (!api) return
     api.countInVolume = counted ? CLICK_VOLUME : 0
     api.play()
+    beginning.current = true
     setHasPlayed(true)
   }, [api, setHasPlayed])
 
@@ -207,6 +213,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
     const off = [
       api.playerFinished.on(() => {
         const changed = settle()
+        beginning.current = true
         const limits = control.current
         passes.current++
         const again = !limits ? loop : limits.plays === null ? !limits.due : passes.current < limits.plays
@@ -235,13 +242,17 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
         const tick = Math.min(e.currentTick, (api.playbackRange?.endTick ?? Infinity) - 1)
         const bar = api.tickCache?.masterBars.find((b) => tick >= b.start && tick < b.end)
         if (!bar) return
+        if (beginning.current && api.playerState === 1) {
+          beginning.current = false
+          recorder.mark(practice.coach.tempo)
+        }
         const next = { bar: bar.masterBar.index + 1, bpm: Math.round(e.modifiedTempo) }
         if (api.playerState === 1) setTapped(undefined)
         setNow((old) => (old.bar === next.bar && old.bpm === next.bpm ? old : next))
       }),
     ]
     return () => off.forEach((stop) => stop())
-  }, [api, loop, countIn, settle, onFinished, play, playFromStart, control])
+  }, [api, loop, countIn, settle, onFinished, play, playFromStart, control, practice.coach])
 
   useEffect(() => {
     if (!playing) return
@@ -306,11 +317,13 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinishe
           playFromStart(countIn !== 'never')
         }}
         tempo={{ value: speed, unit: '%', min: PERCENT.min, max: PERCENT.max, onChange: practice.changeSpeed }}
+        record={recording.button}
         rating={ratingOf(practice, playing)}
         info={<>
           <span data-testid="now">Bar {now.bar} of {total || '…'}{now.bpm > 0 && ` · ${playing ? now.bpm : Math.round((score!.tempo * speed) / 100)} BPM`}</span>
           <span role="status">{practice.message}</span>
         </>} />
+      <RecordingPanel recording={recording} name={item.title} playing={playing} />
       <Panel id="section" title={<>Bars and playback{from && to && <span className="hint"> {from === to ? `bar ${from}` : `bars ${from}–${to}`}</span>}</>}>
       <div className="row">
         <label>Bars <input className="bar" aria-label="From bar" inputMode="numeric" value={fromText} placeholder="1"

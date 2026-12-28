@@ -63,7 +63,7 @@ export function SyncScreen({ onChange }: { onChange: () => Promise<void> }) {
   const save = () => run(async () => {
     const now = Date.now()
     const text = JSON.stringify(makeSnapshot(await repository.allTables(), now))
-    if (await saveFile(`Guitar Trainer ${dayKey(now)}.json`, text) && isPhone()) setMessage('Saved.')
+    if (await saveFile(`Guitar Trainer ${dayKey(now)}.json`, new Blob([text], { type: 'application/json' })) && isPhone()) setMessage('Saved.')
   })
   const load = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]

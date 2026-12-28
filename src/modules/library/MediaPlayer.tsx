@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkSection, formatTime, parseTime, type MediaItem } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { Panel } from '../../ui/Panel'
-import { errorText, repository } from '../../ui/services'
+import { errorText, recorder, repository } from '../../ui/services'
 import { PlayerControls } from '../practice/PlayerControls'
 import { useSession, type SessionControl } from '../practice/session'
+import { RecordingPanel } from '../recording/RecordingPanel'
+import { useRecording } from '../recording/useRecording'
 import { AudioDeck } from './AudioDeck'
 import type { Deck, DeckEvents } from './deck'
 import { PositionBar } from './PositionBar'
@@ -39,6 +41,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
   const [startText, setStartText] = useState(item.start === null ? '' : formatTime(item.start))
   const [endText, setEndText] = useState(item.end === null ? '' : formatTime(item.end))
   const [now, setNow] = useState(0)
+  const recording = useRecording({ profileId, module: item.kind, itemId: item.id, unit: '%', tempo: speed, playing })
   const passes = useRef(0)
 
   /** Things the timer reads; they change without needing a new timer. */
@@ -83,6 +86,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
     }
     target.setRate(coach.tempo / 100)
     target.play()
+    recorder.mark(coach.tempo)
     setPlaying(true)
     setHasPlayed(true)
   }, [coach, section, setHasPlayed])
@@ -235,11 +239,13 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onF
           if (deck) run(deck, true)
         }}
         tempo={{ value: speed, unit: '%', min: PERCENT.min, max: PERCENT.max, onChange: practice.changeSpeed }}
+        record={recording.button}
         rating={ratingOf(practice, playing)}
         info={<>
           {item.bpm && <span>{Math.round((item.bpm * speed) / 100)} BPM</span>}
           <span role="status">{practice.message}</span>
         </>} />
+      <RecordingPanel recording={recording} name={item.title} playing={playing} />
       <PositionBar now={now} duration={deck?.duration() || 0} from={section.from} to={section.to}
         slider={item.source.type === 'audio'} onSeek={seek} />
       {slower && hasPlayed && <p className="hint">This video is really playing at {Math.round(realRate * 100)}%.</p>}

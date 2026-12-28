@@ -170,6 +170,22 @@ ol .row { margin: 4px 0; }
 .panel summary .hint { font-weight: 400; }
 .panel[open] { padding-bottom: 4px; }
 .steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.row > label { max-width: 100%; }
+select { max-width: 100%; text-overflow: ellipsis; }
+.record { white-space: nowrap; }
+.record-dot { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 6px; border: 2px solid var(--bad); }
+.record[aria-pressed='true'] .record-dot { background: var(--bad); }
+.level-row { display: inline-flex; margin: 0; }
+.level { width: 140px; height: 10px; background: var(--track); border-radius: 5px; overflow: hidden; }
+.level span { display: block; height: 100%; background: var(--good); }
+.wave { margin: 8px 0; }
+.wave svg:not(.at-surface-svg) { height: 60px; background: var(--page); border-radius: 4px; }
+.wave input { display: block; width: 100%; margin: 4px 0 0; }
+.wave line { vector-effect: non-scaling-stroke; }
+.wave-shape { fill: var(--axis); }
+.wave-repeat { fill: var(--series); opacity: 0.2; }
+.wave-mark { stroke: var(--muted); stroke-width: 1; }
+.wave-now { stroke: var(--series); stroke-width: 2; }
 
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {
@@ -204,6 +220,7 @@ ol .row { margin: 4px 0; }
   .dock-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; }
   .dock-row button { flex: 1; min-height: 48px; padding: 4px; }
   .dock-row .play { flex: 2; min-width: 72px; }
+  .dock .record-dot { margin: 0; }
   .dock-row .tempo { min-width: 3.5rem; font-size: 0.9375rem; }
   .dock .scores { grid-template-columns: repeat(10, 1fr); gap: 3px; }
   .dock .scores button { min-height: 46px; padding: 2px 0; align-content: center; }

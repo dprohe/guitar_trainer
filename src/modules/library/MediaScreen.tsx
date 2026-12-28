@@ -3,7 +3,7 @@ import { sourceKey, type MediaItem } from '../../core/library/media'
 import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import { useBack } from '../../ui/back'
-import { errorText, repository, stopAudio } from '../../ui/services'
+import { errorText, repository, stopAudio, warmUpRecorder } from '../../ui/services'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
 import { RatingProgress } from '../practice/RatingProgress'
@@ -41,6 +41,7 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
       repository.preference<AutoTempo>(profileId, 'autoSpeed', DEFAULT_AUTO),
       repository.ratings(profileId, kind, id),
       repository.localSetting('scoreKeys', DEFAULT_KEYS),
+      warmUpRecorder(),
     ])
     // Improvising is about the music, not about getting faster.
     const rules = kind === 'improv' ? { ...auto, enabled: false } : auto

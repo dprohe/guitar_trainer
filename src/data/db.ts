@@ -6,6 +6,7 @@ import type { Rated } from '../core/technique/history'
 import type { QuizSettings } from '../core/quiz/types'
 import type { SessionRecord } from '../core/session/record'
 import type { SessionTemplate } from '../core/session/template'
+import type { Take } from '../core/recording/take'
 import type { ProfileRow } from '../core/sync/merge'
 
 export type Profile = ProfileRow
@@ -79,6 +80,10 @@ export class TrainerDb extends Dexie {
   /** Shared by all profiles */
   templates!: EntityTable<SessionTemplate, 'id'>
   sessions!: EntityTable<SessionRecord, 'id'>
+  /** Recordings of the user's playing; never synced, because of their size */
+  takes!: EntityTable<Take, 'id'>
+  /** The sound of each take, kept apart so that lists open quickly */
+  sounds!: EntityTable<{ id: string; blob: Blob }, 'id'>
   /** Facts about this device only; never synced */
   local!: Table<{ key: string; value: string }, string>
 
@@ -114,5 +119,6 @@ export class TrainerDb extends Dexie {
         p.updatedAt = date(p.profileId, p.key.replace(/^(tempo|speed)\//, ''))
       })
     })
+    this.version(6).stores({ takes: 'id, [profileId+itemId], itemId', sounds: 'id' })
   }
 }

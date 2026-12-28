@@ -3,7 +3,7 @@ import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import type { Pattern } from '../../core/technique/patterns'
 import { useBack } from '../../ui/back'
-import { errorText, repository } from '../../ui/services'
+import { errorText, repository, warmUpRecorder } from '../../ui/services'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
 import { RatingProgress } from '../practice/RatingProgress'
@@ -31,6 +31,7 @@ export function PatternScreen({ profileId, pattern, onBack, session }: Props) {
       repository.ratings(profileId, 'technique', pattern.id),
       repository.localSetting('scoreKeys', DEFAULT_KEYS),
       repository.tone(),
+      warmUpRecorder(),
     ])
     return { tempo, auto, scores: scoresAtTempo(ratings, tempo), keys, tone }
   }, [profileId, pattern])

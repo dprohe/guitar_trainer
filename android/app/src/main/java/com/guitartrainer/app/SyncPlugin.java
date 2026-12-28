@@ -22,9 +22,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.nio.charset.StandardCharsets;
 
-/** Carries messages to the computer, which web pages may not do themselves, and saves a backup file. */
+/** Carries messages to the computer, which web pages may not do themselves, and saves files where the user wants them. */
 @CapacitorPlugin(
     name = "Sync",
     permissions = @Permission(alias = SyncPlugin.NETWORK, strings = { Manifest.permission.ACCESS_LOCAL_NETWORK })
@@ -89,7 +88,7 @@ public class SyncPlugin extends Plugin {
     public void choosePlace(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/json");
+        intent.setType(call.getString("type", "application/octet-stream"));
         intent.putExtra(Intent.EXTRA_TITLE, call.getString("name", ""));
         startActivityForResult(call, intent, "placeChosen");
     }
@@ -108,7 +107,7 @@ public class SyncPlugin extends Plugin {
     public void write(PluginCall call) {
         Uri uri = Uri.parse(call.getString("place", ""));
         try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "wt")) {
-            out.write(call.getString("text", "").getBytes(StandardCharsets.UTF_8));
+            out.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
         } catch (IOException | RuntimeException e) {
             call.reject("The file could not be saved there.", e);
             return;

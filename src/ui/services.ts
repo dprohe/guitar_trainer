@@ -1,4 +1,5 @@
 import { AudioEngine } from '../audio/engine'
+import { Recorder, type AudioInput } from '../audio/recorder'
 import { Repository } from '../data/repository'
 
 export const repository = new Repository()
@@ -15,5 +16,21 @@ export function stopAudio(): void {
 
 /** The engine if any sound has been played yet. */
 export const currentAudio = () => engine
+
+export const recorder = new Recorder()
+
+export interface RecordingSettings {
+  on: boolean
+  input: AudioInput
+}
+export const recordingSettings = () => repository.localSetting<RecordingSettings>('recording', { on: false, input: { id: 'default', label: '' } })
+
+/** Opens the input before a player appears that may start by itself. Problems are shown by the player. */
+export async function warmUpRecorder(): Promise<void> {
+  const { on, input } = await recordingSettings()
+  if (!on) return
+  await recorder.acquire(input).catch(() => undefined)
+  recorder.release()
+}
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))

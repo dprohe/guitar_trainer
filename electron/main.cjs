@@ -32,6 +32,15 @@ function identifyToYouTube() {
   })
 }
 
+/** Only the app itself may listen to a microphone, not the video player inside it. */
+function limitPermissions() {
+  const own = new URL(START_URL)
+  const fromApp = (url) => { try { return new URL(url).host === own.host } catch { return false } }
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, answer, details) =>
+    answer(permission !== 'media' || (fromApp(details.requestingUrl) && !details.mediaTypes?.includes('video'))))
+  session.defaultSession.setPermissionCheckHandler((_contents, permission, origin) => permission !== 'media' || fromApp(origin))
+}
+
 function openOutside({ url }) {
   // The player's own links, such as "Watch on YouTube", open in the normal browser.
   if (/^https:\/\/(www\.)?youtube\.com\//.test(url)) void shell.openExternal(url)
@@ -66,6 +75,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     protocol.handle('app', serveDist)
     identifyToYouTube()
+    limitPermissions()
     handleMediaFiles()
     handleSync()
     createWindow()

@@ -1,5 +1,6 @@
 import { parseProgression, progressionLabel, soundSignature } from '../core/theory/numerals'
 import { PROGRESSIONS } from '../core/theory/progressions'
+import { outdated, type Take } from '../core/recording/take'
 import type { QuizSettings } from '../core/quiz/types'
 import { checkSection, cleanFolder, moveFolder, type MediaItem, type MediaKind, type Setlist } from '../core/library/media'
 import type { SessionRecord } from '../core/session/record'
@@ -186,8 +187,43 @@ export class Repository {
     return saved
   }
 
+  /** Its recordings go too, since there is no other way to reach them. */
   async deleteMedia(id: string): Promise<void> {
-    await this.db.media.update(id, { deleted: true, updatedAt: Date.now() })
+    await this.db.transaction('rw', this.db.media, this.db.takes, this.db.sounds, async () => {
+      await this.db.media.update(id, { deleted: true, updatedAt: Date.now() })
+      await this.deleteTakes(await this.db.takes.where({ itemId: id }).primaryKeys())
+    })
+  }
+
+  /** Newest first. */
+  async takes(profileId: string, itemId: string): Promise<Take[]> {
+    return (await this.db.takes.where({ profileId, itemId }).toArray()).sort((a, b) => b.at - a.at)
+  }
+
+  /** Also removes older recordings of the same item that were not marked to keep. */
+  async addTake(take: Take, blob: Blob): Promise<void> {
+    await this.db.transaction('rw', this.db.takes, this.db.sounds, async () => {
+      await this.db.takes.add(take)
+      await this.db.sounds.add({ id: take.id, blob })
+      await this.deleteTakes(outdated(await this.takes(take.profileId, take.itemId)).map((t) => t.id))
+    })
+  }
+
+  async updateTake(id: string, change: Partial<Pick<Take, 'shift' | 'scores' | 'kept'>>): Promise<void> {
+    await this.db.takes.update(id, change)
+  }
+
+  async deleteTakes(ids: string[]): Promise<void> {
+    await this.db.transaction('rw', this.db.takes, this.db.sounds, async () => {
+      await this.db.takes.bulkDelete(ids)
+      await this.db.sounds.bulkDelete(ids)
+    })
+  }
+
+  async sound(takeId: string): Promise<Blob> {
+    const found = await this.db.sounds.get(takeId)
+    if (!found) throw new Error('This recording is no longer there.')
+    return found.blob
   }
 
   async renameFolder(kind: MediaKind, from: string, to: string): Promise<void> {
@@ -274,7 +310,7 @@ export class Repository {
 
   /** Adds what another device has. Either all of it is saved or none. */
   async receive(theirs: Tables): Promise<Received> {
-    return this.db.transaction('rw', TABLE_NAMES, async () => {
+    return this.db.transaction('rw', [...TABLE_NAMES, 'takes'], async () => {
       const mine = await this.allTables()
       const merged = mergeTables(mine, theirs)
       const news = {} as Record<(typeof TABLE_NAMES)[number], number>
@@ -290,6 +326,9 @@ export class Repository {
         await table.bulkDelete(mine[name].map(key).filter((k) => !kept.has(String(k))))
         await table.bulkPut(different)
       }
+      // Recordings do not sync, but they do follow their profile when it is joined to another.
+      const find = profileFinder(merged.profiles as unknown as Profile[])
+      await this.db.takes.toCollection().modify((take) => { take.profileId = find(take.profileId) })
       return { results: news.attempts + news.ratings + news.plays, songs: news.media }
     })
   }

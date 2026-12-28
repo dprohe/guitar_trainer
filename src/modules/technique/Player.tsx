@@ -6,13 +6,15 @@ import { patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { midiAt } from '../../core/theory/fretboard'
 import { Panel } from '../../ui/Panel'
-import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
+import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import { AutoTempoSettings } from '../practice/AutoTempoSettings'
 import { KeySettings } from '../practice/KeySettings'
 import { isTyping, type KeyBindings } from '../practice/keys'
 import { PlayerControls } from '../practice/PlayerControls'
 import { useSession, type SessionControl } from '../practice/session'
 import { RatingRow } from '../practice/RatingRow'
+import { RecordingPanel } from '../recording/RecordingPanel'
+import { useRecording } from '../recording/useRecording'
 import { ChordBoxes } from './ChordBox'
 import { ScaleNeck } from './ScaleNeck'
 import { TabView } from './TabView'
@@ -51,6 +53,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
   const [message, setMessage] = useState('')
   const [countdown, setCountdown] = useState(0)
   const [error, setError] = useState('')
+  const recording = useRecording({ profileId, module: 'technique', itemId: pattern.id, unit: 'BPM', tempo, playing })
 
   const report = useCallback((e: unknown) => setError(`Not saved: ${errorText(e)}`), [])
   const saveTempo = useCallback((value: number) => {
@@ -113,8 +116,13 @@ export function Player({ profileId, pattern, start, session }: Props) {
 
   useEffect(() => {
     if (!playing) return
+    let marked = 0
     const timer = setInterval(() => {
       const now = position()
+      if (now && now.number > marked && now.beat >= now.lead) {
+        marked = now.number
+        recorder.mark(now.tempo, performance.now() - ((now.beat - now.lead) * 60_000) / now.tempo)
+      }
       setCountdown(now && now.beat < now.lead ? Math.floor(now.beat) + 1 : 0)
     }, 40)
     return () => { clearInterval(timer); setCountdown(0) }
@@ -165,8 +173,10 @@ export function Player({ profileId, pattern, start, session }: Props) {
     <>
       <PlayerControls playing={playing} stopName="Stop" onToggle={() => (playing ? stop() : void play())}
         tempo={{ value: tempo, unit: 'BPM', min: MIN_TEMPO, max: MAX_TEMPO, onChange: changeTempo }}
+        record={recording.button}
         rating={{ keys, disabled: !hasPlayed, pending, coach, onRate: rate }}
         info={<span role="status">{countdown > 0 ? <strong className="count">{countdown}</strong> : message}</span>} />
+      <RecordingPanel recording={recording} name={pattern.name} playing={playing} />
       <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
         <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> Play the notes</label>
