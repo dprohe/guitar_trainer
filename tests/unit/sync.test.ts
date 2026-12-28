@@ -1,15 +1,12 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { makeCode, readCode } from '../../src/core/sync/code'
 import { joinProfiles, makeSnapshot, mergeTables, profileFinder, readSnapshot, unknownProfiles, type Tables } from '../../src/core/sync/merge'
 import { Secret } from '../../src/core/sync/secret'
 import { TrainerDb } from '../../src/data/db'
 import { Repository, type Received } from '../../src/data/repository'
 import { answerPhone, ComputerLink, MAX_GUESSES } from '../../src/data/sync'
-
-// Turning a code into a key is slow on purpose, and more so on a busy computer.
-vi.setConfig({ testTimeout: 30_000 })
 
 const device = () => new Repository(new TrainerDb(crypto.randomUUID()))
 const attempt = (profileId: string, itemId = 'P4') => ({
