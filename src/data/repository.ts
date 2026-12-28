@@ -1,6 +1,7 @@
 import { parseProgression, progressionLabel, soundSignature } from '../core/theory/numerals'
 import { PROGRESSIONS } from '../core/theory/progressions'
 import type { QuizSettings } from '../core/quiz/types'
+import { TONES, type Tone } from '../audio/tones'
 import { TrainerDb, type Attempt, type Profile } from './db'
 
 export type NewAttempt = Omit<Attempt, 'id' | 'deviceId' | 'at'>
@@ -61,6 +62,16 @@ export class Repository {
 
   async saveSettings(profileId: string, exercise: string, settings: QuizSettings): Promise<void> {
     await this.db.settings.put({ profileId, exercise, settings })
+  }
+
+  /** The instrument sound suits the speakers in use, so it is kept per device. */
+  async tone(): Promise<Tone> {
+    const saved = (await this.db.local.get('tone'))?.value
+    return TONES.find((t) => t.id === saved)?.id ?? 'pluck'
+  }
+
+  async saveTone(tone: Tone): Promise<void> {
+    await this.db.local.put({ key: 'tone', value: tone })
   }
 
   async customProgressions(): Promise<string[]> {

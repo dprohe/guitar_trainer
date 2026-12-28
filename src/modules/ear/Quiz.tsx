@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { TONES, type Tone } from '../../audio/tones'
 import { EAR_EXERCISES, generateQuestion } from '../../core/quiz/ear'
 import type { EarExercise, QuizSettings } from '../../core/quiz/types'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
@@ -8,13 +9,15 @@ interface Props {
   exercise: EarExercise
   settings: QuizSettings
   custom: string[]
+  tone: Tone
+  onToneChange: (tone: Tone) => void
   onExit: () => void
 }
 
 const HOTKEYS = '1234567890qwertyuiopasdfghjklzxcvbnm'
 const ADVANCE_MS = 1300
 
-export function Quiz({ profileId, exercise, settings, custom, onExit }: Props) {
+export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, onExit }: Props) {
   const definition = EAR_EXERCISES[exercise]
   const newQuestion = useCallback(
     () => generateQuestion(exercise, settings, Math.random, custom), [exercise, settings, custom])
@@ -31,12 +34,17 @@ export function Quiz({ profileId, exercise, settings, custom, onExit }: Props) {
   useEffect(() => {
     heardAt.current = null
     replays.current = 0
-    audio().play(question.events, question.tempo).then(
-      (playback) => { if (playback) heardAt.current = playback.lastOnset },
-      (e: unknown) => setError(errorText(e)),
-    )
     return stopAudio
   }, [question])
+
+  // Runs for each new question, and again when the sound changes so it can be compared.
+  useEffect(() => {
+    audio().setTone(tone)
+    audio().play(question.events, question.tempo).then(
+      (playback) => { if (playback) heardAt.current ??= playback.lastOnset },
+      (e: unknown) => setError(errorText(e)),
+    )
+  }, [question, tone])
 
   useEffect(() => audio().setVolume(volume), [volume])
 
@@ -74,6 +82,7 @@ export function Quiz({ profileId, exercise, settings, custom, onExit }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLSelectElement) return
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
       if (e.key === ' ') replay()
       else if (e.key === 'Enter') { if (answer === undefined) return; next() }
@@ -109,6 +118,14 @@ export function Quiz({ profileId, exercise, settings, custom, onExit }: Props) {
           onChange={(e) => setAutoAdvance(e.target.checked)} /> Continue when correct</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
+        <label>Sound{' '}
+          <select value={tone} onChange={(e) => {
+            onToneChange(e.target.value as Tone)
+            e.target.blur() // gives the answer keys back to the quiz
+          }}>
+            {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
       </div>
       <div className="answers">
         {question.options.map((o, i) => (

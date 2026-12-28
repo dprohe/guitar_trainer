@@ -8,6 +8,7 @@ test('quiz results survive a restart and stay with their profile', async ({}, in
   await expect(page.getByLabel('Perfect 4th')).toBeChecked()
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await page.getByLabel('Continue when correct').uncheck()
+  await page.getByLabel('Sound').selectOption('Piano')
   for (let i = 1; i <= 4; i++) {
     // Alternate between clicking and the keyboard.
     await expect(async () => {
@@ -28,6 +29,10 @@ test('quiz results survive a restart and stay with their profile', async ({}, in
   await app.close()
 
   ;({ app, page } = await launch(dataDir))
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(page.getByLabel('Sound')).toHaveValue('piano')
+  await page.screenshot({ path: info.outputPath('sound.png') })
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Progress', exact: true }).click()
   await expect(page.getByTestId('overall')).toContainText(expected)
   await page.getByRole('button', { name: 'Add profile' }).click()
@@ -48,7 +53,7 @@ test('every exercise starts and accepts an answer', async ({}, info) => {
     if (name === 'Progressions') {
       await page.getByLabel('Add your own').fill('I iii IV')
       await page.getByRole('button', { name: 'Add', exact: true }).click()
-      await expect(page.getByLabel('I → iii → IV')).toBeChecked()
+      await expect(page.getByLabel('I → iii → IV', { exact: true })).toBeChecked()
     }
     await page.getByRole('button', { name: 'Start', exact: true }).click()
     await expect(async () => {

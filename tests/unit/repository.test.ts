@@ -42,6 +42,11 @@ it('stores custom progressions and rejects ones that sound the same', async () =
   await expect(repo.addProgression('vi -> IV -> I -> V')).rejects.toThrow('sounds the same')
   await expect(repo.addProgression('nope')).rejects.toThrow()
 })
+it('remembers the sound', async () => {
+  expect(await repo.tone()).toBe('pluck')
+  await repo.saveTone('piano')
+  expect(await repo.tone()).toBe('piano')
+})
 it('rejects blank profile names', async () => {
   await expect(repo.addProfile('  ')).rejects.toThrow('Enter a name')
 })

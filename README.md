@@ -25,7 +25,7 @@ npm run build && npm run test:e2e   # full app and audio timing
 
 ## Layout
 - `src/core` – music theory, question generation and statistics. No UI, audio or storage code.
-- `src/audio` – plucked-string sound and the note scheduler.
+- `src/audio` – instrument sounds and the note scheduler.
 - `src/data` – saved profiles, answers and settings.
 - `src/modules/ear`, `src/ui` – screens.
 - `electron` – the Windows app window.
