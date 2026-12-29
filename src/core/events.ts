@@ -6,6 +6,8 @@ export interface NoteEvent {
   midi: number
   /** Loudness relative to a normal note */
   gain?: number
+  /** A short thud instead of a ringing note */
+  muted?: boolean
 }
 
 export type ClickKind = 'accent' | 'beat' | 'sub'

@@ -63,7 +63,7 @@ test('scale patterns play with a cursor, and the metronome runs', async ({}, inf
   await page.getByLabel('Scale', { exact: true }).selectOption('Dorian')
   await page.getByLabel('Fingering').selectOption('Three notes per string')
   await page.getByLabel('Order').selectOption('In thirds')
-  await page.getByLabel('Rhythm').selectOption('Sixteenth notes')
+  await page.getByLabel('Rhythm', { exact: true }).selectOption('Sixteenth notes')
   await page.getByLabel('Position').selectOption({ index: 2 })
   await page.getByLabel('Start on').selectOption('Root note')
   await page.getByRole('button', { name: 'Practice this scale' }).click()

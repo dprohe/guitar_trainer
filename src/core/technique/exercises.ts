@@ -1,6 +1,7 @@
 import { COMMON_CHANGES } from './chordChanges'
 import { STRINGS } from '../theory/fretboard'
 import { buildPattern, legato, type Fingering, type Pattern } from './patterns'
+import { STRUM_EXERCISES } from './strumming'
 
 const BASE = 5
 const UPWARD: number[] = [...STRINGS]
@@ -59,6 +60,7 @@ export interface ExerciseGroup {
 
 export const TECHNIQUE_EXERCISES: readonly ExerciseGroup[] = [
   COMMON_CHANGES,
+  STRUM_EXERCISES,
   {
     title: 'Warm-ups',
     patterns: [

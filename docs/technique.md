@@ -14,6 +14,7 @@ Here you play short patterns over and over, and speed them up step by step.
   rhythm and playing style. With **Start on: Root note**, you go up from the lowest root, down to the lowest note, and
   back up to the root.
 - **Chord changes:** choose the chords yourself, press **Pick chords for me**, or use a ready-made change.
+- **Strumming:** see [below](#strumming).
 - **Exercises:** warm-ups, spiders, string changes, hammer-ons and pull-offs.
 - **Your patterns:** press **New pattern** and type frets into a grid. `h7` is a hammer-on and `p5` a pull-off.
 
@@ -33,6 +34,25 @@ remembers its own tempo.
 Rate a repeat whenever you like. See [](first-steps.md) for scores and automatic tempo. When the tempo changes, you get
 a new count-in. The next repeat is prepared about a second early, so a score given in the last second counts for the
 repeat after that.
+
+(strumming)=
+## Strumming
+
+Choose a ready-made strum or make your own, and the chords to play it on. With **Muted strings, rhythm only** you can
+work on the rhythm without thinking about chords.
+
+```{image} images/strumming.png
+:alt: Making a strum with down, up and muted strokes
+```
+
+Press a box to go through down, up, muted (✕) and nothing. The **>** below it adds an accent. Sixteenth notes, triplets,
+other time signatures, two-bar strums and swing are there too. Give a strum a name to keep it; saved strums sync to your
+other device.
+
+The hand should keep moving down and up all the time. The faint arrows show where it moves without touching the strings.
+
+While it plays, the current strum and chord light up. Scores, automatic tempo, goals and recording work as they do for
+other patterns. Each combination of strum and chords has its own tempo and progress.
 
 ## Metronome
 

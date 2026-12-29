@@ -3,6 +3,7 @@ import type { Scored } from '../core/stats/stats'
 import type { MediaItem, Setlist } from '../core/library/media'
 import type { CustomPattern } from '../core/technique/customPattern'
 import type { Rated } from '../core/technique/history'
+import type { SavedStrum } from '../core/technique/strumming'
 import type { QuizSettings } from '../core/quiz/types'
 import type { SessionRecord } from '../core/session/record'
 import type { SessionTemplate } from '../core/session/template'
@@ -75,6 +76,8 @@ export class TrainerDb extends Dexie {
   preferences!: Table<Preference, [string, string]>
   /** Shared by all profiles */
   patterns!: EntityTable<CustomPattern, 'id'>
+  /** Shared by all profiles */
+  strums!: EntityTable<SavedStrum, 'id'>
   /** Songs, licks and backing tracks; shared by all profiles, like setlists */
   media!: EntityTable<MediaItem, 'id'>
   setlists!: EntityTable<Setlist, 'id'>
@@ -122,5 +125,6 @@ export class TrainerDb extends Dexie {
       })
     })
     this.version(6).stores({ takes: 'id, [profileId+itemId], itemId', sounds: 'id' })
+    this.version(7).stores({ strums: 'id' })
   }
 }

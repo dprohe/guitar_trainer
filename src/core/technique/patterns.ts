@@ -9,6 +9,10 @@ export interface TabNote {
   /** Set when the note is hammered on or pulled off instead of picked */
   slur?: 'h' | 'p'
   stroke?: 'down' | 'up'
+  /** The string is hit but does not ring */
+  muted?: boolean
+  /** Seconds after the beat, for a pick that crosses the strings */
+  after?: number
   /** Loudness relative to a normal note */
   gain?: number
 }
@@ -61,7 +65,7 @@ export function patternPass(pattern: Pattern, tempo: number, countIn: boolean): 
     beat, click: beat % pattern.beatsPerBar === 0 ? 'accent' : 'beat', ...(beat < lead ? { countIn: true } : {}),
   }))
   const notes = pattern.notes.map((n): SoundEvent => ({
-    beat: lead + n.beat, duration: n.duration, midi: midiAt(n), ...(n.slur ? { gain: SLUR_GAIN } : n.gain ? { gain: n.gain } : {}),
+    beat: lead + n.beat + ((n.after ?? 0) * tempo) / 60, ...(n.muted ? { muted: true } : {}), duration: n.duration, midi: midiAt(n), ...(n.slur ? { gain: SLUR_GAIN } : n.gain ? { gain: n.gain } : {}),
   }))
   return { events: [...clicks, ...notes], beats, lead, tempo }
 }

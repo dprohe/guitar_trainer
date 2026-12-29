@@ -62,7 +62,8 @@ describe('patterns', () => {
         expect(n.beat + n.duration).toBeLessThanOrEqual(length + 1e-9)
         const next = p.notes[i + 1]
         // Only the strings of one chord may start together.
-        if (p.chords && next?.beat === n.beat) expect(next.string).toBeLessThan(n.string)
+        if (p.id.startsWith('strum') && next?.beat === n.beat) expect(next.string).not.toBe(n.string)
+        else if (p.chords && next?.beat === n.beat) expect(next.string).toBeLessThan(n.string)
         else expect(next?.beat ?? length).toBeGreaterThan(n.beat)
         const before = p.notes[i - 1]
         if (n.slur) {

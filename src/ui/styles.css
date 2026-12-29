@@ -226,6 +226,21 @@ dialog::backdrop { background: #0008; }
 .strings { justify-content: center; }
 .strings .heard { border-color: var(--text); }
 
+.strum { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.strum-beat { display: flex; gap: 4px; }
+.strum-cell { display: grid; justify-items: center; width: 38px; }
+.strum-step { display: grid; place-items: center; width: 38px; height: 48px; padding: 0; border: 1px solid var(--axis); border-radius: 6px; }
+.strum-step svg:not(.at-surface-svg) { width: 24px; height: 32px; fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.strum-step.accent svg:not(.at-surface-svg) { stroke-width: 5; }
+.strum-step svg.miss { opacity: 0.18; }
+.strum-step.on { background: #2370cd; border-color: #2370cd; }
+.strum-step.on svg:not(.at-surface-svg) { stroke: #fff; }
+.strum-step.on svg.miss { opacity: 0.5; }
+.strum-accent { width: 38px; min-height: 28px; margin-top: 4px; padding: 0; text-align: center; font-weight: 700; }
+.strum-chords { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; font-size: 1.25rem; font-weight: 600; }
+.strum-chords span { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.strum-chords .on { background: #2370cd; color: #fff; }
+
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {
   :root { --names: 2.1rem; --fret: 25px; }

@@ -8,6 +8,7 @@
 - A calendar with your practice time
 - Sessions see that a song at low speed is not finished; how they choose can be changed under **Advanced**
 - Quizzes ask more often about your weak spots
+- A strumming trainer in Technique, with ready-made strums and your own
 - A tuner, next to the metronome in Technique, with common alternate tunings
 
 ## 0.1.0

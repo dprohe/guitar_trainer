@@ -226,6 +226,14 @@ test('tuner', async ({}, info) => {
   })
   await page.reload()
   await button(page, 'Technique').click()
+  const picker = page.getByRole('group', { name: 'Strum steps' })
+  await page.getByLabel('Strum', { exact: true }).selectOption('Muted on 2 and 4')
+  await picker.scrollIntoViewIfNeeded()
+  await page.mouse.move(0, 0)
+  const [heading, end] = [await page.getByRole('heading', { name: 'Strumming' }).boundingBox(), await button(page, 'Practice this strum').boundingBox()]
+  const top = await page.evaluate(() => scrollY)
+  await page.screenshot({ path: picture('strumming'), fullPage: true,
+    clip: { x: 0, y: heading!.y + top - 12, width: await page.evaluate(() => innerWidth), height: end!.y + end!.height - heading!.y + 28 } })
   await button(page, 'Tuner').click()
   await expect(page.getByTestId('tuner-advice')).toContainText('Too low')
   await page.waitForTimeout(500)

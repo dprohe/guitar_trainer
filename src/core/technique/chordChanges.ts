@@ -40,7 +40,7 @@ export function parseChordChangeId(id: string): (ChordChangeSpec & { shapes: Cho
 }
 
 /** Keeps a full chord about as loud as a few single notes, so the click stays clear. */
-const chordGain = (notes: number) => Math.min(1, 1.3 / Math.sqrt(notes))
+export const chordGain = (notes: number) => Math.min(1, 1.3 / Math.sqrt(notes))
 
 export function chordChangePattern(spec: ChordChangeSpec): Pattern {
   const parsed = parseChordChangeId(chordChangeId(spec))

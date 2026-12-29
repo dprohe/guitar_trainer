@@ -29,6 +29,7 @@ const TABLES = {
   preferences: { key: ['profileId', 'key'], age: changed },
   progressions: { key: ['id'], age: fixed },
   patterns: { key: ['id'], age: changed },
+  strums: { key: ['id'], age: changed },
   media: { key: ['id'], age: changed },
   setlists: { key: ['id'], age: changed },
   templates: { key: ['id'], age: changed },

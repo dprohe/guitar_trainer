@@ -11,6 +11,7 @@ import {
 } from '../core/sync/merge'
 import { TONES, type Tone } from '../audio/tones'
 import { customToPattern, type CustomPattern } from '../core/technique/customPattern'
+import { checkStrum, type SavedStrum } from '../core/technique/strumming'
 import { TrainerDb, type Attempt, type Play, type Profile, type Rating } from './db'
 
 /** How much was new to this device */
@@ -194,6 +195,20 @@ export class Repository {
 
   async deletePattern(id: string): Promise<void> {
     await this.db.patterns.update(id, { deleted: true, updatedAt: Date.now() })
+  }
+
+  async strums(): Promise<SavedStrum[]> {
+    return (await this.db.strums.toArray()).filter((s) => !s.deleted).sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  /** Throws a readable error if it cannot be played. */
+  async saveStrum(strum: SavedStrum): Promise<void> {
+    checkStrum(strum)
+    await this.db.strums.put({ ...strum, name: cleanName(strum.name), updatedAt: Date.now() })
+  }
+
+  async deleteStrum(id: string): Promise<void> {
+    await this.db.strums.update(id, { deleted: true, updatedAt: Date.now() })
   }
 
   async media(kind: MediaKind): Promise<MediaItem[]> {

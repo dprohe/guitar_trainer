@@ -4,6 +4,7 @@ import { COMMON_CHANGES } from '../../core/technique/chordChanges'
 import { TECHNIQUE_EXERCISES } from '../../core/technique/exercises'
 import { findPattern } from '../../core/technique/library'
 import type { Pattern } from '../../core/technique/patterns'
+import { STRUM_EXERCISES, type StrumSpec } from '../../core/technique/strumming'
 import type { ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
 import { errorText, repository, stopAudio } from '../../ui/services'
@@ -13,6 +14,7 @@ import { Metronome } from './Metronome'
 import { emptyPattern, PatternEditor } from './PatternEditor'
 import { PatternScreen } from './PatternScreen'
 import { FIRST_SCALE, ScalePicker } from './ScalePicker'
+import { FIRST_STRUM, StrumPicker } from './StrumPicker'
 
 interface Recent {
   pattern: Pattern
@@ -24,10 +26,11 @@ interface Recent {
 const RECENT = 8
 
 async function loadLibrary(profileId: string) {
-  const [custom, ratings, scale, chords] = await Promise.all([
+  const [custom, ratings, scale, chords, strum, strums] = await Promise.all([
     repository.customPatterns(), repository.ratings(profileId, 'technique'),
     repository.preference<Partial<ScaleSpec>>(profileId, 'scalePicker', {}),
     repository.preference<Partial<ChordChoice>>(profileId, 'chordPicker', {}),
+    repository.preference<Partial<StrumSpec>>(profileId, 'strumPicker', {}), repository.strums(),
   ])
   const ids = [...new Set(ratings.map((r) => r.itemId).reverse())]
   const recent: Recent[] = []
@@ -40,7 +43,7 @@ async function loadLibrary(profileId: string) {
       tempo: await repository.preference(profileId, `tempo/${id}`, pattern.defaultTempo),
     })
   }
-  return { custom, recent, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords } }
+  return { custom, recent, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums }
 }
 
 export function TechniqueScreen({ profileId }: { profileId: string }) {
@@ -71,6 +74,10 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   }
   const openChords = (id: string, choice: ChordChoice) => {
     repository.savePreference(profileId, 'chordPicker', choice).catch((e: unknown) => setError(errorText(e)))
+    show(id)
+  }
+  const openStrum = (id: string, choice: StrumSpec) => {
+    repository.savePreference(profileId, 'strumPicker', choice).catch((e: unknown) => setError(errorText(e)))
     show(id)
   }
   const back = () => {
@@ -120,6 +127,8 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
               <button key={p.id} onClick={() => setOpen(p)}>{p.name.split(' · ')[0]}</button>
             ))}
           </div>
+          <h2>{STRUM_EXERCISES.title}</h2>
+          <StrumPicker start={library.strum} saved={library.strums} ownChords={library.chords.chords} onOpen={openStrum} />
           <h2>Your patterns</h2>
           <div className="row">
             {library.custom.map((c) => (
@@ -130,7 +139,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
             ))}
             <button onClick={() => setEditing({ pattern: emptyPattern(), isNew: true })}>New pattern</button>
           </div>
-          {TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES).map((g) => (
+          {TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES).map((g) => (
             <div key={g.title}>
               <h2>{g.title}</h2>
               <div className="row">

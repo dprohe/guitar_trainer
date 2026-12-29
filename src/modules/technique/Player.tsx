@@ -4,6 +4,7 @@ import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Sett
 import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
+import { parseStrumId } from '../../core/technique/strumming'
 import { midiAt } from '../../core/theory/fretboard'
 import { Panel } from '../../ui/Panel'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
@@ -18,6 +19,7 @@ import { RecordingPanel } from '../recording/RecordingPanel'
 import { useRecording } from '../recording/useRecording'
 import { ChordBoxes } from './ChordBox'
 import { ScaleNeck } from './ScaleNeck'
+import { StrumView } from './StrumGrid'
 import { TabView } from './TabView'
 
 export interface PlayerStart {
@@ -117,7 +119,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         const countIn = coach.tempo !== lastTempo
         lastTempo = coach.tempo
         return patternPass(pattern, coach.tempo, countIn)
-      }, pattern.notes.map((n) => ({ midi: midiAt(n) })), stop)
+      }, pattern.notes.map((n) => ({ midi: midiAt(n), ...(n.muted ? { muted: true } : {}) })), stop)
       if (!started) setPlaying(false)
     } catch (e) {
       setPlaying(false)
@@ -182,6 +184,8 @@ export function Player({ profileId, pattern, start, session }: Props) {
   }
   const changes = parseChordChangeId(pattern.id)
   const spec = parseScalePatternId(pattern.id)
+  const [strum] = useState(() => parseStrumId(pattern.id))
+  const shapes = changes?.shapes ?? strum?.shapes
 
   return (
     <>
@@ -207,8 +211,8 @@ export function Player({ profileId, pattern, start, session }: Props) {
           </select>
         </label>
       </div></Panel>
-      {changes && <ChordBoxes shapes={changes.shapes} />}
-      <TabView pattern={pattern} position={position} />
+      {shapes && shapes.length > 0 && <ChordBoxes shapes={shapes} />}
+      {strum ? <StrumView pattern={pattern} strumming={strum} position={position} /> : <TabView pattern={pattern} position={position} />}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

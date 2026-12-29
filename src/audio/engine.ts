@@ -1,6 +1,7 @@
 import type { ClickKind, LoopPass, NoteEvent, SoundEvent } from '../core/events'
 import { renderClick } from './click'
 import { LoopScheduler, Scheduler, type PassInfo } from './scheduler'
+import { renderMuted } from './pluck'
 import { renderNote, type Tone } from './tones'
 
 const TICK_MS = 100
@@ -10,6 +11,8 @@ const FADE = 0.06
 /** Leaves room for several notes at once; see TARGET_LOUDNESS in tones.ts */
 const NOTE_GAIN = 0.93
 const CLICK_GAIN: Record<ClickKind, number> = { accent: 0.5, beat: 0.35, sub: 0.15 }
+
+type Sounding = Pick<NoteEvent, 'midi' | 'muted'>
 
 export interface Playback {
   /** performance.now() time at which the last note is heard */
@@ -87,7 +90,7 @@ export class AudioEngine {
    * If `plan` returns null, the current pass is the last and `onEnd` follows it.
    * `notes` lists every note that may occur, so all sounds are ready in advance.
    */
-  async loop(plan: () => LoopPass | null, notes: readonly { midi: number }[], onEnd?: () => void): Promise<boolean> {
+  async loop(plan: () => LoopPass | null, notes: readonly Sounding[], onEnd?: () => void): Promise<boolean> {
     if (!(await this.prepare(notes))) return false
     const looper = new LoopScheduler<SoundEvent>(() => this.context.currentTime, (e, when, secondsPerBeat) => {
       if ('click' in e) this.click(e.click, when, e.countIn ? this.master : this.clicks)
@@ -122,12 +125,12 @@ export class AudioEngine {
     this.active.clear()
   }
 
-  private async prepare(notes: readonly { midi: number }[]): Promise<boolean> {
+  private async prepare(notes: readonly Sounding[]): Promise<boolean> {
     this.stop()
     const request = this.request
     if (this.context.state !== 'running') await this.context.resume()
     if (request !== this.request) return false
-    for (const n of notes) this.noteBuffer(n.midi)
+    for (const n of notes) this.noteBuffer(n)
     return true
   }
 
@@ -146,7 +149,8 @@ export class AudioEngine {
     return buffer
   }
 
-  private noteBuffer(midi: number): AudioBuffer {
+  private noteBuffer({ midi, muted }: Sounding): AudioBuffer {
+    if (muted) return this.buffer(`muted/${midi}`, (rate) => renderMuted(midi, rate))
     return this.buffer(`${this.tone}/${midi}`, (rate) => renderNote(this.tone, midi, rate))
   }
 
@@ -170,7 +174,7 @@ export class AudioEngine {
 
   private pluck(event: NoteEvent, when: number, secondsPerBeat: number): void {
     const { source, gain } = this.start(
-      this.noteBuffer(event.midi), NOTE_GAIN * (event.gain ?? 1), when, this.notes)
+      this.noteBuffer(event), NOTE_GAIN * (event.gain ?? 1), when, this.notes)
     const end = when + event.duration * secondsPerBeat
     gain.gain.setTargetAtTime(0, end, FADE / 3)
     source.stop(end + FADE * 3)

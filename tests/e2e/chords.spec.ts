@@ -71,7 +71,7 @@ test('chord changes are picked, played and remembered', async ({}, info) => {
   await page.getByLabel('Chord 2', { exact: true }).selectOption('Bb (A shape)')
   await page.getByLabel('Chord 3', { exact: true }).selectOption('Cm (A shape)')
   await page.getByLabel('Time on each chord').selectOption('2 beats')
-  await page.getByLabel('Strumming').selectOption('Every beat')
+  await page.getByLabel('Strumming', { exact: true }).selectOption('Every beat')
   await page.screenshot({ path: info.outputPath('picker.png'), fullPage: true })
   await page.getByRole('button', { name: 'Practice these changes' }).click()
   await expect(page.getByRole('heading', { name: /^F \(E\) – Bb \(A\) – Cm \(A\)/ })).toBeVisible()

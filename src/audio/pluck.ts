@@ -55,3 +55,9 @@ export function renderPluck(midi: number, sampleRate: number, seconds = 3): Floa
   for (let i = 0; i < out.length; i++) out[i]! /= peak
   return out
 }
+
+/** A string hit while the hand rests on it: the pick is heard, and hardly any pitch. */
+export function renderMuted(midi: number, sampleRate: number): Float32Array<ArrayBuffer> {
+  return renderPluck(midi, sampleRate, 0.12).map((v, i, all) =>
+    0.6 * v * Math.exp((-60 * i) / sampleRate) * Math.min(1, (all.length - i) / 200))
+}
