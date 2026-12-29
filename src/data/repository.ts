@@ -3,6 +3,7 @@ import { PROGRESSIONS } from '../core/theory/progressions'
 import { outdated, type Take } from '../core/recording/take'
 import type { QuizSettings } from '../core/quiz/types'
 import { checkSection, cleanFolder, moveFolder, type MediaItem, type MediaKind, type Setlist } from '../core/library/media'
+import type { Goal } from '../core/session/goals'
 import type { SessionRecord } from '../core/session/record'
 import { checkTemplate, withStarters, type SessionTemplate } from '../core/session/template'
 import {
@@ -115,6 +116,26 @@ export class Repository {
     await this.db.preferences.put({ profileId, key, value, updatedAt: Date.now() })
   }
 
+  /** Goals are preferences, so that they sync. A removed one stays as null, or a sync would bring it back. */
+  goal(profileId: string, activityId: string): Promise<Goal | null> {
+    return this.preference<Goal | null>(profileId, `goal/${activityId}`, null)
+  }
+
+  saveGoal(profileId: string, activityId: string, goal: Goal | null): Promise<void> {
+    return this.savePreference(profileId, `goal/${activityId}`, goal)
+  }
+
+  /** By activity id, such as "song/…" */
+  async goals(profileId: string): Promise<Map<string, Goal>> {
+    const rows = await this.db.preferences.where('[profileId+key]').between([profileId, 'goal/'], [profileId, 'goal/\uffff']).toArray()
+    return new Map(rows.flatMap((r) => (r.value ? [[r.key.slice('goal/'.length), r.value as Goal] as const] : [])))
+  }
+
+  /** Every answer of a profile, from all quizzes */
+  allAttempts(profileId: string): Promise<Attempt[]> {
+    return this.db.attempts.where('[profileId+module+exercise]').between([profileId, '', ''], [profileId, '\uffff', '\uffff']).toArray()
+  }
+
   /** Settings that depend on this computer, such as which keyboard is plugged in. */
   async localSetting<T>(key: string, fallback: T): Promise<T> {
     const saved = await this.db.local.get(key)
@@ -224,6 +245,11 @@ export class Repository {
     const found = await this.db.sounds.get(takeId)
     if (!found) throw new Error('This recording is no longer there.')
     return found.blob
+  }
+
+  /** Which module every song, lick and backing track belongs to, also deleted ones */
+  async mediaKinds(): Promise<Map<string, MediaKind>> {
+    return new Map((await this.db.media.toArray()).map((m) => [m.id, m.kind]))
   }
 
   async renameFolder(kind: MediaKind, from: string, to: string): Promise<void> {

@@ -206,6 +206,16 @@ dialog::backdrop { background: #0008; }
 .parts span { display: grid; justify-items: center; font-size: 1.375rem; font-weight: 600; }
 .parts small { color: var(--muted); font-size: 0.875rem; font-weight: 400; }
 
+.month { margin: 0; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar > .hint { text-align: center; }
+.day { display: grid; align-content: space-between; min-height: 60px; padding: 4px 8px; text-align: left; }
+.day span { font-size: 0.75rem; }
+.day strong { justify-self: end; }
+.day[aria-current] { border-width: 2px; border-color: var(--text); }
+.goals { margin: 0; padding: 0; list-style: none; }
+.goals li { margin: 8px 0; }
+
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {
   :root { --names: 2.1rem; --fret: 25px; }
@@ -227,6 +237,7 @@ dialog::backdrop { background: #0008; }
   .steps { width: 100%; gap: 4px; }
   .steps button { flex: 1; padding: 8px 0; font-size: 0.875rem; white-space: nowrap; }
   .panel summary { min-height: 44px; }
+  .day { min-height: 48px; padding: 2px 4px; }
   .help { width: 40px; height: 40px; border-radius: 20px; }
   .field .help { margin-bottom: 1px; }
   .guide-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }

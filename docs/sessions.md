@@ -38,5 +38,25 @@ Press **New session**, or **Edit** next to an existing one. For each block, choo
 - **what:** anything at all, something from the modules you tick, or exactly one activity
 - **how much:** a number of minutes, activities or plays
 
-The sliders at the bottom set what the app should prefer: things you have **not practiced lately**, things that are
-**not going well yet**, and things that are **going well**.
+## How the app chooses
+
+By itself, the app prefers your goals, things you have not practiced lately, and things that are not going well yet. A
+song at 60% speed counts as unfinished, even with high scores.
+
+To change this, edit a session and open **Advanced**. With **My own way** you set how much each of these counts.
+**Completely at random** gives everything the same chance.
+
+(goals)=
+## Goals
+
+Open a song, a lick or a technique pattern and choose **Set a goal**: a speed or tempo, a score, and a date if you like.
+Sessions then pick it more often, and more so as the date comes closer or if you fall behind. There is still room for
+other things. You reach a goal by getting that score at that speed three times.
+
+## Calendar
+
+**Calendar and goals** shows how many minutes you practiced each day, also outside sessions. Click a day to see what you
+did. Below are your goals and how far along they are.
+
+Quiz time is worked out from your answers. Practicing a technique pattern outside a session counts from 20 seconds on, and
+only since the version that added the calendar.

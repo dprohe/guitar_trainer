@@ -1,6 +1,6 @@
 import type { Rng } from '../quiz/types'
 import { isQuiz, type Activity, type SessionModule } from './activities'
-import type { Block, SessionTemplate, Weights } from './template'
+import { MAX_WEIGHT, weightsOf, type Block, type SessionTemplate, type Weights } from './template'
 
 export interface Step {
   id: string
@@ -27,6 +27,8 @@ const HALF_FORGOTTEN = 7
 const CHANCE = 0.5
 /** When new things are allowed, about this share of the choices is new */
 const SHARE_NEW = 0.25
+/** At most about this share of the choices goes to goals, so that there is still variety */
+const SHARE_GOALS = 0.7
 const SHORTEST = 60
 
 const usualSeconds = (module: SessionModule) => (isQuiz(module) ? 180 : 300)
@@ -57,6 +59,7 @@ export function ago(at: number, now: number): string {
 }
 
 export function reasonFor(activity: Activity, weights: Weights, now: number): string {
+  if (activity.goal && !activity.goal.reached && weights.goal) return activity.goal.text
   if (!activity.known) return 'New to you'
   if (activity.lastAt === null) return 'Added, but not played yet'
   const last = `last practiced ${ago(activity.lastAt, now)}`
@@ -73,6 +76,11 @@ function choose<T>(items: readonly T[], weight: (item: T) => number, rng: Rng): 
 
 function pick(pool: readonly Activity[], weights: Weights, now: number, rng: Rng, before?: SessionModule): Activity | undefined {
   if (pool.length === 0) return undefined
+  const goals = pool.filter((a) => a.goal && !a.goal.reached && (a.module !== before || pool.every((p) => p.module === before)))
+  if (goals.length > 0 && weights.goal) {
+    const urgency = Math.max(...goals.map((a) => a.goal!.urgency))
+    if (rng() < SHARE_GOALS * urgency * (weights.goal / MAX_WEIGHT)) return choose(goals, (a) => a.goal!.urgency ** 2, rng)
+  }
   const known = pool.filter((a) => a.known)
   const fresh = pool.filter((a) => !a.known)
   const from = fresh.length > 0 && (known.length === 0 || rng() < SHARE_NEW) ? fresh : known
@@ -147,11 +155,12 @@ function fillBlock(block: Block, activities: readonly Activity[], usedElsewhere:
 export function buildPlan(template: SessionTemplate, activities: readonly Activity[], now: number, rng: Rng) {
   const steps: Step[] = []
   const problems: Problem[] = []
+  const weights = weightsOf(template)
   // Activities chosen by name are taken first, so that no other block picks them.
   const named = new Set(template.blocks.flatMap((b) => (b.source.type === 'activity' ? b.source.id : [])))
   template.blocks.forEach((block) => {
     const used = new Set([...named, ...steps.map((s) => s.activity.id)])
-    const filled = fillBlock(block, activities, used, template.weights, now, rng)
+    const filled = fillBlock(block, activities, used, weights, now, rng)
     steps.push(...filled)
     if (filled.length === 0) {
       const newWouldHelp = !block.includeNew && activities.some((a) => allowed({ ...block, includeNew: true }, a))
@@ -166,12 +175,13 @@ export function swapStep(steps: readonly Step[], index: number, template: Sessio
   now: number, rng: Rng): Step[] | undefined {
   const old = steps[index]!
   const block = template.blocks.find((b) => b.id === old.blockId)!
+  const weights = weightsOf(template)
   const pool = activities.filter((a) => allowed(block, a) && !steps.some((s) => s.activity.id === a.id))
-  const activity = pick(pool, template.weights, now, rng, steps[index - 1]?.activity.module)
+  const activity = pick(pool, weights, now, rng, steps[index - 1]?.activity.module)
   if (!activity) return undefined
   const isSong = activity.module === 'song'
   const step: Step = {
-    ...old, id: `${block.id}/${activity.id}`, activity, reason: reasonFor(activity, template.weights, now),
+    ...old, id: `${block.id}/${activity.id}`, activity, reason: reasonFor(activity, weights, now),
     seconds: isSong ? activity.playSeconds * block.songPlays : old.seconds, plays: isSong ? block.songPlays : null,
   }
   return steps.with(index, step)

@@ -24,7 +24,7 @@ export interface SessionRecord {
 export const totalSeconds = (steps: readonly { seconds: number }[]) => steps.reduce((sum, s) => sum + s.seconds, 0)
 
 /** Ratings and answers are saved as they are given, just before or as the activity closes. */
-const CLOSING = 1500
+export const CLOSING = 1500
 
 export function duringStep<T extends { at: number }>(results: readonly T[], step: StepRecord): T[] {
   return results.filter((r) => r.at >= step.startedAt && r.at <= step.endedAt + CLOSING)

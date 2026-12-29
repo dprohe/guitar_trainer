@@ -4,6 +4,10 @@
 
 - Explanations of intervals, chords, scales, progressions, chord shapes and fingerings: press **?** next to an option, or
   open the **Guide** in the menu
+- Goals for songs, licks and technique patterns, which practice sessions work towards
+- A calendar with your practice time
+- Sessions see that a song at low speed is not finished; how they choose can be changed under **Advanced**
+- Quizzes ask more often about your weak spots
 
 ## 0.1.0
 

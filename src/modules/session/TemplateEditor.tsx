@@ -1,11 +1,20 @@
 import { useState } from 'react'
 import { moduleTitle, SESSION_MODULES, type Activity, type SessionModule } from '../../core/session/activities'
-import { MAX_AMOUNT, MAX_WEIGHT, newBlock, type Block, type SessionTemplate, type Weights } from '../../core/session/template'
+import {
+  choosingOf, DEFAULT_WEIGHTS, MAX_AMOUNT, MAX_WEIGHT, newBlock, type Block, type Choosing, type SessionTemplate, type Weights,
+} from '../../core/session/template'
 import { useBack } from '../../ui/back'
+import { Panel } from '../../ui/Panel'
 import { errorText, repository } from '../../ui/services'
 
 const WEIGHTS: readonly { key: keyof Weights; label: string }[] = [
   { key: 'recency', label: 'Not practiced lately' }, { key: 'weak', label: 'Not going well yet' }, { key: 'strong', label: 'Going well' },
+  { key: 'goal', label: 'Part of a goal' },
+]
+const CHOOSING: readonly { id: Choosing; label: string; hint: string }[] = [
+  { id: 'auto', label: 'Automatically', hint: 'Prefers your goals, things you have not practiced lately, and things that are not going well yet.' },
+  { id: 'custom', label: 'My own way', hint: 'Prefers things that are…' },
+  { id: 'equal', label: 'Completely at random', hint: 'Everything has the same chance.' },
 ]
 
 interface Props {
@@ -19,7 +28,9 @@ export function TemplateEditor({ start, isNew, activities, onDone }: Props) {
   const [template, setTemplate] = useState(start)
   const [error, setError] = useState('')
   useBack(onDone)
-  const { blocks, weights } = template
+  const { blocks } = template
+  const weights = { ...DEFAULT_WEIGHTS, ...template.weights }
+  const choosing = choosingOf(template)
   const change = (part: Partial<SessionTemplate>) => { setTemplate({ ...template, ...part }); setError('') }
   const setBlock = (index: number, block: Block) => change({ blocks: blocks.with(index, block) })
   const move = (index: number, by: number) => {
@@ -41,15 +52,22 @@ export function TemplateEditor({ start, isNew, activities, onDone }: Props) {
         </BlockEditor>
       ))}
       <button onClick={() => change({ blocks: [...blocks, newBlock(crypto.randomUUID())] })}>Add a block</button>
-      <h3>When choosing for me, prefer things that are…</h3>
-      <div className="fields">
+      <Panel id="choosing" title="Advanced: how activities are chosen" open={false}>
+      <label className="line">Choose{' '}
+        <select aria-label="How to choose" value={choosing} onChange={(e) => change({ choosing: e.target.value as Choosing })}>
+          {CHOOSING.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+      </label>
+      <p className="hint">{CHOOSING.find((c) => c.id === choosing)!.hint}</p>
+      {choosing === 'custom' && <div className="fields">
         {WEIGHTS.map(({ key, label }) => (
           <label key={key}>{label}: {weights[key]} of {MAX_WEIGHT}
             <input type="range" aria-label={label} min={0} max={MAX_WEIGHT} value={weights[key]}
-              onChange={(e) => change({ weights: { ...weights, [key]: Number(e.target.value) } })} />
+              onChange={(e) => change({ choosing, weights: { ...weights, [key]: Number(e.target.value) } })} />
           </label>
         ))}
-      </div>
+      </div>}
+      </Panel>
       {error && <p role="alert" className="error">{error}</p>}
       <div className="row">
         <button className="primary" onClick={() => run(repository.saveTemplate(template))}>Save</button>

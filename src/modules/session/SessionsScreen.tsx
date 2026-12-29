@@ -5,6 +5,7 @@ import { totalSeconds, type SessionRecord } from '../../core/session/record'
 import { DEFAULT_WEIGHTS, describeBlock, newBlock, type SessionTemplate } from '../../core/session/template'
 import { dayKey } from '../../core/stats/stats'
 import { errorText, repository } from '../../ui/services'
+import { Calendar } from './Calendar'
 import { loadActivities, minutes } from './load'
 import { PlanPreview } from './PlanPreview'
 import { RunSession } from './RunSession'
@@ -19,6 +20,7 @@ interface Props {
 type Place =
   | { at: 'list' }
   | { at: 'history' }
+  | { at: 'calendar' }
   | { at: 'edit'; template: SessionTemplate; isNew: boolean }
   | { at: 'preview'; template: SessionTemplate }
   | { at: 'run'; name: string; steps: Step[] }
@@ -74,10 +76,11 @@ export function SessionsScreen({ profileId, onRunning }: Props) {
     <>
       <div className="row">
         <button aria-pressed={place.at === 'list'} onClick={() => setPlace({ at: 'list' })}>Sessions to play</button>
+        <button aria-pressed={place.at === 'calendar'} onClick={() => setPlace({ at: 'calendar' })}>Calendar and goals</button>
         <button aria-pressed={place.at === 'history'} onClick={() => setPlace({ at: 'history' })}>History</button>
       </div>
       <section>
-        {place.at === 'history' ? (
+        {place.at === 'calendar' ? <Calendar profileId={profileId} activities={data.activities} /> : place.at === 'history' ? (
           <>
             {data.history.length === 0 && <p>No sessions yet.</p>}
             {data.history.map((s) => <Past key={s.id} session={s} />)}

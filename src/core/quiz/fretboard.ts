@@ -1,4 +1,4 @@
-import { CHORDS, chordType } from '../theory/chords'
+import { CHORDS, chordType, type ChordType } from '../theory/chords'
 import {
   midiAt, parsePosition, positionId, positions, STRING_NAMES, STRINGS, triadShapes, type Position,
 } from '../theory/fretboard'
@@ -97,6 +97,24 @@ const findNote: ExerciseDefinition = {
   },
 }
 
+function findTriads(type: ChordType, strings: readonly number[], frets: readonly [number, number]) {
+  const semitones = type.degrees.map((d) => parseDegree(d).semitones)
+  return COMMON_ROOTS.flatMap((name) => {
+    const root = parseNote(name)
+    return triadShapes(toMidi(root) % 12, semitones, strings, frets).map((shape) => ({ root, shape }))
+  })
+}
+
+/** Finding them takes a while, and every question needs them. Kept for one part of the neck at a time. */
+const triads = { area: '', byType: new Map<string, ReturnType<typeof findTriads>>() }
+function allTriads(type: ChordType, strings: readonly number[], frets: readonly [number, number]) {
+  const area = JSON.stringify([strings, frets])
+  if (area !== triads.area) Object.assign(triads, { area, byType: new Map() })
+  const found = triads.byType.get(type.id) ?? findTriads(type, strings, frets)
+  triads.byType.set(type.id, found)
+  return found
+}
+
 const nameTriad: ExerciseDefinition = {
   module: 'fretboard', id: 'fret-triad', title: 'Name the triad',
   itemsTitle: 'Chord types', stylesTitle: '', styles: [],
@@ -114,14 +132,7 @@ const nameTriad: ExerciseDefinition = {
   generate(settings, rng = Math.random) {
     const types = chosen(named(TRIADS), settings.items, 1).map((o) => chordType(o.id))
     const { strings, frets } = area(settings)
-    const byType = types.map((type) => ({
-      type,
-      shapes: COMMON_ROOTS.flatMap((name) => {
-        const root = parseNote(name)
-        const semitones = type.degrees.map((d) => parseDegree(d).semitones)
-        return triadShapes(toMidi(root) % 12, semitones, strings, frets).map((shape) => ({ root, shape }))
-      }),
-    })).filter((t) => t.shapes.length > 0)
+    const byType = types.map((type) => ({ type, shapes: allTriads(type, strings, frets) })).filter((t) => t.shapes.length > 0)
     if (byType.length === 0) {
       throw new Error('No triads fit here. Include three neighbouring strings and more frets.')
     }

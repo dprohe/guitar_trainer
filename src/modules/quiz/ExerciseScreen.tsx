@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Tone } from '../../audio/tones'
+import { Focus } from '../../core/quiz/focus'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import type { SessionControl } from '../practice/session'
@@ -30,17 +31,21 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
   const [settings, setSettings] = useState<QuizSettings>()
   const [custom, setCustom] = useState<string[]>([])
   const [tone, setTone] = useState<Tone>('pluck')
+  /** What the quiz learns from, so that it can ask more about weak spots */
+  const [focus, setFocus] = useState<{ focus: Focus; on: boolean }>()
   const [error, setError] = useState('')
 
   useEffect(() => {
     let current = true
-    Promise.all([repository.settings(profileId, exercise.id), repository.customProgressions(), repository.tone()]).then(
-      ([saved, progressions, savedTone]) => {
+    Promise.all([repository.settings(profileId, exercise.id), repository.customProgressions(), repository.tone(),
+      repository.attempts(profileId, exercise.module, exercise.id), repository.preference(profileId, 'quizFocus', true)]).then(
+      ([saved, progressions, savedTone, attempts, focusOn]) => {
         if (!current) return
         const merged = { ...exercise.defaults, ...saved }
         setSettings(inSession ? usable(exercise, merged, progressions) : merged)
         setCustom(progressions)
         setTone(savedTone)
+        setFocus({ focus: new Focus(attempts.sort((a, b) => a.at - b.at)), on: focusOn })
       },
       (e: unknown) => setError(errorText(e)),
     )
@@ -58,22 +63,26 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
     setTone(next)
     repository.saveTone(next).catch((e: unknown) => setError(errorText(e)))
   }
+  const changeFocus = (on: boolean) => {
+    if (focus) setFocus({ ...focus, on })
+    repository.savePreference(profileId, 'quizFocus', on).catch((e: unknown) => setError(errorText(e)))
+  }
   const show = (next: typeof view) => {
     stopAudio()
     setView(next)
   }
 
   if (error) return <p role="alert" className="error">{error}</p>
-  if (!settings) return <p>Loading…</p>
+  if (!settings || !focus) return <p>Loading…</p>
   if (session) {
     // Closed while paused, so that the pause does not count as thinking time.
     if (session.paused) return <section><h2>Paused</h2><p>A new question will be ready when you resume.</p></section>
     return <Quiz profileId={profileId} exercise={exercise} settings={settings} custom={custom}
-      tone={tone} onToneChange={changeTone} session={session} />
+      tone={tone} onToneChange={changeTone} focus={focus} onFocusChange={changeFocus} session={session} />
   }
   if (view === 'quiz') {
     return <Quiz profileId={profileId} exercise={exercise} settings={settings} custom={custom}
-      tone={tone} onToneChange={changeTone} onExit={() => show('setup')} />
+      tone={tone} onToneChange={changeTone} focus={focus} onFocusChange={changeFocus} onExit={() => show('setup')} />
   }
   return (
     <>

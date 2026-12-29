@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { sourceKey, type MediaItem } from '../../core/library/media'
-import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
+import { DEFAULT_AUTO, PERCENT, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import { useBack } from '../../ui/back'
 import { errorText, repository, stopAudio, warmUpRecorder } from '../../ui/services'
+import { GoalPanel } from '../practice/GoalPanel'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
 import { RatingProgress } from '../practice/RatingProgress'
@@ -76,6 +77,9 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
       {lick && (
         <p role="status">Saved “{lick.title}” in Licks.{' '}
           <button className="link" onClick={() => onOpenLick?.(lick)}>Open it</button></p>
+      )}
+      {!session && kind !== 'improv' && view !== 'edit' && (
+        <GoalPanel key={view} profileId={profileId} module={kind} itemId={id} unit="%" suggested={100} limits={PERCENT} />
       )}
       {view === 'progress' ? <RatingProgress profileId={profileId} module={kind} itemId={id} unit="%" />
         : view === 'edit' ? (

@@ -24,20 +24,41 @@ export interface Weights {
   weak: number
   /** Things that are going well */
   strong: number
+  /** Things with a goal; missing in sessions from before there were goals */
+  goal?: number
 }
 export const MAX_WEIGHT = 5
+
+/** auto: the app decides. custom: the weights of the session. equal: everything has the same chance. */
+export type Choosing = 'auto' | 'custom' | 'equal'
 
 export interface SessionTemplate {
   id: string
   name: string
   blocks: Block[]
   weights: Weights
+  /** Missing in older sessions, where the weights tell */
+  choosing?: Choosing
   updatedAt: number
   /** Kept as a marker so that a later sync does not bring it back */
   deleted?: boolean
 }
 
-export const DEFAULT_WEIGHTS: Weights = { recency: 4, weak: 3, strong: 1 }
+export const DEFAULT_WEIGHTS: Required<Weights> = { recency: 4, weak: 3, strong: 1, goal: 5 }
+
+/** Sliders that were moved before there was a choice still count. */
+export function choosingOf({ choosing, weights }: Pick<SessionTemplate, 'choosing' | 'weights'>): Choosing {
+  const { recency, weak, strong } = DEFAULT_WEIGHTS
+  return choosing ?? (weights.recency === recency && weights.weak === weak && weights.strong === strong ? 'auto' : 'custom')
+}
+
+export function weightsOf(template: Pick<SessionTemplate, 'choosing' | 'weights'>): Required<Weights> {
+  switch (choosingOf(template)) {
+    case 'auto': return DEFAULT_WEIGHTS
+    case 'custom': return { ...DEFAULT_WEIGHTS, ...template.weights }
+    case 'equal': return { recency: 0, weak: 0, strong: 0, goal: 0 }
+  }
+}
 export const MAX_AMOUNT = 240
 
 export const newBlock = (id: string, modules: SessionModule[] = [], amount = 15): Block => ({

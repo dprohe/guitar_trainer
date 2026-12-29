@@ -7,6 +7,7 @@ import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { midiAt } from '../../core/theory/fretboard'
 import { Panel } from '../../ui/Panel'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
+import { MIN_PLAY_SECONDS } from '../library/usePractice'
 import { AutoTempoSettings } from '../practice/AutoTempoSettings'
 import { KeySettings } from '../practice/KeySettings'
 import { isTyping, type KeyBindings } from '../practice/keys'
@@ -86,6 +87,19 @@ export function Player({ profileId, pattern, start, session }: Props) {
     setPlaying(false)
     record(coach.settle())
   }, [coach, record])
+  /** Counts towards the practice calendar */
+  const seconds = useRef(0)
+  useEffect(() => {
+    if (!playing) return
+    const from = performance.now()
+    return () => { seconds.current += (performance.now() - from) / 1000 }
+  }, [playing])
+  useEffect(() => () => {
+    if (seconds.current >= MIN_PLAY_SECONDS) {
+      repository.addPlay({ profileId, module: 'technique', itemId: pattern.id, seconds: Math.round(seconds.current) }).catch(console.error)
+    }
+    seconds.current = 0
+  }, [profileId, pattern.id])
   const control = useSession(session, playing, stop)
 
   const play = useCallback(async () => {

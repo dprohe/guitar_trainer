@@ -12,7 +12,7 @@ export interface PlayerStart {
 }
 
 /** Shorter listens do not count as having played something */
-const MIN_PLAY_SECONDS = 20
+export const MIN_PLAY_SECONDS = 20
 
 /** Speed, ratings and automatic speed changes, which work the same for every kind of recording. */
 export function usePractice(profileId: string, item: MediaItem, start: PlayerStart) {
@@ -54,10 +54,10 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
   useEffect(() => () => {
     settleRef.current()
     if (seconds.current >= MIN_PLAY_SECONDS) {
-      repository.addPlay({ profileId, itemId: item.id, seconds: Math.round(seconds.current) }).catch(console.error)
+      repository.addPlay({ profileId, module: item.kind, itemId: item.id, seconds: Math.round(seconds.current) }).catch(console.error)
     }
     seconds.current = 0
-  }, [profileId, item.id])
+  }, [profileId, item.id, item.kind])
 
   const changeSpeed = (value: number) => {
     const next = clampTempo(value, PERCENT)

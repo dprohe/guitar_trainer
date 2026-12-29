@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TONES, type Tone } from '../../audio/tones'
+import type { Focus } from '../../core/quiz/focus'
 import { judge } from '../../core/quiz/common'
 import { parsePosition } from '../../core/theory/fretboard'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
@@ -19,6 +20,8 @@ interface Props {
   custom: string[]
   tone: Tone
   onToneChange: (tone: Tone) => void
+  focus: { focus: Focus; on: boolean }
+  onFocusChange: (on: boolean) => void
   /** Missing in a practice session */
   onExit?: () => void
   session?: SessionControl
@@ -30,9 +33,12 @@ const ADVANCE_MS = 1300
 /** Breathing space between the end of the sound and the next question */
 const PAUSE_MS = 250
 
-export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, onExit, session }: Props) {
+export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, focus: { focus, on: focusOn }, onFocusChange, onExit, session }: Props) {
   const newQuestion = useCallback(
-    () => exercise.generate(settings, Math.random, custom), [exercise, settings, custom])
+    () => {
+      const make = () => exercise.generate(settings, Math.random, custom)
+      return focusOn ? focus.choose(make, Math.random) : make()
+    }, [exercise, settings, custom, focus, focusOn])
   const [question, setQuestion] = useState(newQuestion)
   const [picked, setPicked] = useState<string[]>([])
   const [response, setResponse] = useState<string[]>()
@@ -108,13 +114,16 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     const isRight = judge(question, ids)
     setResponse(ids)
     setScore((s) => ({ right: s.right + (isRight ? 1 : 0), total: s.total + 1 }))
-    repository.addAttempt({
-      profileId, module: exercise.module, exercise: exercise.id,
-      itemId: question.itemId, answerId: question.recordAs?.(ids) ?? ids.join(' '), correct: isRight,
+    const result = {
+      itemId: question.itemId, correct: isRight, dimensions: question.dimensions,
       responseMs: Math.max(0, Math.round(performance.now() - readyAt.current)),
-      replays: replays.current, dimensions: question.dimensions,
+    }
+    focus.add(result)
+    repository.addAttempt({
+      ...result, profileId, module: exercise.module, exercise: exercise.id,
+      answerId: question.recordAs?.(ids) ?? ids.join(' '), replays: replays.current,
     }).catch((e: unknown) => setError(`This answer was not saved: ${errorText(e)}`))
-  }, [answered, question, profileId, exercise])
+  }, [answered, question, profileId, exercise, focus])
 
   const choose = useCallback((id: string) => {
     if (answered) return
@@ -220,6 +229,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       <Panel id="quiz" title="Options"><div className="row">
         <label><input type="checkbox" checked={autoAdvance}
           onChange={(e) => setAutoAdvance(e.target.checked)} /> Continue when correct</label>
+        <label><input type="checkbox" checked={focusOn}
+          onChange={(e) => onFocusChange(e.target.checked)} /> Ask more about weak spots</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
         <label>Sound{' '}

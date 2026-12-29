@@ -7,18 +7,18 @@ const RATED = ['technique', 'song', 'lick', 'improv'] as const
 
 export async function loadActivities(profileId: string): Promise<Activity[]> {
   const exercises = MODULES.flatMap((m) => m.exercises)
-  const [attempts, ratings, plays, media, custom, sessions] = await Promise.all([
+  const [attempts, ratings, plays, media, custom, sessions, goals] = await Promise.all([
     Promise.all(exercises.map(async (e) => [e.id, await repository.attempts(profileId, e.module, e.id)] as const)),
     Promise.all(RATED.map((m) => repository.ratings(profileId, m))),
     repository.plays(profileId),
     Promise.all((['song', 'lick', 'improv'] as const).map((kind) => repository.media(kind))),
-    repository.customPatterns(), repository.sessions(profileId),
+    repository.customPatterns(), repository.sessions(profileId), repository.goals(profileId),
   ])
   const items = media.flat()
   const speeds = await Promise.all(items.map(async (m) =>
     [m.id, await repository.preference(profileId, `speed/${m.id}`, 100)] as const))
   return buildActivities({
-    attempts: new Map(attempts), ratings: ratings.flat(), plays, media: items, custom, speeds: new Map(speeds), sessions,
+    attempts: new Map(attempts), ratings: ratings.flat(), plays, media: items, custom, speeds: new Map(speeds), sessions, goals,
   }, Math.random)
 }
 

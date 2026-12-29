@@ -60,6 +60,8 @@ export interface Play {
   profileId: string
   deviceId: string
   itemId: string
+  /** Missing in older rows, which are all songs, licks or backing tracks */
+  module?: string
   at: number
   seconds: number
 }

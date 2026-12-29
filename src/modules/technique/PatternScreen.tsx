@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { DEFAULT_AUTO, type AutoTempo } from '../../core/technique/coach'
+import { DEFAULT_AUTO, MAX_TEMPO, MIN_TEMPO, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import type { Pattern } from '../../core/technique/patterns'
 import { useBack } from '../../ui/back'
 import { errorText, repository, warmUpRecorder } from '../../ui/services'
+import { GoalPanel } from '../practice/GoalPanel'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
 import { RatingProgress } from '../practice/RatingProgress'
@@ -52,6 +53,10 @@ export function PatternScreen({ profileId, pattern, onBack, session }: Props) {
       </div>}
       <h2>{pattern.name}</h2>
       {error && <p role="alert" className="error">{error}</p>}
+      {!session && (
+        <GoalPanel key={view} profileId={profileId} module="technique" itemId={pattern.id} unit="BPM"
+          suggested={pattern.defaultTempo + 20} limits={{ min: MIN_TEMPO, max: MAX_TEMPO }} />
+      )}
       {view === 'progress' ? <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" />
         : start ? <Player profileId={profileId} pattern={pattern} start={start} session={session} /> : <p>Loading…</p>}
     </section>

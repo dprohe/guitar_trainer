@@ -99,3 +99,23 @@ it('keeps session templates for everyone and session history per profile', async
   expect((await repo.sessions('a')).map((s) => [s.id, s.endedAt])).toEqual([['t', 2], ['s', 3]])
   expect(await repo.sessions('b')).toEqual([])
 })
+
+it('keeps goals per profile, and remembers that one was removed', async () => {
+  const repo = new Repository(new TrainerDb(crypto.randomUUID()))
+  const goal = { tempo: 100, score: 8, by: null, setAt: 1 }
+  await repo.saveGoal('p', 'song/a', goal)
+  await repo.saveGoal('p', 'lick/b', goal)
+  await repo.saveGoal('q', 'song/c', goal)
+  await repo.savePreference('p', 'speed/a', 50)
+  await repo.saveGoal('p', 'lick/b', null)
+  expect(await repo.goals('p')).toEqual(new Map([['song/a', goal]]))
+  expect((await repo.allTables()).preferences.find((r) => r.key === 'goal/lick/b')).toMatchObject({ value: null })
+})
+it('finds the answers of one profile from every quiz', async () => {
+  const repo = new Repository(new TrainerDb(crypto.randomUUID()))
+  const attempt = { itemId: 'x', answerId: 'x', correct: true, responseMs: 1, replays: 0, dimensions: {} }
+  for (const [profileId, module, exercise] of [['p', 'ear', 'interval'], ['p', 'theory', 'theory-key'], ['q', 'ear', 'chord']] as const) {
+    await repo.addAttempt({ ...attempt, profileId, module, exercise })
+  }
+  expect((await repo.allAttempts('p')).map((a) => a.exercise).sort()).toEqual(['interval', 'theory-key'])
+})

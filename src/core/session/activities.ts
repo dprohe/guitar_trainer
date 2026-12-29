@@ -8,6 +8,7 @@ import type { Rated } from '../technique/history'
 import { findPattern } from '../technique/library'
 import { CAGED_SHAPES, hasSevenNotes, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
 import { COMMON_ROOTS } from '../theory/notes'
+import { describeGoal, goalStatus, withUnit, type Goal, type GoalStatus } from './goals'
 import type { SessionRecord } from './record'
 
 export const SESSION_MODULES = [
@@ -35,6 +36,7 @@ export interface Activity {
   skillText: string
   /** For songs, a guess at how long one play takes */
   playSeconds: number
+  goal?: GoalStatus & { by: string | null; text: string }
 }
 
 /** Results older than this many are no longer a sign of how things are going */
@@ -49,12 +51,14 @@ export interface ActivityData {
   /** By exercise id */
   attempts: ReadonlyMap<string, readonly Scored[]>
   ratings: readonly (Rated & { module: string; itemId: string })[]
-  plays: readonly { itemId: string; at: number }[]
+  plays: readonly { itemId: string; at: number; module?: string }[]
   media: readonly MediaItem[]
   custom: readonly CustomPattern[]
   /** Saved speeds in percent, by media item id */
   speeds: ReadonlyMap<string, number>
   sessions: readonly SessionRecord[]
+  /** By activity id */
+  goals?: ReadonlyMap<string, Goal>
 }
 
 const latest = (times: readonly number[]) => times.reduce<number | null>((a, b) => (a === null || b > a ? b : a), null)
@@ -74,13 +78,14 @@ function newScaleIds(practiced: ReadonlySet<string>, rng: Rng): string[] {
   return [...found]
 }
 
-export function buildActivities(data: ActivityData, rng: Rng): Activity[] {
+export function buildActivities(data: ActivityData, rng: Rng, now = Date.now()): Activity[] {
   const sessionTimes = new Map<string, number[]>()
   for (const step of data.sessions.flatMap((s) => s.steps)) {
     if (step.seconds < MIN_PRACTICE) continue
     const id = `${step.module}/${step.itemId}`
     sessionTimes.set(id, [...(sessionTimes.get(id) ?? []), step.endedAt])
   }
+  const playsOf = (itemId: string) => data.plays.filter((p) => p.itemId === itemId).map((p) => p.at)
   const timesOf = (id: string) => sessionTimes.get(id) ?? []
 
   const quizzes = MODULES.flatMap((m) => m.exercises.map((e): Activity => {
@@ -98,34 +103,45 @@ export function buildActivities(data: ActivityData, rng: Rng): Activity[] {
   const rated = (module: SessionModule, itemId: string, plays: readonly number[]) => {
     const all = data.ratings.filter((r) => r.module === module && r.itemId === itemId).sort((a, b) => a.at - b.at)
     const recent = all.slice(-RECENT_RATINGS)
-    const average = recent.length ? recent.reduce((sum, r) => sum + r.score, 0) / recent.length : null
+    const mean = (of: (r: Rated) => number) => (recent.length ? recent.reduce((sum, r) => sum + of(r), 0) / recent.length : null)
+    const average = mean((r) => r.score)
+    const goal = data.goals?.get(`${module}/${itemId}`)
+    const unit = module === 'technique' ? 'BPM' as const : '%' as const
+    // A pattern has no speed that counts as finished, unless there is a goal. Improvising is not about speed.
+    const target = goal?.tempo ?? (module === 'song' || module === 'lick' ? 100 : null)
+    const tempo = mean((r) => r.tempo)
+    const pace = target === null || tempo === null ? 1 : Math.min(1, tempo / target)
+    const status = goal && goalStatus(goal, all, now)
     return {
       id: `${module}/${itemId}`, module, itemId,
       lastAt: latest([...recent.map((r) => r.at), ...plays, ...timesOf(`${module}/${itemId}`)]),
-      skill: average === null ? null : (average - 1) / 9,
-      skillText: average === null ? '' : `average score ${average.toFixed(1)} lately`,
+      skill: average === null ? null : ((average - 1) / 9) * pace,
+      skillText: average === null ? '' : `average score ${average.toFixed(1)}${pace < 1 ? ` at ${withUnit(Math.round(tempo!), unit)}` : ''} lately`,
+      ...(status && { goal: { ...status, by: goal.by, text: describeGoal(goal, status, unit, now) } }),
     }
   }
 
   const practiced = new Set([
     ...data.ratings.filter((r) => r.module === 'technique').map((r) => r.itemId),
+    ...data.plays.filter((p) => p.module === 'technique').map((p) => p.itemId),
     ...[...sessionTimes.keys()].filter((id) => id.startsWith('technique/')).map((id) => id.slice('technique/'.length)),
   ])
+  const wanted = [...(data.goals?.keys() ?? [])].filter((id) => id.startsWith('technique/')).map((id) => id.slice('technique/'.length))
   const patternIds = new Set([
-    ...practiced, ...data.custom.map((c) => `custom|${c.id}`),
+    ...practiced, ...wanted, ...data.custom.map((c) => `custom|${c.id}`),
     ...TECHNIQUE_EXERCISES.flatMap((g) => g.patterns.map((p) => p.id)), ...newScaleIds(practiced, rng),
   ])
   const patterns = [...patternIds].flatMap((itemId): Activity[] => {
     const pattern = findPattern(itemId, data.custom)
     if (!pattern) return []
-    const known = practiced.has(itemId) || itemId.startsWith('custom|')
-    return [{ ...rated('technique', itemId, []), title: pattern.name, known, playSeconds: 0 }]
+    const known = practiced.has(itemId) || wanted.includes(itemId) || itemId.startsWith('custom|')
+    return [{ ...rated('technique', itemId, playsOf(itemId)), title: pattern.name, known, playSeconds: 0 }]
   })
 
   const media = data.media.map((m): Activity => {
     const length = m.end === null ? TYPICAL_SONG : m.end - (m.start ?? 0)
     return {
-      ...rated(m.kind, m.id, data.plays.filter((p) => p.itemId === m.id).map((p) => p.at)),
+      ...rated(m.kind, m.id, playsOf(m.id)),
       title: [m.title || 'Untitled', m.artist].filter(Boolean).join(' – '), known: true,
       playSeconds: (length * 100) / (data.speeds.get(m.id) ?? 100),
     }

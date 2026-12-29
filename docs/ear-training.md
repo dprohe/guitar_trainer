@@ -30,5 +30,8 @@ keeps one of them.
 Click an answer or press its number. Space plays the question again. With **Continue when correct**, the app goes on by
 itself after a right answer, once the sound has finished.
 
+Questions about your weak spots, wrong or slow, come up more often. Switch off **Ask more about weak spots** to give
+everything the same chance. All quizzes work this way.
+
 The **Sound** menu has a plucked string, a mellow guitar and a piano. The mellow guitar can make big chords
 easier to hear.
