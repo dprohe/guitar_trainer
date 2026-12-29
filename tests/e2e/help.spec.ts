@@ -50,6 +50,7 @@ test('options are explained, but in a quiz only after answering', async ({}, inf
   await expect(dialog.getByRole('group', { name: 'Scale shape' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('scale.png') })
   await page.keyboard.press('Escape')
+  await button('Chord changes').click()
   await button('Explain chords').click()
   await expect(dialog.getByRole('listitem')).toHaveCount(21)
   await page.keyboard.press('Escape')

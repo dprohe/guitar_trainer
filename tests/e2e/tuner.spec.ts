@@ -72,11 +72,11 @@ test('the tuner names the string, says which way to turn, and survives a missing
   await page.screenshot({ path: info.outputPath('phone.png'), fullPage: true })
 
   // Remembered, and the input is also used for recording, which stays off.
-  await button('Patterns').click()
+  await page.getByLabel('Exercise').selectOption('Spider')
   await button('Spider 1-2-3-4').click()
   await expect(button('Record')).toHaveAttribute('aria-pressed', 'false')
   await button('Back').click()
-  await button('Tuner').click()
+  await page.getByLabel('Exercise').selectOption('Tuner')
   await expect(page.getByLabel('Tuning', { exact: true })).toHaveValue('seven')
   await expect(page.getByLabel('Listen to')).toHaveValue('k1')
   expect(errors).toEqual([])

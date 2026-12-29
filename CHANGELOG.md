@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- Technique is split into sections, chosen from a drop-down list on a phone and from buttons at the top on a computer.
+
 ## 0.2.0
 
 New ways to practice:

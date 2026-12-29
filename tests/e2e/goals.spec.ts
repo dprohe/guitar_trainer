@@ -9,6 +9,7 @@ test('a goal steers sessions, and practice shows up on the calendar', async ({},
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
   await page.clock.install()
   await button('Technique').click()
+  await button('Spider').click()
   await button('Spider 1-2-3-4').click()
   await page.getByText('Set a goal').click()
   await page.getByLabel('Goal tempo').fill('90')
@@ -53,6 +54,7 @@ test('a goal steers sessions, and practice shows up on the calendar', async ({},
 
   ;({ app, page } = await launch(dataDir))
   await button('Technique').click()
+  await button('Spider').click()
   await button('Spider 1-2-3-4').click()
   await expect(page.getByText(title)).toBeVisible()
   await button('Remove goal').click()

@@ -11,6 +11,7 @@ import { AboutScreen } from './AboutScreen'
 import { useBack } from './back'
 import { useNarrow } from './device'
 import { ProfileBar } from './ProfileBar'
+import { SectionPicker } from './SectionPicker'
 import { SyncScreen } from './SyncScreen'
 import { errorText, repository } from './services'
 
@@ -90,18 +91,7 @@ export function App() {
           )}
         </header>
       )}
-      {quiz && (narrow ? (
-        <select className="wide" aria-label="Exercise" value={exercise!.id} onChange={(e) => setExerciseId(e.target.value)}>
-          {quiz.exercises.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-        </select>
-      ) : (
-        <nav aria-label="Exercises">
-          {quiz.exercises.map((e) => (
-            <button key={e.id} aria-current={e === exercise ? 'page' : undefined}
-              onClick={() => setExerciseId(e.id)}>{e.title}</button>
-          ))}
-        </nav>
-      ))}
+      {quiz && <SectionPicker sections={quiz.exercises} current={exercise!.id} onChange={setExerciseId} />}
       <main>
         {place === 'sync' && <SyncScreen onChange={reload} />}
         {place === 'about' && <AboutScreen />}

@@ -19,6 +19,7 @@ test('chord drawing and chord changes fit a phone screen', async ({}, info) => {
   expect(await fits()).toBe(true)
   await page.getByRole('button', { name: 'End' }).click()
   await goTo('Technique')
+  await page.getByLabel('Exercise').selectOption('Chord changes')
   await page.getByText('Chords to choose from').click()
   await page.getByRole('button', { name: 'Practice these changes' }).scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath('picker.png'), fullPage: true })

@@ -7,6 +7,7 @@ import type { Pattern } from '../../core/technique/patterns'
 import { STRUM_EXERCISES, type StrumSpec } from '../../core/technique/strumming'
 import type { ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
+import { SectionPicker } from '../../ui/SectionPicker'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { Tuner } from '../tuner/Tuner'
 import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
@@ -24,6 +25,20 @@ interface Recent {
 }
 
 const RECENT = 8
+
+/** Exercises without a picker of their own */
+const EXERCISES = TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES)
+/** Only there once something was rated */
+const CONTINUE = { id: 'continue', title: 'Continue' }
+const SECTIONS = [
+  { id: 'scales', title: 'Scales' },
+  { id: 'chords', title: 'Chord changes' },
+  { id: 'strumming', title: STRUM_EXERCISES.title },
+  ...EXERCISES.map((g) => ({ id: g.title, title: g.title })),
+  { id: 'custom', title: 'Your patterns' },
+  { id: 'metronome', title: 'Metronome' },
+  { id: 'tuner', title: 'Tuner' },
+]
 
 async function loadLibrary(profileId: string) {
   const [custom, ratings, scale, chords, strum, strums] = await Promise.all([
@@ -47,14 +62,18 @@ async function loadLibrary(profileId: string) {
 }
 
 export function TechniqueScreen({ profileId }: { profileId: string }) {
-  const [tab, setTab] = useState<'patterns' | 'metronome' | 'tuner'>('patterns')
+  const [section, setSection] = useState<string>()
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof loadLibrary>>>()
   const [open, setOpen] = useState<Pattern>()
   const [editing, setEditing] = useState<{ pattern: CustomPattern; isNew: boolean }>()
   const [error, setError] = useState('')
 
   const reload = useCallback(() => {
-    loadLibrary(profileId).then(setLibrary, (e: unknown) => setError(errorText(e)))
+    loadLibrary(profileId).then((loaded) => {
+      setLibrary(loaded)
+      // Chosen once, so that the first score does not lead away from the section it was given in.
+      setSection((chosen) => chosen ?? (loaded.recent.length > 0 ? CONTINUE : SECTIONS[0]!).id)
+    }, (e: unknown) => setError(errorText(e)))
   }, [profileId])
   useEffect(() => {
     reload()
@@ -90,46 +109,58 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   if (error) return <p role="alert" className="error">{error}</p>
   if (open) return <PatternScreen key={open.id} profileId={profileId} pattern={open} onBack={back} />
   if (editing) return <PatternEditor start={editing.pattern} isNew={editing.isNew} onDone={back} />
+  if (!library) return <p>Loading…</p>
+  const sections = library.recent.length > 0 ? [CONTINUE, ...SECTIONS] : SECTIONS
+  // Continue goes away when the last score is deleted.
+  const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
+  const exercises = EXERCISES.find((g) => g.title === current)
   return (
     <>
-      <div className="row">
-        <button aria-pressed={tab === 'patterns'} onClick={() => setTab('patterns')}>Patterns</button>
-        <button aria-pressed={tab === 'metronome'} onClick={() => setTab('metronome')}>Metronome</button>
-        <button aria-pressed={tab === 'tuner'} onClick={() => setTab('tuner')}>Tuner</button>
-      </div>
-      {tab === 'metronome' ? <Metronome profileId={profileId} /> : tab === 'tuner' ? <Tuner profileId={profileId} /> : !library ? <p>Loading…</p> : (
+      <SectionPicker sections={sections} current={current} onChange={setSection} />
+      {current === 'metronome' && <Metronome profileId={profileId} />}
+      {current === 'tuner' && <Tuner profileId={profileId} />}
+      {current === 'continue' && (
         <section>
-          {library.recent.length > 0 && (
-            <>
-              <h2>Continue</h2>
-              <div className="scroll"><table>
-                <thead><tr><th>Pattern</th><th className="num">Tempo</th><th className="num">Last 5 scores</th><th className="num">Last rated</th></tr></thead>
-                <tbody>
-                  {library.recent.map((r) => (
-                    <tr key={r.pattern.id}>
-                      <td><button className="link" onClick={() => setOpen(r.pattern)}>{r.pattern.name}</button></td>
-                      <td className="num">{r.tempo}</td>
-                      <td className="num">{r.average.toFixed(1)}</td>
-                      <td className="num">{dayKey(r.at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table></div>
-            </>
-          )}
-          <h2>Scales</h2>
-          <ScalePicker start={library.scale} onOpen={openScale} />
-          <h2>Chord changes</h2>
-          <ChordPicker start={library.chords} onOpen={openChords} />
-          <h3>{COMMON_CHANGES.title}</h3>
+          <div className="scroll"><table>
+            <thead><tr><th>Pattern</th><th className="num">Tempo</th><th className="num">Last 5 scores</th><th className="num">Last rated</th></tr></thead>
+            <tbody>
+              {library.recent.map((r) => (
+                <tr key={r.pattern.id}>
+                  <td><button className="link" onClick={() => setOpen(r.pattern)}>{r.pattern.name}</button></td>
+                  <td className="num">{r.tempo}</td>
+                  <td className="num">{r.average.toFixed(1)}</td>
+                  <td className="num">{dayKey(r.at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </section>
+      )}
+      {/* These stay in place while hidden, so that choices are not lost when looking at something else. */}
+      <section hidden={current !== 'scales'}>
+        <ScalePicker start={library.scale} onOpen={openScale} />
+      </section>
+      <section hidden={current !== 'chords'}>
+        <ChordPicker start={library.chords} onOpen={openChords} />
+        <h3>{COMMON_CHANGES.title}</h3>
+        <div className="row">
+          {COMMON_CHANGES.patterns.map((p) => (
+            <button key={p.id} onClick={() => setOpen(p)}>{p.name.split(' · ')[0]}</button>
+          ))}
+        </div>
+      </section>
+      <section hidden={current !== 'strumming'}>
+        <StrumPicker start={library.strum} saved={library.strums} ownChords={library.chords.chords} onOpen={openStrum} />
+      </section>
+      {exercises && (
+        <section>
           <div className="row">
-            {COMMON_CHANGES.patterns.map((p) => (
-              <button key={p.id} onClick={() => setOpen(p)}>{p.name.split(' · ')[0]}</button>
-            ))}
+            {exercises.patterns.map((p) => <button key={p.id} onClick={() => setOpen(p)}>{p.name}</button>)}
           </div>
-          <h2>{STRUM_EXERCISES.title}</h2>
-          <StrumPicker start={library.strum} saved={library.strums} ownChords={library.chords.chords} onOpen={openStrum} />
-          <h2>Your patterns</h2>
+        </section>
+      )}
+      {current === 'custom' && (
+        <section>
           <div className="row">
             {library.custom.map((c) => (
               <span key={c.id} className="pair">
@@ -139,14 +170,6 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
             ))}
             <button onClick={() => setEditing({ pattern: emptyPattern(), isNew: true })}>New pattern</button>
           </div>
-          {TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES).map((g) => (
-            <div key={g.title}>
-              <h2>{g.title}</h2>
-              <div className="row">
-                {g.patterns.map((p) => <button key={p.id} onClick={() => setOpen(p)}>{p.name}</button>)}
-              </div>
-            </div>
-          ))}
         </section>
       )}
     </>

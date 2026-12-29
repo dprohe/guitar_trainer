@@ -58,6 +58,7 @@ test('chord changes are picked, played and remembered', async ({}, info) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.getByRole('button', { name: 'Technique' }).click()
+  await page.getByRole('button', { name: 'Chord changes' }).click()
   await expect(page.getByRole('img', { name: 'G major, open: 320003' })).toBeVisible()
   await page.getByRole('button', { name: 'None: Shapes' }).click()
   await page.getByRole('button', { name: 'Pick chords for me' }).click()
@@ -83,8 +84,9 @@ test('chord changes are picked, played and remembered', async ({}, info) => {
   await page.screenshot({ path: info.outputPath('player.png'), fullPage: true })
   await expect(page.getByTestId('recent')).toContainText('This session: 9', { timeout: 10000 })
   await page.getByRole('button', { name: 'Back' }).click()
-  await expect(page.getByRole('cell', { name: /^F \(E\) – Bb/ })).toBeVisible()
   await expect(page.getByLabel('Chord 2', { exact: true })).toHaveValue('Bb:maj:A')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('cell', { name: /^F \(E\) – Bb/ })).toBeVisible()
   expect(errors).toEqual([])
   await app.close()
 })

@@ -39,6 +39,7 @@ test('on a small touch screen, menus fold away and the controls stay in reach', 
   await page.screenshot({ path: info.outputPath('fretboard.png') })
 
   await goTo(page, 'Technique')
+  await page.getByLabel('Exercise').selectOption('Diagonal spider')
   await page.getByRole('button', { name: 'Up a string, up a fret, and back' }).last().click()
   const play = page.getByRole('button', { name: 'Play', exact: true })
   await expect(play).toBeInViewport()
@@ -56,6 +57,7 @@ test('on a small touch screen, menus fold away and the controls stay in reach', 
   await expect(page.getByLabel('Metronome')).toBeVisible()
   await page.reload()
   await goTo(page, 'Technique')
+  await page.getByLabel('Exercise').selectOption('Diagonal spider')
   await page.getByRole('button', { name: 'Up a string, up a fret, and back' }).last().click()
   await expect(page.getByLabel('Metronome')).toBeVisible()
 

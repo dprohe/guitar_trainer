@@ -5,17 +5,20 @@ title: Technique
 Here you play short patterns over and over, and speed them up step by step.
 
 ```{image} images/technique.png
-:alt: Choosing a scale and chord changes
+:alt: Choosing a scale, with the other kinds of patterns above it
 ```
 
 ## Patterns
+
+Choose the kind of pattern at the top. On a phone, this is a drop-down list. Once you have rated something, Technique opens
+with **Continue**, which lists what you practiced last.
 
 - **Scales:** choose the key, scale, fingering (CAGED, three notes per string or seven positions), position, order,
   rhythm and playing style. With **Start on: Root note**, you go up from the lowest root, down to the lowest note, and
   back up to the root.
 - **Chord changes:** choose the chords yourself, press **Pick chords for me**, or use a ready-made change.
 - **Strumming:** see [below](#strumming).
-- **Exercises:** warm-ups, spiders, string changes, hammer-ons and pull-offs.
+- **Warm-ups**, **Spider**, **Diagonal spider**, **Alternate picking** and **Hammer-ons and pull-offs:** ready-made exercises.
 - **Your patterns:** press **New pattern** and type frets into a grid. `h7` is a hammer-on and `p5` a pull-off.
 
 CAGED shapes are named after the major scale with the same notes. Some books name minor shapes after the minor chord
@@ -56,12 +59,12 @@ other patterns. Each combination of strum and chords has its own tempo and progr
 
 ## Metronome
 
-The **Metronome** tab has a metronome on its own, with tap tempo, beats per bar and clicks per beat.
+**Metronome**, near the end of the list, is a metronome on its own, with tap tempo, beats per bar and clicks per beat.
 
 (tuner)=
 ## Tuner
 
-Open the **Tuner** tab, choose your tuning and play one string at a time. The app finds the string by itself and tells you
+Choose **Tuner** at the end of the list, pick your tuning and play one string at a time. The app finds the string by itself and tells you
 whether to tighten or loosen it. The note turns green when it is within 3 cents, which is closer than most people can hear.
 
 ```{image} images/tuner.png

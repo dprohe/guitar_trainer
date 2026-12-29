@@ -77,6 +77,7 @@ test('technique: every repeat is found in the recording, and can be heard, moved
   let { app, page } = await launch(dataDir)
   await pretendMicrophone(page)
   await page.getByRole('button', { name: 'Technique' }).click()
+  await page.getByRole('button', { name: 'Your patterns' }).click()
   await page.getByRole('button', { name: 'New pattern' }).click()
   await page.getByLabel('Name').fill('My riff')
   await page.getByLabel('low E string, step 1', { exact: true }).fill('3')
