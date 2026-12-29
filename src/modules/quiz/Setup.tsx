@@ -4,6 +4,7 @@ import { MAX_FRET, STRING_NAMES, STRINGS } from '../../core/theory/fretboard'
 import { Toggles } from '../../ui/Toggles'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { errorText, repository } from '../../ui/services'
+import { HelpButton } from '../help/Help'
 
 interface Props {
   exercise: ExerciseDefinition
@@ -77,10 +78,13 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onS
         <legend>{exercise.itemsTitle} ({count} selected)</legend>
         <div className="grid">
           {items.map((i) => (
-            <label key={i.id}>
-              <input type="checkbox" checked={settings.items.includes(i.id)}
-                onChange={() => onChange({ ...settings, items: toggle(settings.items, i.id) })} /> {i.label}
-            </label>
+            <div key={i.id} className="with-help">
+              <label>
+                <input type="checkbox" checked={settings.items.includes(i.id)}
+                  onChange={() => onChange({ ...settings, items: toggle(settings.items, i.id) })} /> {i.label}
+              </label>
+              {exercise.itemHelp && <HelpButton kind={exercise.itemHelp} id={i.id} />}
+            </div>
           ))}
         </div>
       </fieldset>
@@ -100,10 +104,13 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onS
         <fieldset>
           <legend>{exercise.stylesTitle}</legend>
           {exercise.styles.map((s) => (
-            <label key={s.id} className="line">
-              <input type="checkbox" checked={settings.styles.includes(s.id)}
-                onChange={() => onChange({ ...settings, styles: toggle(settings.styles, s.id) })} /> {s.label}
-            </label>
+            <div key={s.id} className="line with-help">
+              <label>
+                <input type="checkbox" checked={settings.styles.includes(s.id)}
+                  onChange={() => onChange({ ...settings, styles: toggle(settings.styles, s.id) })} /> {s.label}
+              </label>
+              {exercise.styleHelp && <HelpButton kind={exercise.styleHelp} id={s.id} />}
+            </div>
           ))}
         </fieldset>
       )}

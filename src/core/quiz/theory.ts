@@ -50,7 +50,7 @@ const nameChord = exercise({
   styles: [{ id: 'root', label: 'Root first' }, { id: 'mixed', label: 'In any order' }],
   dimensions: [{ id: 'style', title: 'Order', label: (v) => (v === 'root' ? 'Root first' : 'In any order') }],
   showConfusions: true,
-  catalogue: () => named(THEORY_CHORDS),
+  itemHelp: 'chord', catalogue: () => named(THEORY_CHORDS),
   generate(settings, rng = Math.random) {
     const types = chosen(named(THEORY_CHORDS), settings.items, 1).map((o) => chordType(o.id))
     const styles = ['root', 'mixed'].filter((s) => settings.styles.includes(s))
@@ -71,7 +71,7 @@ const nameChord = exercise({
 
 const nameScale = exercise({
   id: 'theory-scale', title: 'Name the scale', itemsTitle: 'Scales', presets: SCALE_PRESETS, showConfusions: true,
-  catalogue: () => named(THEORY_SCALES),
+  itemHelp: 'scale', catalogue: () => named(THEORY_SCALES),
   generate(settings, rng = Math.random) {
     const options = chosen(named(THEORY_SCALES), settings.items, 2)
     const scale = scaleById(pick(options, rng).id)
@@ -96,7 +96,7 @@ function spelledPitches(scale: readonly Note[]): Option[] {
 
 const missingNote = exercise({
   id: 'theory-missing', title: 'Missing note', itemsTitle: 'Scales', presets: SCALE_PRESETS, dimensions: [BY_DEGREE],
-  catalogue: () => named(THEORY_SCALES),
+  itemHelp: 'scale', catalogue: () => named(THEORY_SCALES),
   generate(settings, rng = Math.random) {
     const scale = scaleById(pick(chosen(named(THEORY_SCALES), settings.items, 1), rng).id)
     const root = readableRoot(scale.degrees, rng)
@@ -116,7 +116,7 @@ const missingNote = exercise({
 
 const writeScale = exercise({
   id: 'theory-write-scale', title: 'Write a scale', itemsTitle: 'Scales', presets: SCALE_PRESETS,
-  catalogue: () => named(THEORY_SCALES),
+  itemHelp: 'scale', catalogue: () => named(THEORY_SCALES),
   generate(settings, rng = Math.random) {
     const scale = scaleById(pick(chosen(named(THEORY_SCALES), settings.items, 1), rng).id)
     const root = readableRoot(scale.degrees, rng)
@@ -131,7 +131,7 @@ const writeScale = exercise({
 
 const writeChord = exercise({
   id: 'theory-write-chord', title: 'Write a chord', itemsTitle: 'Chord types', presets: CHORD_PRESETS,
-  catalogue: () => named(THEORY_CHORDS),
+  itemHelp: 'chord', catalogue: () => named(THEORY_CHORDS),
   generate(settings, rng = Math.random) {
     const type = chordType(pick(chosen(named(THEORY_CHORDS), settings.items, 1), rng).id)
     const root = readableRoot(type.degrees, rng)
@@ -156,7 +156,7 @@ export function triadInScale(scale: ScaleType, index: number) {
 const chordInKey = exercise({
   id: 'theory-key', title: 'Chords in a key', itemsTitle: 'Scales', dimensions: [BY_DEGREE],
   presets: [MAJOR_MINOR, { name: 'Modes', items: MODES }, { name: 'All', items: SEVEN_NOTE.map((s) => s.id) }],
-  catalogue: () => named(SEVEN_NOTE),
+  itemHelp: 'scale', catalogue: () => named(SEVEN_NOTE),
   generate(settings, rng = Math.random) {
     const scale = scaleById(pick(chosen(named(SEVEN_NOTE), settings.items, 1), rng).id)
     const root = readableRoot(scale.degrees, rng)

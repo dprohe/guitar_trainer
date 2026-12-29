@@ -109,7 +109,7 @@ const nameTriad: ExerciseDefinition = {
     { name: 'All', items: TRIADS.map((c) => c.id) },
   ],
   defaults: { items: ['maj', 'min'], styles: [], tempo: 100, strings: ALL_STRINGS, frets: [0, 12] },
-  adjustableTempo: false, showConfusions: true,
+  adjustableTempo: false, showConfusions: true, itemHelp: 'chord',
   catalogue: () => named(TRIADS),
   generate(settings, rng = Math.random) {
     const types = chosen(named(TRIADS), settings.items, 1).map((o) => chordType(o.id))

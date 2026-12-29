@@ -19,7 +19,7 @@ The app plays something and you choose what it was.
 ## Choosing what to practice
 
 Tick the items to include, or start from a preset. It works well to begin with a few that you can tell apart, and to
-add one or two whenever they become easy. You can also choose how the notes are played, and how fast.
+add one or two whenever they become easy. Press **?** to have one [explained](guide.md), with its sound. You can also choose how the notes are played, and how fast.
 
 Under **Progressions** you can add your own in roman numerals, such as `I -> IV -> ii -> V7`. Capitals are major and lower
 case is minor. Some progressions sound the same when the key is unknown; the app tells you when that happens and only

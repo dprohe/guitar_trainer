@@ -124,7 +124,8 @@ export function shapeText(shape: ChordShape): string {
 
 const SYMBOLS: Record<string, string> = { maj: '', min: 'm' }
 /** Short name, such as "Bbm7" */
-export const shapeSymbol = (s: ChordShape) => s.root + (SYMBOLS[s.type] ?? s.type)
+export const chordSymbol = (root: string, type: string) => root + (SYMBOLS[type] ?? type)
+export const shapeSymbol = (s: ChordShape) => chordSymbol(s.root, s.type)
 export const shapeName = (s: ChordShape) => `${s.root} ${chordType(s.type).name.toLowerCase()}, ${formName(s.form)}`
 
 /** The strings one finger has to hold down together, if the shape calls for it. */

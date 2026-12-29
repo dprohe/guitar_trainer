@@ -1,4 +1,5 @@
 import type { NoteEvent } from '../events'
+import type { TopicKind } from '../help/topics'
 
 export interface Option {
   id: string
@@ -87,6 +88,9 @@ export interface ExerciseDefinition {
   adjustableTempo: boolean
   /** Whether "played X, answered Y" is meaningful for this exercise */
   showConfusions: boolean
+  /** Which explanations belong to the items and styles, if there are any */
+  itemHelp?: TopicKind
+  styleHelp?: TopicKind
   /** Everything that can be asked. `custom` holds user-defined progressions. */
   catalogue: (custom?: readonly string[]) => Option[]
   /** Throws an error with a readable message if the settings cannot produce a question. */

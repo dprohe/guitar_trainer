@@ -31,7 +31,7 @@ const define = (
   dimensions: [id === 'pitch'
     ? { id: 'octave', title: 'Octave', label: (v) => `Octave ${v}` }
     : { id: 'style', title: 'Playback', label: (v) => STYLE_LABELS[v as PlayStyle] ?? v }],
-  adjustableTempo: id !== 'pitch', showConfusions: true,
+  adjustableTempo: id !== 'pitch', showConfusions: true, ...(id !== 'pitch' && { itemHelp: id }),
   catalogue: (custom) => catalogue(id, custom),
   generate: (settings, rng, custom) => generateQuestion(id, settings, rng, custom),
   defaults: { items: [...presets[0]!.items], styles: styles.slice(0, 1), tempo },

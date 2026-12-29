@@ -8,6 +8,7 @@ import { COMMON_ROOTS } from '../../core/theory/notes'
 import { Panel } from '../../ui/Panel'
 import { errorText } from '../../ui/services'
 import { Toggles } from '../../ui/Toggles'
+import { HelpButton } from '../help/Help'
 import { ChordBoxes } from './ChordBox'
 
 export interface ChordChoice extends ChordChangeSpec, ChordPool {}
@@ -67,9 +68,9 @@ export function ChordPicker({ start, onOpen }: Props) {
         <Toggles title="Root notes" options={COMMON_ROOTS.map((r) => ({ id: r, label: r }))} value={choice.roots}
           onChange={(roots) => change({ roots })} />
         <Toggles title="Chord types" options={CHORDS.map((c) => ({ id: c.id, label: c.name }))} value={choice.types}
-          onChange={(types) => change({ types })} />
+          onChange={(types) => change({ types })} help={<HelpButton kind="chord" />} />
         <Toggles title="Shapes" options={FORMS.map((f) => ({ id: f.id, label: f.name }))} value={choice.forms}
-          onChange={(forms) => change({ forms })} />
+          onChange={(forms) => change({ forms })} help={<HelpButton kind="shape" />} />
       </Panel>
       <div className="fields">
         {select('Number of chords', choice.chords.length,

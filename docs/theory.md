@@ -13,6 +13,8 @@ title: Theory
 | **Write a chord** | Choose all notes of a chord |
 | **Chords in a key** | Say what type a chord has in a key |
 
+Press **?** next to a chord or scale to have it [explained](guide.md).
+
 You hear the answer afterwards. Turn the volume down if you would rather not.
 
 ## Drawing a chord

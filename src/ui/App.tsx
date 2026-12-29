@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { MediaItem, MediaKind } from '../core/library/media'
 import { MODULES } from '../core/quiz/modules'
 import type { Profile } from '../data/db'
+import { Guide } from '../modules/help/Help'
 import { LibraryScreen } from '../modules/library/LibraryScreen'
 import { ExerciseScreen } from '../modules/quiz/ExerciseScreen'
 import { SessionsScreen } from '../modules/session/SessionsScreen'
@@ -13,6 +14,7 @@ import { ProfileBar } from './ProfileBar'
 import { SyncScreen } from './SyncScreen'
 import { errorText, repository } from './services'
 
+const TITLES: Record<string, string> = { sync: 'Sync', about: 'About', guide: 'Guide' }
 const LIBRARIES: readonly { id: MediaKind; title: string }[] = [
   { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' }, { id: 'improv', title: 'Improv' },
 ]
@@ -72,7 +74,7 @@ export function App() {
       {!running && (
         <header onKeyDown={(e) => { if (e.key === 'Escape') closeMenu() }}>
           <div className="top">
-            {narrow ? <h1>{PLACES.find((p) => p.id === place)?.title ?? (place === 'about' ? 'About' : 'Sync')}</h1> : modules}
+            {narrow ? <h1>{PLACES.find((p) => p.id === place)?.title ?? TITLES[place]}</h1> : modules}
             <button aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
               {narrow ? '☰ Menu' : <><span className="profile-name">{active.name}</span> ▾</>}
             </button>
@@ -81,6 +83,7 @@ export function App() {
             <div className="menu">
               {narrow && modules}
               <ProfileBar profiles={profiles} active={active} onChange={reload} />
+              <button aria-current={place === 'guide' ? 'page' : undefined} onClick={() => go('guide')}>Guide</button>
               <button aria-current={place === 'sync' ? 'page' : undefined} onClick={() => go('sync')}>Sync or back up</button>
               <button aria-current={place === 'about' ? 'page' : undefined} onClick={() => go('about')}>About</button>
             </div>
@@ -102,6 +105,7 @@ export function App() {
       <main>
         {place === 'sync' && <SyncScreen onChange={reload} />}
         {place === 'about' && <AboutScreen />}
+        {place === 'guide' && <section><Guide /></section>}
         {place === 'session' && <SessionsScreen key={active.id} profileId={active.id} onRunning={setRunning} />}
         {exercise && <ExerciseScreen key={`${active.id}/${exercise.id}`} profileId={active.id} exercise={exercise} />}
         {place === 'technique' && <TechniqueScreen key={active.id} profileId={active.id} />}

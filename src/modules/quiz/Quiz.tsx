@@ -8,6 +8,7 @@ import { useKeyboard, useNarrow } from '../../ui/device'
 import { Panel } from '../../ui/Panel'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
 import { Shortcut } from '../../ui/Shortcut'
+import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
 import { QuestionBoard } from './QuestionBoard'
 
@@ -130,7 +131,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     if (!correct || !autoAdvance) return
     // Checked again after each wait, because a replay may have started meanwhile.
     let timer = setTimeout(function advance() {
-      const left = soundEnd.current + PAUSE_MS - performance.now()
+      const left = helpIsOpen() ? PAUSE_MS : soundEnd.current + PAUSE_MS - performance.now()
       if (left > 0) timer = setTimeout(advance, left)
       else next()
     }, ADVANCE_MS)
@@ -139,7 +140,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLSelectElement) return
+      if (e.target instanceof HTMLSelectElement || helpIsOpen()) return
       if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
       const isPress = e.key === ' ' || e.key === 'Enter'
       // Lets the fretboard be used with Tab and Enter. While drawing, Space marks and Enter checks.
@@ -168,6 +169,10 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     !answered ? '' : question.answers.includes(id) ? 'right' : response.includes(id) ? 'wrong' : ''
   const single = question.response === 'choice' && question.options.find((o) => o.id === question.answers[0])
 
+  // Only offered after answering, because the notes would give the answer away.
+  const wrongId = answered && !correct && exercise.showConfusions ? question.recordAs?.(response) ?? response[0] : undefined
+  const explained = answered ? [...new Set([question.itemId, ...(wrongId ? [wrongId] : [])])] : []
+
   const actions = (
     <div className="row">
       {builds && !answered && (
@@ -183,6 +188,9 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
         <>
           <strong>{correct ? '✓ Correct' : single ? `✗ That was ${single.label}` : '✗ Not quite'}</strong>
           <div>{question.reveal}</div>
+          {exercise.itemHelp && (
+            <div className="row">{explained.map((id) => <HelpButton key={id} kind={exercise.itemHelp!} id={id} named />)}</div>
+          )}
         </>
       )}
     </div>

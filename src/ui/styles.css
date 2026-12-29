@@ -190,6 +190,22 @@ select { max-width: 100%; text-overflow: ellipsis; }
 .wave-mark { stroke: var(--muted); stroke-width: 1; }
 .wave-now { stroke: var(--series); stroke-width: 2; }
 
+.with-help { display: flex; align-items: center; gap: 6px; }
+.field { display: flex; align-items: end; gap: 6px; min-width: 0; }
+.field label { flex: 1; }
+.help { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 14px; color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.field .help { margin-bottom: 7px; }
+dialog { width: min(680px, calc(100vw - 16px)); max-height: calc(100dvh - 32px); padding: 0; color: inherit; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; }
+dialog::backdrop { background: #0008; }
+.dialog-body { padding: 0 16px 16px; }
+.dialog-top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: end; padding: 12px 0 4px; background: var(--surface); }
+.guide h2 { margin: 8px 0; }
+.guide-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 12px; margin: 8px 0 16px; padding: 0; list-style: none; }
+.guide-list .link { min-height: 32px; }
+.parts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0 16px; }
+.parts span { display: grid; justify-items: center; font-size: 1.375rem; font-weight: 600; }
+.parts small { color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {
   :root { --names: 2.1rem; --fret: 25px; }
@@ -211,6 +227,10 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .steps { width: 100%; gap: 4px; }
   .steps button { flex: 1; padding: 8px 0; font-size: 0.875rem; white-space: nowrap; }
   .panel summary { min-height: 44px; }
+  .help { width: 40px; height: 40px; border-radius: 20px; }
+  .field .help { margin-bottom: 1px; }
+  .guide-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }
+  .guide-list .link { min-height: 44px; }
   .score { max-height: 50vh; }
   .video { min-height: 0; }
   .session-bar { padding: 4px 8px; margin: 0 0 8px; }

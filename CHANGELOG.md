@@ -1,5 +1,10 @@
 # Changes
 
+## Next version
+
+- Explanations of intervals, chords, scales, progressions, chord shapes and fingerings: press **?** next to an option, or
+  open the **Guide** in the menu
+
 ## 0.1.0
 
 The first release, for Windows and Android.

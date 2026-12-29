@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   hasSevenNotes, positionNames, rootIndex, scalePatternId, SEQUENCES, SUBDIVISIONS, SYSTEMS, type ScaleSpec,
 } from '../../core/technique/scalePatterns'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { SCALES } from '../../core/theory/scales'
+import { HelpButton } from '../help/Help'
 
 interface Props {
   start: ScaleSpec
@@ -28,20 +29,22 @@ export function ScalePicker({ start, onOpen }: Props) {
     setSpec(next)
   }
   const select = <T extends string | number>(
-    label: string, value: T, options: readonly { id: T; name: string }[], set: (id: T) => void,
+    label: string, value: T, options: readonly { id: T; name: string }[], set: (id: T) => void, help?: ReactNode,
   ) => (
-    <label>{label}
+    <div className="field"><label>{label}
       <select aria-label={label} value={value} onChange={(e) => set(options.find((o) => String(o.id) === e.target.value)!.id)}>
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
-    </label>
+    </label>{help}</div>
   )
   return (
     <>
       <div className="fields">
         {select('Key', spec.root, COMMON_ROOTS.map((r) => ({ id: r as string, name: r })), (root) => change({ root }))}
-        {select('Scale', spec.scale, SCALES, (scale) => change({ scale }))}
-        {select('Fingering', spec.system, seven ? SYSTEMS : SYSTEMS.slice(0, 1), (system) => change({ system }))}
+        {select('Scale', spec.scale, SCALES, (scale) => change({ scale }),
+          <HelpButton kind="scale" id={spec.scale} />)}
+        {select('Fingering', spec.system, seven ? SYSTEMS : SYSTEMS.slice(0, 1), (system) => change({ system }),
+          <HelpButton kind="fingering" id={spec.system} />)}
         {select('Position', spec.position,
           positionNames(spec.system, spec.scale).map((name, id) => ({ id, name })), (position) => change({ position }))}
         {select('Start on', spec.start, [

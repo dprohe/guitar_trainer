@@ -6,7 +6,7 @@ test('quiz results survive a restart and stay with their profile', async ({}, in
   const dataDir = info.outputPath('data')
   let { app, page } = await launch(dataDir)
   await page.getByRole('button', { name: 'Ear training' }).click()
-  await expect(page.getByLabel('Perfect 4th')).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Perfect 4th' })).toBeChecked()
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await page.getByLabel('Continue when correct').uncheck()
   await page.getByLabel('Sound').selectOption('Piano')

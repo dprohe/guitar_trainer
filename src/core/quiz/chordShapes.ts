@@ -56,7 +56,7 @@ const base = {
     { name: 'All', items: CHORDS.map((c) => c.id) },
   ],
   defaults: { items: ['maj', 'min'], styles: ['open', 'E', 'A'], tempo: 100, roots: [...COMMON_ROOTS] },
-  adjustableTempo: false,
+  adjustableTempo: false, itemHelp: 'chord' as const, styleHelp: 'shape' as const,
   catalogue: () => named(CHORDS),
 }
 
