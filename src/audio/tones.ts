@@ -31,6 +31,9 @@ const RECIPES: Record<Exclude<Tone, 'pluck'>, Recipe> = {
   },
 }
 
+/** Strong overtones, because small speakers cannot play the lowest notes themselves. */
+const BASS: Recipe = { partials: 9, level: (n) => 0.68 ** (n - 1), stiffness: 0, attack: 0.004, ring: 3, strike: 0.35 }
+
 function renderPartials(midi: number, rate: number, seconds: number, recipe: Recipe): Float32Array<ArrayBuffer> {
   const out = new Float32Array(Math.floor(rate * seconds))
   const base = frequency(midi)
@@ -81,6 +84,8 @@ function level(samples: Float32Array<ArrayBuffer>, rate: number): Float32Array<A
   for (let i = 0; i < samples.length; i++) samples[i]! *= gain
   return samples
 }
+
+export const renderBass = (midi: number, rate: number) => level(renderPartials(midi, rate, 2.5, BASS), rate)
 
 export function renderNote(tone: Tone, midi: number, rate: number, seconds = 3): Float32Array<ArrayBuffer> {
   return level(

@@ -1,9 +1,13 @@
+import type { Backing } from '../backing/backing'
+
 export type MediaKind = 'song' | 'lick' | 'improv'
 
 export type MediaSource =
   | { type: 'youtube'; videoId: string }
   /** Where the file is differs per device, so that is stored apart, under this id */
   | { type: 'audio' | 'tab'; fileId: string; name: string }
+  /** Made by the app while playing; the item's BPM is its tempo */
+  | { type: 'backing'; backing: Backing }
 
 export interface BarRange {
   from: number
@@ -46,7 +50,8 @@ export interface Setlist {
 }
 
 /** Changes only when something else has to be loaded. */
-export const sourceKey = (source: MediaSource) => (source.type === 'youtube' ? source.videoId : source.fileId)
+export const sourceKey = (source: MediaSource) => (
+  source.type === 'youtube' ? source.videoId : source.type === 'backing' ? 'backing' : source.fileId)
 
 export const MIN_SECTION = 0.5
 

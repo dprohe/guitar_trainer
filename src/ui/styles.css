@@ -241,6 +241,13 @@ dialog::backdrop { background: #0008; }
 .strum-chords span { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
 .strum-chords .on { background: #2370cd; color: #fff; }
 
+.backing-chords { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 640px; margin: 16px 0; }
+.backing-chords span { display: grid; justify-items: center; padding: 8px 4px; border: 1px solid var(--axis); border-radius: 6px; font-size: 1.25rem; line-height: 1.3; }
+.backing-chords .inside { border-style: dashed; }
+.backing-chords small { color: var(--muted); font-size: 0.8rem; }
+.backing-chords .on { background: #2370cd; color: #fff; border-color: #2370cd; }
+.backing-chords .on small { color: #fff; }
+
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {
   :root { --names: 2.1rem; --fret: 25px; }

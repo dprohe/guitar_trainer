@@ -5,6 +5,7 @@ import {
 import { dayKey } from '../../core/stats/stats'
 import { canUseFiles, pickFiles } from '../../ui/files'
 import { errorText, repository } from '../../ui/services'
+import { firstBacking, STYLES } from '../../core/backing/backing'
 import { emptyItem, MediaForm } from './MediaForm'
 import { MediaScreen } from './MediaScreen'
 import { Setlists } from './Setlists'
@@ -13,13 +14,15 @@ import { loadScore } from './tabFile'
 const TEXT: Record<MediaKind, { add: string; empty: string }> = {
   song: { add: 'Add a song', empty: 'No songs here yet. Add a YouTube link, audio or tab files to start.' },
   lick: { add: 'Add a lick', empty: 'No licks here yet. Add a YouTube link, audio or tab files, or send part of a song here from Songs.' },
-  improv: { add: 'Add a backing track', empty: 'No backing tracks here yet. Add a YouTube link, audio or tab files to start.' },
+  improv: { add: 'Add a backing track', empty: 'No backing tracks here yet. Make one from a few chords, or add a YouTube link, audio or tab files.' },
 }
 const COLUMNS: readonly { key: SortKey; title: string; number?: boolean }[] = [
   { key: 'title', title: 'Title' }, { key: 'artist', title: 'Artist' }, { key: 'genre', title: 'Genre' },
   { key: 'bpm', title: 'BPM', number: true }, { key: 'speed', title: 'Speed', number: true },
   { key: 'score', title: 'Last 5 scores', number: true }, { key: 'lastPlayed', title: 'Last played', number: true },
 ]
+
+const newBacking = () => ({ source: { type: 'backing' as const, backing: firstBacking() }, bpm: STYLES[0]!.bpm })
 
 async function loadRows(profileId: string, kind: MediaKind): Promise<MediaRow[]> {
   const [items, ratings, plays] = await Promise.all([
@@ -49,7 +52,7 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
   const [tab, setTab] = useState<'items' | 'setlists'>('items')
   const [rows, setRows] = useState<MediaRow[]>()
   const [open, setOpen] = useState(initial)
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<'youtube' | 'backing' | false>(false)
   const [renaming, setRenaming] = useState<string>()
   const [view, setView] = useState<View>({ folder: '', search: '', tag: '', sort: 'title', descending: false })
   const [message, setMessage] = useState('')
@@ -79,8 +82,8 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
   if (adding) {
     return (
       <section>
-        <h2>{TEXT[kind].add}</h2>
-        <MediaForm start={emptyItem(kind, view.folder)} folders={folders} isNew onCancel={() => setAdding(false)}
+        <h2>{adding === 'backing' ? 'Make a backing track' : TEXT[kind].add}</h2>
+        <MediaForm start={{ ...emptyItem(kind, view.folder), ...(adding === 'backing' && newBacking()) }} folders={folders} isNew onCancel={() => setAdding(false)}
           onSaved={(item) => { setAdding(false); setOpen(item) }} />
       </section>
     )
@@ -90,7 +93,7 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
     try {
       const { files, unsupported } = await pickFiles(true, 'any')
       if (files.length + unsupported.length === 0) return
-      const known = new Set(rows.flatMap(({ item }) => (item.source.type !== 'youtube' ? item.source.fileId : [])))
+      const known = new Set(rows.flatMap(({ item }) => ('fileId' in item.source ? item.source.fileId : [])))
       const unlinked = await repository.unlinkedFiles()
       let added = 0
       let linked = 0
@@ -157,7 +160,8 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
       {tab === 'setlists' ? <Setlists profileId={profileId} songs={rows.map((r) => r.item)} folders={folders} /> : (
         <section>
           <div className="row">
-            <button className="primary" onClick={() => setAdding(true)}>{TEXT[kind].add} from YouTube</button>
+            <button className="primary" onClick={() => setAdding('youtube')}>{TEXT[kind].add} from YouTube</button>
+            {kind === 'improv' && <button onClick={() => setAdding('backing')}>Make a backing track</button>}
             {canUseFiles() && <button onClick={() => void addFiles()}>Add audio or tab files</button>}
             <input type="search" aria-label="Search" placeholder="Search" value={view.search}
               onChange={(e) => setView({ ...view, search: e.target.value })} />

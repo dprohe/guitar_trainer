@@ -4,6 +4,7 @@ import { DEFAULT_AUTO, PERCENT, type AutoTempo } from '../../core/technique/coac
 import { scoresAtTempo } from '../../core/technique/history'
 import { useBack } from '../../ui/back'
 import { errorText, repository, stopAudio, warmUpRecorder } from '../../ui/services'
+import { BackingPlayer } from '../backing/BackingPlayer'
 import { GoalPanel } from '../practice/GoalPanel'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
@@ -63,7 +64,7 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
     setView(next)
   }
 
-  const Player = item.source.type === 'tab' ? TabPlayer : MediaPlayer
+  const Player = item.source.type === 'tab' ? TabPlayer : item.source.type === 'backing' ? BackingPlayer : MediaPlayer
   return (
     <section>
       {!session && <div className="row">

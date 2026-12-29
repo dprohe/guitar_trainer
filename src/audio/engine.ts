@@ -1,8 +1,9 @@
-import type { ClickKind, LoopPass, NoteEvent, SoundEvent } from '../core/events'
+import type { ClickKind, DrumEvent, DrumKind, LoopPass, NoteEvent, SoundEvent } from '../core/events'
 import { renderClick } from './click'
 import { LoopScheduler, Scheduler, type PassInfo } from './scheduler'
+import { renderDrum } from './drums'
 import { renderMuted } from './pluck'
-import { renderNote, type Tone } from './tones'
+import { renderBass, renderNote, type Tone } from './tones'
 
 const TICK_MS = 100
 /** Small delay so the first notes are never scheduled in the past */
@@ -11,8 +12,9 @@ const FADE = 0.06
 /** Leaves room for several notes at once; see TARGET_LOUDNESS in tones.ts */
 const NOTE_GAIN = 0.93
 const CLICK_GAIN: Record<ClickKind, number> = { accent: 0.5, beat: 0.35, sub: 0.15 }
+const DRUM_GAIN: Record<DrumKind, number> = { kick: 0.6, snare: 0.32, hat: 0.1, rim: 0.22 }
 
-type Sounding = Pick<NoteEvent, 'midi' | 'muted'>
+type Sounding = Pick<NoteEvent, 'midi' | 'muted' | 'part'>
 
 export interface Playback {
   /** performance.now() time at which the last note is heard */
@@ -26,6 +28,8 @@ export class AudioEngine {
   private readonly master: GainNode
   private readonly notes: GainNode
   private readonly clicks: GainNode
+  private readonly bass: GainNode
+  private readonly drums: GainNode
   private readonly active = new Set<{ source: AudioBufferSourceNode; gain: GainNode }>()
   private scheduler: Scheduler<NoteEvent> | undefined
   private looper: LoopScheduler<SoundEvent> | undefined
@@ -41,16 +45,26 @@ export class AudioEngine {
     this.notes.connect(this.master)
     this.clicks = context.createGain()
     this.clicks.connect(this.master)
+    this.bass = context.createGain()
+    this.bass.connect(this.master)
+    this.drums = context.createGain()
+    this.drums.connect(this.master)
   }
 
   setVolume(volume: number): void {
     this.fadeTo(this.master, volume)
   }
 
-  /** Takes effect at once, even in the middle of a pass. */
-  setAudible(parts: { notes: boolean; clicks: boolean }): void {
-    this.fadeTo(this.notes, parts.notes ? 1 : 0)
+  /** Takes effect at once, even in the middle of a pass. Notes can also be a volume. */
+  setAudible(parts: { notes: boolean | number; clicks: boolean }): void {
+    this.fadeTo(this.notes, Number(parts.notes))
     this.fadeTo(this.clicks, parts.clicks ? 1 : 0)
+  }
+
+  /** Volumes of the other instruments in a backing track */
+  setBand(parts: { bass: number; drums: number }): void {
+    this.fadeTo(this.bass, parts.bass)
+    this.fadeTo(this.drums, parts.drums)
   }
 
   /** Applies from the next play(); anything sounding now is stopped. */
@@ -94,6 +108,7 @@ export class AudioEngine {
     if (!(await this.prepare(notes))) return false
     const looper = new LoopScheduler<SoundEvent>(() => this.context.currentTime, (e, when, secondsPerBeat) => {
       if ('click' in e) this.click(e.click, when, e.countIn ? this.master : this.clicks)
+      else if ('drum' in e) this.drum(e, when)
       else this.pluck(e, when, secondsPerBeat)
     }, plan)
     this.looper = looper
@@ -149,7 +164,8 @@ export class AudioEngine {
     return buffer
   }
 
-  private noteBuffer({ midi, muted }: Sounding): AudioBuffer {
+  private noteBuffer({ midi, muted, part }: Sounding): AudioBuffer {
+    if (part === 'bass') return this.buffer(`bass/${midi}`, (rate) => renderBass(midi, rate))
     if (muted) return this.buffer(`muted/${midi}`, (rate) => renderMuted(midi, rate))
     return this.buffer(`${this.tone}/${midi}`, (rate) => renderNote(this.tone, midi, rate))
   }
@@ -172,9 +188,13 @@ export class AudioEngine {
     this.start(buffer, CLICK_GAIN[kind], when, output)
   }
 
+  private drum({ drum, gain }: DrumEvent, when: number): void {
+    this.start(this.buffer(`drum/${drum}`, (rate) => renderDrum(drum, rate)), DRUM_GAIN[drum] * gain, when, this.drums)
+  }
+
   private pluck(event: NoteEvent, when: number, secondsPerBeat: number): void {
     const { source, gain } = this.start(
-      this.noteBuffer(event), NOTE_GAIN * (event.gain ?? 1), when, this.notes)
+      this.noteBuffer(event), NOTE_GAIN * (event.gain ?? 1), when, event.part === 'bass' ? this.bass : this.notes)
     const end = when + event.duration * secondsPerBeat
     gain.gain.setTargetAtTime(0, end, FADE / 3)
     source.stop(end + FADE * 3)

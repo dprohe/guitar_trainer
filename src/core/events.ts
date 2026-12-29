@@ -8,6 +8,16 @@ export interface NoteEvent {
   gain?: number
   /** A short thud instead of a ringing note */
   muted?: boolean
+  /** Played by the bass instead of the chosen instrument */
+  part?: 'bass'
+}
+
+export type DrumKind = 'kick' | 'snare' | 'hat' | 'rim'
+
+export interface DrumEvent {
+  beat: number
+  drum: DrumKind
+  gain: number
 }
 
 export type ClickKind = 'accent' | 'beat' | 'sub'
@@ -19,7 +29,7 @@ export interface ClickEvent {
   countIn?: boolean
 }
 
-export type SoundEvent = NoteEvent | ClickEvent
+export type SoundEvent = NoteEvent | ClickEvent | DrumEvent
 
 /** One time through a repeating pattern. */
 export interface LoopPass {

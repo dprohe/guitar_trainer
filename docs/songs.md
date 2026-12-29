@@ -19,6 +19,8 @@ These three work the same way and differ in what they are for:
 | TuxGuitar | Save as Guitar Pro 5 there, then add that file |
 | Power Tab | Open it in MuseScore and export as MusicXML |
 
+For Improv you can also [make a backing track](#backing) from a few chords.
+
 Title, artist and tempo are filled in from the file where possible. Files are linked and not copied, so keep them where
 they are. If a file has moved, the app asks you to find it.
 
@@ -53,6 +55,26 @@ Choose bars by dragging across the music, or type their numbers. On a phone, tap
 **End at bar**. Under **Tracks** you choose which parts to see and hear; mute the guitar to play its part yourself. The
 sound takes about a second to follow such a change. You can also show standard notation, add a metronome, and choose
 when to count in.
+
+(backing)=
+## Making a backing track
+
+In Improv, press **Make a backing track** and choose a style, a key and the chords. The app plays them with guitar, bass and
+drums, over and over.
+
+```{image} images/backing.png
+:alt: A 12-bar blues playing, with the notes of the current chord on the neck
+```
+
+- **Chords** are roman numerals, so they work in every key: capitals are major and small letters minor. Pick a ready-made
+  progression, or write up to 16 chords such as `i -> bVII -> bVI -> V7`. Repeat a chord to stay on it.
+- **Advanced** lets you choose the strum, the bass and the drums yourself. Strums that you saved in
+  [Technique](#strumming) are there too.
+- While it plays you can change the volume of each instrument. Turn the guitar down to play the chords yourself.
+- **Notes to improvise with** shows a scale that suits the chords. The notes of the chord that is playing are filled in, and
+  change along with it. Landing on one of those when the chord changes nearly always sounds good.
+
+Changing the key or the guitar sound stops the music; press Play to go on.
 
 ## Setlists
 

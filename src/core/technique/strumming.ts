@@ -142,39 +142,49 @@ const ALL_OPEN = [6, 5, 4, 3, 2, 1].map((string) => ({ string, fret: 0 }))
 const ARROWS: Record<string, string> = { d: '↓', u: '↑', x: '✕', '.': '·' }
 export const strumText = (s: Strumming) => [...s.steps].map((c) => ARROWS[c.toLowerCase()]!).join('')
 
-export function strumPattern(spec: StrumSpec): Pattern {
-  const parsed = parseStrumId(strumId(spec))
-  if (!parsed) throw new Error('This strum cannot be played.')
-  const { shapes, steps, beatsPerBar, perBeat, barsEach } = parsed
-  const barSteps = beatsPerBar * perBeat
-  const round = Math.max(1, shapes.length) * barsEach
-  // Repeated until both the chords and the strum come out even.
-  let bars = round
-  while (bars % barsOf(parsed) !== 0) bars += round
-  const shapeAt = (bar: number): ChordShape | undefined => shapes[Math.floor(bar / barsEach) % shapes.length]
-
+/** The strum over `beats` beats. Each shape lasts `beatsEach` beats; without shapes all strings are muted. */
+export function strumNotes(s: Strumming, shapes: readonly ChordShape[], beatsEach: number, beats: number): TabNote[] {
+  const { steps, perBeat, beatsPerBar } = s
+  const shapeAt = (beat: number): ChordShape | undefined => shapes[Math.floor(beat / beatsEach) % shapes.length]
   const notes: TabNote[] = []
-  for (let i = 0; i < bars * barSteps; i++) {
+  for (let i = 0; i < beats * perBeat; i++) {
     const stroke = steps[i % steps.length]!
     if (stroke === '.') continue
     const kind = stroke.toLowerCase()
-    const direction = kind === 'x' ? handGoes(i % barSteps, perBeat) : (kind as 'd' | 'u')
-    const shape = shapeAt(Math.floor(i / barSteps))
+    const direction = kind === 'x' ? handGoes(i % (beatsPerBar * perBeat), perBeat) : (kind as 'd' | 'u')
+    const shape = shapeAt(Math.floor(i / perBeat))
     const held = shape ? shapePositions(shape) : ALL_OPEN
     const hit = direction === 'd' ? held : held.slice(-UP_STRINGS).reverse()
     const loud = isAccent(stroke) ? LOUD.accent : direction === 'd' ? LOUD.down : LOUD.up
     hit.forEach((p, n) => notes.push({
-      ...p, beat: stepBeat(i, parsed), duration: 0, after: n * ACROSS, gain: chordGain(held.length) * loud,
+      ...p, beat: stepBeat(i, s), duration: 0, after: n * ACROSS, gain: chordGain(held.length) * loud,
       ...(n === 0 ? { stroke: direction === 'd' ? 'down' : 'up' } : {}), ...(kind === 'x' || !shape ? { muted: true } : {}),
     }))
   }
   // Every string rings until it is hit again, the whole chord is muted, or the chord changes.
-  const total = bars * beatsPerBar
-  for (const note of notes) {
-    const change = shapes.length > 1 ? (Math.floor(note.beat / (barsEach * beatsPerBar)) + 1) * barsEach * beatsPerBar : total
-    const next = notes.find((n) => n.beat > note.beat && (n.string === note.string || n.muted))
-    note.duration = Math.min(next?.beat ?? total, change) - note.beat
-  }
+  notes.forEach((note, i) => {
+    let change = beats
+    for (let b = (Math.floor(note.beat / beatsEach) + 1) * beatsEach; b < beats; b += beatsEach) {
+      if (shapeAt(b)?.id === shapeAt(note.beat)?.id) continue
+      change = b
+      break
+    }
+    let next = i + 1
+    while (next < notes.length && !(notes[next]!.beat > note.beat && (notes[next]!.string === note.string || notes[next]!.muted))) next++
+    note.duration = Math.min(notes[next]?.beat ?? beats, change) - note.beat
+  })
+  return notes
+}
+
+export function strumPattern(spec: StrumSpec): Pattern {
+  const parsed = parseStrumId(strumId(spec))
+  if (!parsed) throw new Error('This strum cannot be played.')
+  const { shapes, beatsPerBar, perBeat, barsEach } = parsed
+  const round = Math.max(1, shapes.length) * barsEach
+  // Repeated until both the chords and the strum come out even.
+  let bars = round
+  while (bars % barsOf(parsed) !== 0) bars += round
+  const notes = strumNotes(parsed, shapes, barsEach * beatsPerBar, bars * beatsPerBar)
   const ready = findStrum(STRUMS_READY, parsed)
   return {
     id: strumId(spec),
@@ -182,7 +192,7 @@ export function strumPattern(spec: StrumSpec): Pattern {
       shapes.map(shapeSymbol).join(' – ') || 'muted strings', ...(barsEach > 1 ? [`${barsEach} bars each`] : [])].join(' · '),
     beatsPerBar, bars, notes, defaultTempo: perBeat === 4 ? 60 : 70,
     chords: shapes.length ? Array.from({ length: bars / barsEach }, (_, i) => (
-      { beat: i * barsEach * beatsPerBar, name: shapeSymbol(shapeAt(i * barsEach)!) })) : [],
+      { beat: i * barsEach * beatsPerBar, name: shapeSymbol(shapes[i % shapes.length]!) })) : [],
   }
 }
 

@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react'
 import {
   cleanTags, formatTime, parseTime, parseYouTube, youTubeLink, type MediaItem, type MediaKind,
 } from '../../core/library/media'
+import { backingTitle, checkBacking } from '../../core/backing/backing'
 import { useBack } from '../../ui/back'
 import { errorText, repository } from '../../ui/services'
+import { BackingFields } from '../backing/BackingFields'
 
 interface Props {
   start: MediaItem
@@ -26,6 +28,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
     genre: start.genre, tags: start.tags.join(', '), folder: start.folder, bpm: start.bpm ? String(start.bpm) : '',
     from: start.start === null ? '' : formatTime(start.start), to: start.end === null ? '' : formatTime(start.end),
   })
+  const [backing, setBacking] = useState(source.type === 'backing' ? source.backing : undefined)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   useBack(onCancel)
@@ -41,14 +44,22 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
       setError(errorText(e))
     }
   }
+  const hasTimes = source.type === 'youtube' || source.type === 'audio'
   const save = (event: FormEvent) => {
     event.preventDefault()
     void run(async () => {
       const link = source.type === 'youtube' ? parseYouTube(text.link) : null
       const bpm = text.bpm.trim() ? Number(text.bpm) : null
       if (bpm !== null && !(bpm >= 20 && bpm <= 400)) throw new Error('The tempo must be a number from 20 to 400.')
+      if (backing) {
+        checkBacking(backing)
+        if (bpm === null) throw new Error('A backing track needs a tempo.')
+      }
+      // A name made from the chords keeps up with them.
+      const automatic = backing && (!text.title.trim() || (source.type === 'backing' && text.title === backingTitle(source.backing)))
       onSaved(await repository.saveMedia({
-        ...start, source: link ? { type: 'youtube', videoId: link.videoId } : source, title: text.title, artist: text.artist.trim(),
+        ...start, source: link ? { type: 'youtube', videoId: link.videoId } : backing ? { type: 'backing', backing } : source,
+        title: automatic ? backingTitle(backing) : text.title, artist: text.artist.trim(),
         genre: text.genre.trim(), tags: cleanTags(text.tags), folder: text.folder, bpm,
         start: parseTime(text.from) ?? (isNew && link ? link.start : null), end: parseTime(text.to),
       }))
@@ -57,18 +68,23 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
 
   return (
     <form onSubmit={save}>
+      {backing && <BackingFields value={backing} onChange={(next, bpm) => {
+        setBacking(next)
+        setError('')
+        if (bpm) setText({ ...text, bpm: String(bpm) })
+      }} />}
       <div className="fields">
         {source.type === 'youtube' && field('link', 'YouTube link', 'https://www.youtube.com/watch?v=…')}
-        {field('title', 'Title', isNew ? 'Filled in from the video if empty' : '')}
-        {field('artist', 'Artist')}
+        {field('title', 'Title', backing ? 'Named after the chords if empty' : isNew ? 'Filled in from the video if empty' : '')}
+        {!backing && field('artist', 'Artist')}
         {field('genre', 'Genre')}
         {field('tags', 'Tags', 'fingerstyle, easy')}
         {field('folder', 'Folder', 'Rock/Seventies', 'folders')}
-        {field('bpm', 'Tempo at full speed (BPM)', 'optional')}
-        {source.type !== 'tab' && field('from', 'Play from', 'start')}
-        {source.type !== 'tab' && field('to', 'Play to', 'end')}
+        {field('bpm', 'Tempo at full speed (BPM)', backing ? '' : 'optional')}
+        {hasTimes && field('from', 'Play from', 'start')}
+        {hasTimes && field('to', 'Play to', 'end')}
       </div>
-      {source.type !== 'youtube' && <p>File: {source.name}</p>}
+      {'fileId' in source && <p>File: {source.name}</p>}
       <datalist id="folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
       <p className="hint">Separate tags with commas. Use / for folders inside folders.</p>
       {error && <p role="alert" className="error">{error}</p>}

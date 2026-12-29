@@ -175,7 +175,7 @@ export class Repository {
     const here = new Set((await this.filePaths()).map((f) => f.id))
     const found = new Map<string, string[]>()
     for (const { source, deleted } of await this.db.media.toArray()) {
-      if (deleted || source.type === 'youtube' || here.has(source.fileId)) continue
+      if (deleted || !('fileId' in source) || here.has(source.fileId)) continue
       const name = source.name.toLowerCase()
       found.set(name, [...new Set([...(found.get(name) ?? []), source.fileId])])
     }
