@@ -12,9 +12,9 @@ A free practice app for guitar players, for Windows and Android.
 - **Songs, Licks and Improv:** YouTube videos and your own audio files (MP3, M4A, FLAC, WAV, OGG)
   and tabs (Guitar Pro 3 to 8, MusicXML) at any speed, looped sections, folders, tags and setlists.
   Backing tracks with guitar, bass and drums, made from a chord progression
-- **Technique:** scale shapes, chord changes, strumming, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
+- **Technique:** scale shapes, chord changes, strumming, fingerpicking, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
   remembered tempos and automatic tempo changes, plus a metronome and a tuner
-- **Guide:** explanations of intervals, chords, scales, progressions and chord shapes
+- **Guide:** explanations of intervals, chords, scales, progressions, chord shapes and fingerpicking
 - **Sync** between phone and computer over your own network, with song files if you like
 
 Progress is tracked separately for each profile.

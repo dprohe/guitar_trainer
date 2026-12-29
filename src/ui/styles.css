@@ -101,6 +101,7 @@ svg:not(.at-surface-svg) text { fill: var(--muted); font-size: 12px; }
 .wide { width: 100%; }
 .tab { position: relative; display: flex; flex-wrap: wrap; row-gap: 12px; margin: 16px 0; overflow-x: auto; }
 .bar-tab svg { width: auto; }
+svg:not(.at-surface-svg) .finger { fill: var(--text); font-size: 13px; font-style: italic; }
 .fret-text { fill: var(--text); font-size: 13px; font-weight: 600; }
 svg:not(.at-surface-svg) .chord-name { fill: var(--text); font-size: 14px; font-weight: 600; }
 .gap { fill: var(--surface); }

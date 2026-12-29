@@ -18,6 +18,7 @@ with **Continue**, which lists what you practiced last. **Progress** lists every
   back up to the root.
 - **Chord changes:** choose the chords yourself, press **Pick chords for me**, or use a ready-made change.
 - **Strumming:** see [below](#strumming).
+- **Fingerpicking:** see [below](#fingerpicking).
 - **Warm-ups**, **Spider**, **Diagonal spider**, **Alternate picking** and **Hammer-ons and pull-offs:** ready-made exercises.
 - **Your patterns:** press **New pattern** and type frets into a grid. `h7` is a hammer-on and `p5` a pull-off.
 
@@ -56,6 +57,23 @@ The hand should keep moving down and up all the time. The faint arrows show wher
 
 While it plays, the current strum and chord light up. Scores, automatic tempo, goals and recording work as they do for
 other patterns. Each combination of strum and chords has its own tempo and progress.
+
+(fingerpicking)=
+## Fingerpicking
+
+Choose a picking pattern and the chords to play it on. The tab shows which finger plays each note: `p` is the thumb, `i` the
+index finger, `m` the middle finger and `a` the ring finger. Letters written together, such as `pm`, are played at the same
+time. Hold the chord, and let the strings ring.
+
+```{image} images/fingerpicking.png
+:alt: Choosing a picking pattern, with the fingers above the tab
+```
+
+The list goes from easy to hard. **Alternating thumb** and the arpeggios are a good start. In the **Travis** patterns, the thumb
+keeps a steady beat on two bass strings while the fingers play in between. On chords with the root on the D string, such as D,
+the whole hand moves over by one string.
+
+Press **?** for how a pattern works and to hear it. The [guide](guide.md) explains all of them.
 
 ## Metronome
 

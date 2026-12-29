@@ -156,7 +156,7 @@ describe('patterns', () => {
 describe('sections', () => {
   it('has one for every exercise', () => {
     for (const { title, patterns } of TECHNIQUE_EXERCISES) {
-      const expected = { 'Common chord changes': 'chords', Strumming: 'strumming' }[title] ?? title
+      const expected = { 'Common chord changes': 'chords', Strumming: 'strumming', Fingerpicking: 'picking' }[title] ?? title
       for (const p of patterns) expect(sectionOf(p.id), p.name).toBe(expected)
     }
     expect(sectionOf('custom|abc')).toBe('custom')

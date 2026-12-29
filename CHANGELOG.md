@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fingerpicking** in Technique: arpeggios, plucked patterns and Travis picking on chords you choose, with the fingers in the
+  tab and an explanation of each pattern in the **Guide**
 - Every section of Technique has a **Progress** button, which lists the patterns you have rated there.
 
 ## 0.2.1

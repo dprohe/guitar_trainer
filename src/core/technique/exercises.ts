@@ -1,5 +1,6 @@
 import { COMMON_CHANGES } from './chordChanges'
 import { STRINGS } from '../theory/fretboard'
+import { PICK_EXERCISES } from './fingerpicking'
 import { buildPattern, legato, type Fingering, type Pattern } from './patterns'
 import { STRUM_EXERCISES } from './strumming'
 
@@ -61,6 +62,7 @@ export interface ExerciseGroup {
 export const TECHNIQUE_EXERCISES: readonly ExerciseGroup[] = [
   COMMON_CHANGES,
   STRUM_EXERCISES,
+  PICK_EXERCISES,
   {
     title: 'Warm-ups',
     patterns: [

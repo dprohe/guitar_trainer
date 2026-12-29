@@ -1,6 +1,8 @@
 import type { NoteEvent } from '../events'
 import { inOrder } from '../quiz/common'
+import { pickExample, PICKINGS, pickingSteps } from '../technique/fingerpicking'
 import { SYSTEMS } from '../technique/scalePatterns'
+import { midiAt } from '../theory/fretboard'
 import { chordSymbol, FORMS } from '../theory/chordShapes'
 import { CHORDS } from '../theory/chords'
 import { INTERVALS } from '../theory/intervals'
@@ -9,10 +11,10 @@ import { parseProgression, progressionLabel, realize } from '../theory/numerals'
 import { PROGRESSIONS } from '../theory/progressions'
 import { SCALES } from '../theory/scales'
 import {
-  CHORD_TEXT, FINGERING_TEXT, INTERVAL_TEXT, PROGRESSION_TEXT, SCALE_TEXT, SHAPE_TEXT, type HelpText,
+  CHORD_TEXT, FINGERING_TEXT, INTERVAL_TEXT, PICKING_TEXT, PROGRESSION_TEXT, SCALE_TEXT, SHAPE_TEXT, type HelpText,
 } from './text'
 
-export type TopicKind = 'interval' | 'chord' | 'scale' | 'progression' | 'shape' | 'fingering'
+export type TopicKind = 'interval' | 'chord' | 'scale' | 'progression' | 'shape' | 'fingering' | 'picking'
 
 export interface TopicRef {
   kind: TopicKind
@@ -59,6 +61,13 @@ export const KINDS: Record<TopicKind, { title: string; intro: string }> = {
     intro: 'The same chord can be played in several places. Movable shapes are named after the open chord they look like, not after the chord you hear.',
   },
   fingering: { title: 'Scale fingerings', intro: 'Three common ways to divide a scale into shapes on the neck.' },
+  picking: {
+    title: 'Fingerpicking',
+    intro: 'The fingers of the picking hand have letters, from their Spanish names: p is the thumb, i the index finger, m the middle finger and a the ring finger. '
+      + 'The little finger is not used. The thumb plays the three thick strings, and each finger has a string of its own: i the G string, m the B string and a the high E string. '
+      + 'The thumb starts on the lowest note of the chord, usually its root: the low E string for E and G chords, the A string for A and C, and the D string for D. In patterns with two bass strings, the whole hand moves over by one string on D chords. '
+      + 'Letters written together, such as pm, are played at the same time.',
+  },
 }
 
 const ROOT = parseNote('C3')
@@ -139,6 +148,9 @@ function progression(id: string): Topic | undefined {
   }
 }
 
+/** What the explanation of a picking pattern shows and plays */
+export const pickingExample = (id: string) => pickExample(id, 'C:maj:open')
+
 const silent = { parts: [], events: [], tempo: 100 }
 
 const FIND: Record<TopicKind, (id: string) => Topic | undefined> = {
@@ -146,6 +158,16 @@ const FIND: Record<TopicKind, (id: string) => Topic | undefined> = {
   shape: (id) => {
     const found = FORMS.find((f) => f.id === id)
     return found && { ...SHAPE_TEXT[id]!, ...silent, kind: 'shape', id, name: found.name }
+  },
+  picking: (id) => {
+    const found = PICKINGS.find((p) => p.id === id)
+    if (!found) return undefined
+    const steps = pickingSteps(found)
+    return {
+      ...PICKING_TEXT[id]!, kind: 'picking', id, name: found.name, formula: steps.map((s) => s.fingers).join(' '),
+      parts: steps.map((s) => ({ note: s.fingers, role: s.count })), example: 'On a C chord',
+      events: pickingExample(id).notes.map((n) => ({ beat: n.beat, duration: n.duration, midi: midiAt(n), gain: n.gain! })), tempo: 80,
+    }
   },
   fingering: (id) => {
     const found = SYSTEMS.find((s) => s.id === id)
@@ -157,7 +179,7 @@ const FIND: Record<TopicKind, (id: string) => Topic | undefined> = {
 export const topic = ({ kind, id }: TopicRef): Topic | undefined => FIND[kind](id)
 
 const IDS: Record<TopicKind, readonly { id: string }[]> = {
-  interval: INTERVALS, chord: CHORDS, scale: SCALES, progression: PROGRESSIONS, shape: FORMS, fingering: SYSTEMS,
+  interval: INTERVALS, chord: CHORDS, scale: SCALES, progression: PROGRESSIONS, shape: FORMS, fingering: SYSTEMS, picking: PICKINGS,
 }
 export const topicsOf = (kind: TopicKind): Topic[] => IDS[kind].map(({ id }) => FIND[kind](id)!)
 

@@ -3,6 +3,7 @@ import type { CustomPattern } from '../../core/technique/customPattern'
 import { COMMON_CHANGES } from '../../core/technique/chordChanges'
 import { TECHNIQUE_EXERCISES } from '../../core/technique/exercises'
 import { findPattern, sectionOf } from '../../core/technique/library'
+import { PICK_EXERCISES, type PickSpec } from '../../core/technique/fingerpicking'
 import type { Pattern } from '../../core/technique/patterns'
 import { STRUM_EXERCISES, type StrumSpec } from '../../core/technique/strumming'
 import type { ScaleSpec } from '../../core/technique/scalePatterns'
@@ -14,6 +15,7 @@ import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
 import { Metronome } from './Metronome'
 import { emptyPattern, PatternEditor } from './PatternEditor'
 import { PatternScreen } from './PatternScreen'
+import { FIRST_PICK, PickPicker } from './PickPicker'
 import { FIRST_SCALE, ScalePicker } from './ScalePicker'
 import { FIRST_STRUM, StrumPicker } from './StrumPicker'
 
@@ -27,13 +29,14 @@ interface Rated {
 const RECENT = 8
 
 /** Exercises without a picker of their own */
-const EXERCISES = TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES)
+const EXERCISES = TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES && g !== PICK_EXERCISES)
 /** Only there once something was rated */
 const CONTINUE = { id: 'continue', title: 'Continue' }
 const SECTIONS = [
   { id: 'scales', title: 'Scales' },
   { id: 'chords', title: 'Chord changes' },
   { id: 'strumming', title: STRUM_EXERCISES.title },
+  { id: 'picking', title: PICK_EXERCISES.title },
   ...EXERCISES.map((g) => ({ id: g.title, title: g.title })),
   { id: 'custom', title: 'Your patterns' },
   { id: 'metronome', title: 'Metronome' },
@@ -41,11 +44,12 @@ const SECTIONS = [
 ]
 
 async function loadLibrary(profileId: string) {
-  const [custom, ratings, scale, chords, strum, strums] = await Promise.all([
+  const [custom, ratings, scale, chords, strum, strums, picking] = await Promise.all([
     repository.customPatterns(), repository.ratings(profileId, 'technique'),
     repository.preference<Partial<ScaleSpec>>(profileId, 'scalePicker', {}),
     repository.preference<Partial<ChordChoice>>(profileId, 'chordPicker', {}),
     repository.preference<Partial<StrumSpec>>(profileId, 'strumPicker', {}), repository.strums(),
+    repository.preference<Partial<PickSpec>>(profileId, 'pickPicker', {}),
   ])
   const scoresOf = new Map<string, typeof ratings>()
   for (const r of ratings) scoresOf.set(r.itemId, [...(scoresOf.get(r.itemId) ?? []).slice(-4), r])
@@ -57,7 +61,7 @@ async function loadLibrary(profileId: string) {
       tempo: await repository.preference(profileId, `tempo/${id}`, pattern.defaultTempo),
     }]
   }))).flat().sort((a, b) => b.at - a.at)
-  return { custom, rated, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums }
+  return { custom, rated, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums, picking: { ...FIRST_PICK, ...picking } }
 }
 
 function PatternTable({ rows, onOpen }: { rows: readonly Rated[]; onOpen: (pattern: Pattern) => void }) {
@@ -116,6 +120,10 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   }
   const openStrum = (id: string, choice: StrumSpec) => {
     repository.savePreference(profileId, 'strumPicker', choice).catch((e: unknown) => setError(errorText(e)))
+    show(id)
+  }
+  const openPicking = (id: string, choice: PickSpec) => {
+    repository.savePreference(profileId, 'pickPicker', choice).catch((e: unknown) => setError(errorText(e)))
     show(id)
   }
   const back = () => {
@@ -178,6 +186,9 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       </section>
       <section hidden={choosing !== 'strumming'}>
         <StrumPicker start={library.strum} saved={library.strums} ownChords={library.chords.chords} onOpen={openStrum} />
+      </section>
+      <section hidden={choosing !== 'picking'}>
+        <PickPicker start={library.picking} ownChords={library.chords.chords} onOpen={openPicking} />
       </section>
       {exercises && (
         <section>

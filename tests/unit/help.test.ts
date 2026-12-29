@@ -14,7 +14,7 @@ describe('explanations', () => {
     }
   })
   it('have a text for each topic and no texts left over', () => {
-    const written = [texts.INTERVAL_TEXT, texts.CHORD_TEXT, texts.SCALE_TEXT, texts.PROGRESSION_TEXT, texts.SHAPE_TEXT, texts.FINGERING_TEXT]
+    const written = [texts.INTERVAL_TEXT, texts.CHORD_TEXT, texts.SCALE_TEXT, texts.PROGRESSION_TEXT, texts.SHAPE_TEXT, texts.FINGERING_TEXT, texts.PICKING_TEXT]
     expect(written.flatMap((t) => Object.keys(t)).sort()).toEqual(all.map((t) => t.id).sort())
     for (const t of all) expect(t.text, t.id).toBeTruthy()
   })

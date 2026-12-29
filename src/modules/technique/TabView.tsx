@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import type { PassInfo } from '../../audio/scheduler'
-import type { Pattern } from '../../core/technique/patterns'
+import type { Pattern, TabNote } from '../../core/technique/patterns'
 
 const LINE = 16
 const PLAIN_TOP = 26
@@ -60,7 +60,12 @@ const Bar = memo(function Bar({ pattern, bar }: { pattern: Pattern; bar: number 
   const top = topOf(pattern)
   const height = heightOf(pattern)
   const notes = pattern.notes.filter((n) => n.beat >= start - 1e-9 && n.beat < start + beatsPerBar - 1e-9)
-  const smallest = Math.min(1, ...pattern.notes.map((n) => n.duration))
+  // Notes that ring on are longer than the time to the next one.
+  const gaps = pattern.notes.slice(1).map((n, i) => n.beat - pattern.notes[i]!.beat).filter((gap) => gap > 1e-6)
+  const smallest = Math.min(1, ...pattern.notes.map((n) => n.duration), ...gaps)
+  /** The fingers that play at the same time are written together, above the first of their notes. */
+  const fingersAt = (n: TabNote, i: number) => (notes[i - 1]?.beat === n.beat ? undefined
+    : notes.filter((o) => o.beat === n.beat).map((o) => o.finger ?? '').join(''))
   const width = PAD + Math.max(120, (beatsPerBar / smallest) * 24)
   const x = (beat: number) => PAD + ((beat - start) / beatsPerBar) * (width - PAD)
   const y = (string: number) => top + (string - 1) * LINE
@@ -68,12 +73,14 @@ const Bar = memo(function Bar({ pattern, bar }: { pattern: Pattern; bar: number 
     <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
       {[1, 2, 3, 4, 5, 6].map((s) => <line key={s} x1={0} x2={width} y1={y(s)} y2={y(s)} className="axis" />)}
       {[0.5, width - 0.5].map((at) => <line key={at} x1={at} x2={at} y1={y(1)} y2={y(6)} className="axis" />)}
-      {notes.map((n) => {
+      {notes.map((n, i) => {
         const text = String(n.fret)
+        const fingers = fingersAt(n, i)
         return (
           <g key={`${n.string}/${n.beat}`}>
             <rect x={x(n.beat) - 4 * text.length - 1} y={y(n.string) - 7} width={8 * text.length + 2} height={14} className="gap" />
             <text x={x(n.beat)} y={y(n.string) + 4.5} textAnchor="middle" className="fret-text">{text}</text>
+            {fingers && <text x={x(n.beat)} y={top - 12} textAnchor="middle" className="finger">{fingers}</text>}
             {n.slur
               ? <text x={x(n.beat)} y={top - 12} textAnchor="middle">{n.slur}</text>
               : n.stroke && <path d={n.stroke === 'down' ? 'M-4 5V-3H4V5' : 'M-4 -4L0 5L4 -4'}
