@@ -19,9 +19,13 @@ title: If something goes wrong
 **Everything sounds late.**
 : Bluetooth headphones and speakers add a delay. Use wired ones when timing matters.
 
-**Recording does not start.**
+**Recording or the tuner does not start.**
 : Allow the microphone for Guitar Trainer in the privacy settings of Windows or in the app settings of Android, and
   make sure that no other program is using the input.
+
+**The tuner jumps around or shows nothing.**
+: Play a single string and mute the others. Watch the **Level**: if it hardly moves, turn up the guitar, move closer to the
+  microphone or choose another input.
 
 **Something else?**
 : Please [report it](https://github.com/dprohe/guitar_trainer/issues) with the version from **About** and what you did

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { formatTime } from '../../core/library/media'
 import type { Take } from '../../core/recording/take'
 import { dayKey } from '../../core/stats/stats'
 import { Panel } from '../../ui/Panel'
-import { recorder } from '../../ui/services'
+import { InputPicker, Level } from './InputPicker'
 import { TakePlayer } from './TakePlayer'
 import type { Recording } from './useRecording'
 
@@ -29,7 +29,6 @@ export function RecordingPanel({ recording, name, playing }: { recording: Record
   }
   const take = takes.find((t) => t.id === chosen) ?? takes[0]
   if (!settings?.on && takes.length === 0) return error ? <p role="alert" className="error">{error}</p> : null
-  const selected = inputs.find((i) => i.id === settings?.input.id) ?? inputs.find((i) => i.label === settings?.input.label)
 
   return (
     <>
@@ -38,17 +37,7 @@ export function RecordingPanel({ recording, name, playing }: { recording: Record
         {settings?.on ? (playing ? 'recording…' : ready ? 'recording starts with Play' : 'opening the input…') : takes.length}</span></>}>
         {settings?.on && (
           <div className="row">
-            {inputs.length > 1 && (
-              <label>Record from{' '}
-                <select value={selected?.id ?? ''} disabled={playing} onChange={(e) => {
-                  const input = inputs.find((i) => i.id === e.target.value)
-                  if (input) recording.setInput(input)
-                }}>
-                  {!selected && <option value="">Choose an input</option>}
-                  {inputs.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}
-                </select>
-              </label>
-            )}
+            <InputPicker label="Record from" inputs={inputs} input={settings.input} disabled={playing} onChange={recording.setInput} />
             {ready && <Level />}
           </div>
         )}
@@ -69,22 +58,5 @@ export function RecordingPanel({ recording, name, playing }: { recording: Record
           headphones or an amp connected by USB avoid that.</p>}
       </Panel>
     </>
-  )
-}
-
-function Level() {
-  const [level, setLevel] = useState(0)
-  useEffect(() => {
-    const timer = setInterval(() => setLevel(recorder.level()), 100)
-    return () => clearInterval(timer)
-  }, [])
-  // Quiet sounds would hardly show on an even scale.
-  const shown = Math.max(0, 1 + Math.log10(Math.max(level, 1e-3)) / 2.5)
-  return (
-    <span className="row level-row">Level
-      <span className="level" role="meter" aria-label="Input level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
-        <span style={{ width: `${shown * 100}%` }} /></span>
-      {level > 0.98 && <span className="error">Too loud</span>}
-    </span>
   )
 }

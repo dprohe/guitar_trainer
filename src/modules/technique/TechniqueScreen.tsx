@@ -7,6 +7,7 @@ import type { Pattern } from '../../core/technique/patterns'
 import type { ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
 import { errorText, repository, stopAudio } from '../../ui/services'
+import { Tuner } from '../tuner/Tuner'
 import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
 import { Metronome } from './Metronome'
 import { emptyPattern, PatternEditor } from './PatternEditor'
@@ -43,7 +44,7 @@ async function loadLibrary(profileId: string) {
 }
 
 export function TechniqueScreen({ profileId }: { profileId: string }) {
-  const [tab, setTab] = useState<'patterns' | 'metronome'>('patterns')
+  const [tab, setTab] = useState<'patterns' | 'metronome' | 'tuner'>('patterns')
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof loadLibrary>>>()
   const [open, setOpen] = useState<Pattern>()
   const [editing, setEditing] = useState<{ pattern: CustomPattern; isNew: boolean }>()
@@ -87,8 +88,9 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       <div className="row">
         <button aria-pressed={tab === 'patterns'} onClick={() => setTab('patterns')}>Patterns</button>
         <button aria-pressed={tab === 'metronome'} onClick={() => setTab('metronome')}>Metronome</button>
+        <button aria-pressed={tab === 'tuner'} onClick={() => setTab('tuner')}>Tuner</button>
       </div>
-      {tab === 'metronome' ? <Metronome profileId={profileId} /> : !library ? <p>Loading…</p> : (
+      {tab === 'metronome' ? <Metronome profileId={profileId} /> : tab === 'tuner' ? <Tuner profileId={profileId} /> : !library ? <p>Loading…</p> : (
         <section>
           {library.recent.length > 0 && (
             <>

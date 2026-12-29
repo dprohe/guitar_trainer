@@ -209,3 +209,26 @@ test('sync', async ({}, info) => {
   await shoot(page, 'sync')
   await app.close()
 })
+
+test('tuner', async ({}, info) => {
+  const { app, page } = await launch(info.outputPath('data'))
+  // An A string that is a little flat; no microphone is opened.
+  await page.context().addInitScript(() => {
+    const context = new AudioContext()
+    const [string, volume, out] = [context.createOscillator(), context.createGain(), context.createMediaStreamDestination()]
+    string.type = 'sawtooth'
+    string.frequency.value = 109.1
+    volume.gain.value = 0.2
+    string.connect(volume).connect(out)
+    string.start()
+    navigator.mediaDevices.getUserMedia = async () => { await context.resume(); return out.stream.clone() }
+    navigator.mediaDevices.enumerateDevices = () => Promise.resolve([])
+  })
+  await page.reload()
+  await button(page, 'Technique').click()
+  await button(page, 'Tuner').click()
+  await expect(page.getByTestId('tuner-advice')).toContainText('Too low')
+  await page.waitForTimeout(500)
+  await shoot(page, 'tuner')
+  await app.close()
+})

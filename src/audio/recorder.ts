@@ -33,6 +33,8 @@ interface Open {
   delayed: MediaStream
   now: AnalyserNode
   before: AnalyserNode
+  /** Long enough to hold several periods of the lowest string */
+  pitch: AnalyserNode
 }
 
 const loudness = (node: AnalyserNode) => {
@@ -121,15 +123,17 @@ export class Recorder {
     const source = context.createMediaStreamSource(stream)
     const delay = context.createDelay(LEAD_IN + 1)
     delay.delayTime.value = LEAD_IN
-    const [now, before] = [context.createAnalyser(), context.createAnalyser()]
+    const [now, before, pitch] = [context.createAnalyser(), context.createAnalyser(), context.createAnalyser()]
+    pitch.fftSize = context.sampleRate > 50_000 ? 8192 : 4096
     now.fftSize = before.fftSize = 4096
     const out = context.createMediaStreamDestination()
     source.connect(now)
+    source.connect(pitch)
     source.connect(delay)
     delay.connect(before)
     delay.connect(out)
     await flowing(now)
-    const opened = { input, stream, context, delayed: out.stream, now, before }
+    const opened = { input, stream, context, delayed: out.stream, now, before, pitch }
     if (this.wanted === input.id) this.ready = opened
     stream.getAudioTracks()[0]!.onended = () => {
       if (this.ready !== opened) return
@@ -142,6 +146,15 @@ export class Recorder {
   /** How loud the input is right now, from 0 to 1 */
   level(): number {
     return this.ready ? loudness(this.ready.now) : 0
+  }
+
+  /** The last moments of sound. Undefined if no input is open. */
+  listen(): { samples: Float32Array; rate: number } | undefined {
+    if (!this.ready) return undefined
+    const { pitch, context } = this.ready
+    const samples = new Float32Array(pitch.fftSize)
+    pitch.getFloatTimeDomainData(samples)
+    return { samples, rate: context.sampleRate }
   }
 
   /** Notes that a time through begins, or began at an earlier performance.now(). Harmless when nothing is recorded. */

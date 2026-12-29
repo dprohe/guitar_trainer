@@ -216,6 +216,16 @@ dialog::backdrop { background: #0008; }
 .goals { margin: 0; padding: 0; list-style: none; }
 .goals li { margin: 8px 0; }
 
+.tuner { max-width: 480px; margin: 24px auto; text-align: center; }
+.tuner-note { font-size: 4rem; font-weight: 700; line-height: 1.2; }
+.tuner-scale { position: relative; height: 48px; margin-top: 8px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.tuner-goal { position: absolute; inset: 0 47%; background: var(--axis); }
+.tuner-needle { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--text); transition: left 80ms linear; }
+.tuner.good .tuner-note { color: light-dark(#006c10, #4fd564); }
+.tuner.good .tuner-goal { background: var(--good); }
+.strings { justify-content: center; }
+.strings .heard { border-color: var(--text); }
+
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {
   :root { --names: 2.1rem; --fret: 25px; }

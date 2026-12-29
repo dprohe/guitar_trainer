@@ -37,3 +37,19 @@ repeat after that.
 ## Metronome
 
 The **Metronome** tab has a metronome on its own, with tap tempo, beats per bar and clicks per beat.
+
+(tuner)=
+## Tuner
+
+Open the **Tuner** tab, choose your tuning and play one string at a time. The app finds the string by itself and tells you
+whether to tighten or loosen it. The note turns green when it is within 3 cents, which is closer than most people can hear.
+
+```{image} images/tuner.png
+:alt: The tuner showing a string that is slightly too low
+```
+
+- **New or very slack strings** may be mistaken for another string. Choose the string first. **Hear it** plays the note to
+  aim for.
+- **Any note** in the list of tunings shows whichever note you play.
+- **Listen to** is the same input as for [recording](recording.md). An amp connected by USB works better than a
+  microphone in a noisy room.

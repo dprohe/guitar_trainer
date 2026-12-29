@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { audioInputs, type AudioInput, type Captured } from '../../audio/recorder'
+import type { AudioInput, Captured } from '../../audio/recorder'
 import { LEAD_IN, MIN_SECONDS, type Take } from '../../core/recording/take'
 import { errorText, recorder, recordingSettings, repository, type RecordingSettings } from '../../ui/services'
+import { useInput } from './useInput'
 
 interface What {
   profileId: string
@@ -12,21 +13,10 @@ interface What {
   playing: boolean
 }
 
-function explain(e: unknown): string {
-  if (e instanceof DOMException) {
-    if (e.name === 'NotAllowedError') return 'The app may not use the microphone. Allow it in the settings of this device.'
-    if (e.name === 'NotFoundError') return 'No microphone or other input was found.'
-    if (e.name === 'NotReadableError') return 'The input could not be opened. Another program may be using it.'
-  }
-  return errorText(e)
-}
-
 /** Records the user's playing while `playing` is true and recording is switched on. */
 export function useRecording(what: What) {
   const { profileId, itemId, playing } = what
   const [settings, setSettings] = useState<RecordingSettings>()
-  const [ready, setReady] = useState(false)
-  const [inputs, setInputs] = useState<AudioInput[]>([])
   const [takes, setTakes] = useState<Take[]>([])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -54,36 +44,11 @@ export function useRecording(what: What) {
     repository.saveLocalSetting('recording', next).catch((e: unknown) => setError(errorText(e)))
   }, [])
 
-  // Hold the input open while recording is switched on.
   const on = settings?.on ?? false
-  const inputId = settings?.input.id
-  const inputLabel = settings?.input.label
-  useEffect(() => {
-    if (!on || inputId === undefined) return
-    const input = { id: inputId, label: inputLabel ?? '' }
-    let current = true
-    const fail = (text: string) => {
-      setReady(false)
-      change({ on: false, input })
-      setError(text)
-    }
-    recorder.onLost = () => fail('The input was disconnected. What was recorded so far is kept.')
-    recorder.acquire(input).then(async () => {
-      const found = await audioInputs()
-      if (!current) return
-      setInputs(found)
-      setReady(true)
-    }).catch((e: unknown) => { if (current) fail(explain(e)) })
-    const refresh = () => void audioInputs().then((found) => { if (current) setInputs(found) })
-    navigator.mediaDevices.addEventListener('devicechange', refresh)
-    return () => {
-      current = false
-      setReady(false)
-      recorder.onLost = undefined
-      navigator.mediaDevices.removeEventListener('devicechange', refresh)
-      recorder.release()
-    }
-  }, [on, inputId, inputLabel, change])
+  const { ready, inputs } = useInput(on ? settings?.input : undefined, (text, input) => {
+    change({ on: false, input })
+    setError(`${text}${playing ? ' What was recorded so far is kept.' : ''}`)
+  })
 
   const store = useCallback(async (captured: Promise<Captured>) => {
     const { profileId, module, itemId, unit } = latest.current
