@@ -1,18 +1,41 @@
 # Changes
 
-## Next version
+## 0.2.0
 
-- Explanations of intervals, chords, scales, progressions, chord shapes and fingerings: press **?** next to an option, or
-  open the **Guide** in the menu
-- Goals for songs, licks and technique patterns, which practice sessions work towards
-- A calendar with your practice time
-- Sessions see that a song at low speed is not finished; how they choose can be changed under **Advanced**
-- Quizzes ask more often about your weak spots
-- A strumming trainer in Technique, with ready-made strums and your own
-- Wrong scores, quiz answers, earlier sessions, your own progressions and profiles can be deleted
-- Audio and tab files can be copied between phone and computer after syncing
-- Backing tracks made from a chord progression, with guitar, bass and drums, in Improv
-- A tuner, next to the metronome in Technique, with common alternate tunings
+New ways to practice:
+
+- **Backing tracks** in Improv: choose a style, a key and chords, and play over guitar, bass and drums. The neck shows
+  which notes fit.
+- **Strumming trainer** in Technique, with ready-made strums and your own
+- **Tuner** in Technique, with common alternate tunings
+- **Explanations** of intervals, chords, scales, progressions and chord shapes: press **?** next to an option, or open the
+  **Guide** in the menu
+
+Practice that adapts to you:
+
+- **Goals** for songs, licks and technique patterns, which practice sessions work towards
+- **A calendar** with your practice time
+- Quizzes ask more often about your weak spots.
+- Sessions see that a song at low speed is not finished. How they choose can be changed under **Advanced**.
+
+Phone and computer:
+
+- Audio and tab files can be **copied between phone and computer** after syncing.
+
+Correcting mistakes:
+
+- Wrong scores, quiz answers, earlier sessions, your own progressions and profiles can be **deleted**. Songs have an
+  **Edit or delete** button.
+
+**If you use both a phone and a computer, update both before you sync.** Version 0.1.0 cannot play the new backing tracks,
+copy files, or take over everything you delete.
+
+**Windows:** download the file ending in `-windows-setup.exe` and install it over the old version. Windows will warn that the
+publisher is unknown, because the installer is not signed: choose **More info**, then **Run anyway**.
+
+**Android:** download the file ending in `-android.apk` on the phone and open it.
+
+Your progress stays. The [user's manual](https://dprohe.github.io/guitar_trainer/) explains the rest.
 
 ## 0.1.0
 

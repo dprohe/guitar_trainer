@@ -15,7 +15,7 @@ Needs 64-bit Windows 10 or 11.
 
 :::{tip}
 Only do this with a file from the releases page above. To be sure that a download is unchanged, compare it with
-`SHA256SUMS.txt` on the same page. In PowerShell: `Get-FileHash .\Guitar-Trainer-0.1.0-windows-setup.exe`
+`SHA256SUMS.txt` on the same page. In PowerShell: `Get-FileHash .\Guitar-Trainer-0.2.0-windows-setup.exe`
 :::
 
 ## Android

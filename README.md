@@ -4,15 +4,18 @@ A free practice app for guitar players, for Windows and Android.
 **[Download](https://github.com/dprohe/guitar_trainer/releases)** · **[User's manual](https://dprohe.github.io/guitar_trainer/)** · [Changes](CHANGELOG.md)
 
 - **Sessions:** practice plans by time or number of activities, chosen for you from what you have not done lately, what
-  needs work and what is going well, with a history of what you did
+  needs work and your goals, with a calendar and a history of what you did
 - **Ear training:** intervals, chords, scales, chord progressions and single notes
 - **Fretboard:** name a note, find a note, name a triad
 - **Theory:** name chords and scales, fill in missing notes, write scales and chords, chords in a key,
   name and draw chord shapes (open and movable) by root, chord type and shape
 - **Songs, Licks and Improv:** YouTube videos and your own audio files (MP3, M4A, FLAC, WAV, OGG)
-  and tabs (Guitar Pro 3 to 8, MusicXML) at any speed, looped sections, folders, tags and setlists. Files are linked, not copied
-- **Technique:** scale shapes, chord changes, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
-  remembered tempos and automatic tempo changes, plus a metronome
+  and tabs (Guitar Pro 3 to 8, MusicXML) at any speed, looped sections, folders, tags and setlists.
+  Backing tracks with guitar, bass and drums, made from a chord progression
+- **Technique:** scale shapes, chord changes, strumming, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
+  remembered tempos and automatic tempo changes, plus a metronome and a tuner
+- **Guide:** explanations of intervals, chords, scales, progressions and chord shapes
+- **Sync** between phone and computer over your own network, with song files if you like
 
 Progress is tracked separately for each profile.
 
@@ -53,17 +56,18 @@ Android command-line tools in `../android-sdk`, next to this repository, or wher
 
 With `APP_ID_SUFFIX=.test` set, the app installs as a second copy that cannot touch real progress.
 
-Audio and tab files on the phone are linked, not copied (`MediaFilesPlugin.java`). Android remembers access to
+Audio and tab files that you choose on the phone are linked, not copied (`MediaFilesPlugin.java`). Those that came from the
+computer are in the app's own storage, and are deleted once no song uses them. Android remembers access to
 at most 512 linked files per app and forgets the oldest ones after that; the app then asks to find those again.
 
 ## Syncing
 
 **Sync or back up** in the menu combines the progress on a phone and a computer over Wi-Fi, or through a file.
-`src/core/sync/merge.ts` has the rules: results are only ever added, and of two versions of a setting, song or list the
-newer one stays. File locations, volume, sound and rating keys belong to each device and do not sync.
+`src/core/sync/merge.ts` has the rules: results are added, of two versions of a setting, song or list the newer one stays, and
+a deleted result, session or profile stays deleted. File locations, volume, sound and rating keys belong to each device and do not sync.
 
 The computer listens on TCP port 41739 only while it shows a code. The code holds its address and the key that
-encrypts everything sent (`code.ts`, `secret.ts`).
+encrypts everything sent (`code.ts`, `secret.ts`), and is good for one sync. Song files may follow in pieces, chosen on the phone (`songFiles.ts`).
 
 Keyboard shortcuts are only shown on a touch screen once a connected keyboard has been used. Options fold away in
 panels, which start closed on small screens; each device remembers which ones were left open.
