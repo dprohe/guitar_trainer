@@ -5,6 +5,15 @@ import type { Pattern } from './patterns'
 import { parseScalePatternId, scalePattern } from './scalePatterns'
 import { parseStrumId, strumPattern } from './strumming'
 
+/** The part of Technique that a pattern belongs to: one with a picker of its own, or the title of a group of exercises */
+export function sectionOf(id: string): string | undefined {
+  if (parseScalePatternId(id)) return 'scales'
+  if (parseChordChangeId(id)) return 'chords'
+  if (parseStrumId(id)) return 'strumming'
+  if (id.startsWith('custom|')) return 'custom'
+  return TECHNIQUE_EXERCISES.find((g) => g.patterns.some((p) => p.id === id))?.title
+}
+
 /** Finds the pattern behind a saved id, or undefined if it no longer exists. */
 export function findPattern(id: string, custom: readonly CustomPattern[]): Pattern | undefined {
   const spec = parseScalePatternId(id)

@@ -11,7 +11,7 @@ Here you play short patterns over and over, and speed them up step by step.
 ## Patterns
 
 Choose the kind of pattern at the top. On a phone, this is a drop-down list. Once you have rated something, Technique opens
-with **Continue**, which lists what you practiced last.
+with **Continue**, which lists what you practiced last. **Progress** lists everything you have rated in a section.
 
 - **Scales:** choose the key, scale, fingering (CAGED, three notes per string or seven positions), position, order,
   rhythm and playing style. With **Start on: Root note**, you go up from the lowest root, down to the lowest note, and

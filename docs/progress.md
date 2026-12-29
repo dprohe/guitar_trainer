@@ -2,7 +2,8 @@
 title: Your progress
 ---
 
-Every exercise, pattern and song has a **Progress** button.
+Every exercise, pattern and song has a **Progress** button. In Technique, each section has one too: it lists the patterns
+you have rated there.
 
 ## Quizzes
 

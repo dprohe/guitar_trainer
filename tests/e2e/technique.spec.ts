@@ -52,6 +52,23 @@ test('ratings, automatic tempo and a custom pattern survive a restart', async ({
   await page.getByRole('button', { name: 'Progress' }).click()
   await expect(page.getByRole('cell', { name: '240 BPM' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('progress.png'), fullPage: true })
+
+  // Every section lists the patterns that were rated in it.
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('button', { name: 'Progress' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Scales', exact: true }).click()
+  await page.getByRole('button', { name: 'Progress' }).click()
+  await expect(page.getByText('No scores yet')).toBeVisible()
+  await expect(page.getByLabel('Scale', { exact: true })).toBeHidden()
+  await page.getByRole('button', { name: 'Your patterns' }).click()
+  await expect(page.getByRole('button', { name: 'New pattern' })).toBeVisible()
+  await page.getByRole('button', { name: 'Progress' }).click()
+  await expect(page.getByRole('row', { name: /My riff/ })).toContainText('245')
+  await page.screenshot({ path: info.outputPath('section-progress.png'), fullPage: true })
+  await page.getByRole('button', { name: 'My riff' }).click()
+  await expect(page.getByRole('cell', { name: '240 BPM' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('row', { name: /My riff/ })).toBeVisible()
   await app.close()
 })
 

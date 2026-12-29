@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { CustomPattern } from '../../core/technique/customPattern'
 import { COMMON_CHANGES } from '../../core/technique/chordChanges'
 import { TECHNIQUE_EXERCISES } from '../../core/technique/exercises'
-import { findPattern } from '../../core/technique/library'
+import { findPattern, sectionOf } from '../../core/technique/library'
 import type { Pattern } from '../../core/technique/patterns'
 import { STRUM_EXERCISES, type StrumSpec } from '../../core/technique/strumming'
 import type { ScaleSpec } from '../../core/technique/scalePatterns'
@@ -17,7 +17,7 @@ import { PatternScreen } from './PatternScreen'
 import { FIRST_SCALE, ScalePicker } from './ScalePicker'
 import { FIRST_STRUM, StrumPicker } from './StrumPicker'
 
-interface Recent {
+interface Rated {
   pattern: Pattern
   tempo: number
   average: number
@@ -47,24 +47,42 @@ async function loadLibrary(profileId: string) {
     repository.preference<Partial<ChordChoice>>(profileId, 'chordPicker', {}),
     repository.preference<Partial<StrumSpec>>(profileId, 'strumPicker', {}), repository.strums(),
   ])
-  const ids = [...new Set(ratings.map((r) => r.itemId).reverse())]
-  const recent: Recent[] = []
-  for (const id of ids) {
+  const scoresOf = new Map<string, typeof ratings>()
+  for (const r of ratings) scoresOf.set(r.itemId, [...(scoresOf.get(r.itemId) ?? []).slice(-4), r])
+  const rated = (await Promise.all([...scoresOf].map(async ([id, last]): Promise<Rated[]> => {
     const pattern = findPattern(id, custom)
-    if (!pattern || recent.length === RECENT) continue
-    const last = ratings.filter((r) => r.itemId === id).slice(-5)
-    recent.push({
+    if (!pattern) return []
+    return [{
       pattern, at: last.at(-1)!.at, average: last.reduce((sum, r) => sum + r.score, 0) / last.length,
       tempo: await repository.preference(profileId, `tempo/${id}`, pattern.defaultTempo),
-    })
-  }
-  return { custom, recent, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums }
+    }]
+  }))).flat().sort((a, b) => b.at - a.at)
+  return { custom, rated, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums }
+}
+
+function PatternTable({ rows, onOpen }: { rows: readonly Rated[]; onOpen: (pattern: Pattern) => void }) {
+  return (
+    <div className="scroll"><table>
+      <thead><tr><th>Pattern</th><th className="num">Tempo</th><th className="num">Last 5 scores</th><th className="num">Last rated</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.pattern.id}>
+            <td><button className="link" onClick={() => onOpen(r.pattern)}>{r.pattern.name}</button></td>
+            <td className="num">{r.tempo}</td>
+            <td className="num">{r.average.toFixed(1)}</td>
+            <td className="num">{dayKey(r.at)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  )
 }
 
 export function TechniqueScreen({ profileId }: { profileId: string }) {
   const [section, setSection] = useState<string>()
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof loadLibrary>>>()
-  const [open, setOpen] = useState<Pattern>()
+  const [view, setView] = useState<'practice' | 'progress'>('practice')
+  const [open, setOpen] = useState<{ pattern: Pattern; progress?: boolean }>()
   const [editing, setEditing] = useState<{ pattern: CustomPattern; isNew: boolean }>()
   const [error, setError] = useState('')
 
@@ -72,7 +90,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
     loadLibrary(profileId).then((loaded) => {
       setLibrary(loaded)
       // Chosen once, so that the first score does not lead away from the section it was given in.
-      setSection((chosen) => chosen ?? (loaded.recent.length > 0 ? CONTINUE : SECTIONS[0]!).id)
+      setSection((chosen) => chosen ?? (loaded.rated.length > 0 ? CONTINUE : SECTIONS[0]!).id)
     }, (e: unknown) => setError(errorText(e)))
   }, [profileId])
   useEffect(() => {
@@ -82,7 +100,8 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
 
   const show = (id: string) => {
     try {
-      setOpen(findPattern(id, library?.custom ?? []))
+      const pattern = findPattern(id, library?.custom ?? [])
+      if (pattern) setOpen({ pattern })
     } catch (e) {
       setError(errorText(e))
     }
@@ -107,59 +126,67 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   }
 
   if (error) return <p role="alert" className="error">{error}</p>
-  if (open) return <PatternScreen key={open.id} profileId={profileId} pattern={open} onBack={back} />
+  if (open) return <PatternScreen key={open.pattern.id} profileId={profileId} pattern={open.pattern} showProgress={open.progress} onBack={back} />
   if (editing) return <PatternEditor start={editing.pattern} isNew={editing.isNew} onDone={back} />
   if (!library) return <p>Loading…</p>
-  const sections = library.recent.length > 0 ? [CONTINUE, ...SECTIONS] : SECTIONS
+  const sections = library.rated.length > 0 ? [CONTINUE, ...SECTIONS] : SECTIONS
   // Continue goes away when the last score is deleted.
   const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
-  const exercises = EXERCISES.find((g) => g.title === current)
+  const hasProgress = !['continue', 'metronome', 'tuner'].includes(current)
+  /** The section whose patterns are there to choose from */
+  const choosing = hasProgress && view === 'progress' ? undefined : current
+  const exercises = EXERCISES.find((g) => g.title === choosing)
+  const rated = library.rated.filter((r) => sectionOf(r.pattern.id) === current)
   return (
     <>
-      <SectionPicker sections={sections} current={current} onChange={setSection} />
+      <SectionPicker sections={sections} current={current} onChange={(id) => { setSection(id); setView('practice') }} />
+      {hasProgress && (
+        <div className="row tabs">
+          <button aria-pressed={view === 'practice'} onClick={() => setView('practice')}>Practice</button>
+          <button aria-pressed={view === 'progress'} onClick={() => setView('progress')}>Progress</button>
+        </div>
+      )}
+      {hasProgress && view === 'progress' && (
+        <section>
+          {rated.length > 0 ? (
+            <>
+              <p className="hint">Choose a pattern to see its scores over time.</p>
+              <PatternTable rows={rated} onOpen={(pattern) => setOpen({ pattern, progress: true })} />
+            </>
+          ) : <p>No scores yet. While a pattern plays, give yourself a score from 1 to 10, and your progress will appear here.</p>}
+        </section>
+      )}
       {current === 'metronome' && <Metronome profileId={profileId} />}
       {current === 'tuner' && <Tuner profileId={profileId} />}
       {current === 'continue' && (
         <section>
-          <div className="scroll"><table>
-            <thead><tr><th>Pattern</th><th className="num">Tempo</th><th className="num">Last 5 scores</th><th className="num">Last rated</th></tr></thead>
-            <tbody>
-              {library.recent.map((r) => (
-                <tr key={r.pattern.id}>
-                  <td><button className="link" onClick={() => setOpen(r.pattern)}>{r.pattern.name}</button></td>
-                  <td className="num">{r.tempo}</td>
-                  <td className="num">{r.average.toFixed(1)}</td>
-                  <td className="num">{dayKey(r.at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
+          <PatternTable rows={library.rated.slice(0, RECENT)} onOpen={(pattern) => setOpen({ pattern })} />
         </section>
       )}
       {/* These stay in place while hidden, so that choices are not lost when looking at something else. */}
-      <section hidden={current !== 'scales'}>
+      <section hidden={choosing !== 'scales'}>
         <ScalePicker start={library.scale} onOpen={openScale} />
       </section>
-      <section hidden={current !== 'chords'}>
+      <section hidden={choosing !== 'chords'}>
         <ChordPicker start={library.chords} onOpen={openChords} />
         <h3>{COMMON_CHANGES.title}</h3>
         <div className="row">
           {COMMON_CHANGES.patterns.map((p) => (
-            <button key={p.id} onClick={() => setOpen(p)}>{p.name.split(' · ')[0]}</button>
+            <button key={p.id} onClick={() => setOpen({ pattern: p })}>{p.name.split(' · ')[0]}</button>
           ))}
         </div>
       </section>
-      <section hidden={current !== 'strumming'}>
+      <section hidden={choosing !== 'strumming'}>
         <StrumPicker start={library.strum} saved={library.strums} ownChords={library.chords.chords} onOpen={openStrum} />
       </section>
       {exercises && (
         <section>
           <div className="row">
-            {exercises.patterns.map((p) => <button key={p.id} onClick={() => setOpen(p)}>{p.name}</button>)}
+            {exercises.patterns.map((p) => <button key={p.id} onClick={() => setOpen({ pattern: p })}>{p.name}</button>)}
           </div>
         </section>
       )}
-      {current === 'custom' && (
+      {choosing === 'custom' && (
         <section>
           <div className="row">
             {library.custom.map((c) => (
