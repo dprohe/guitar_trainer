@@ -17,9 +17,10 @@ async function pretendMicrophone(page: Page) {
       if (args[0] instanceof AudioDestinationNode && this.context !== hub) {
         const tap = (this.context as AudioContext).createMediaStreamDestination()
         connect.call(this, tap)
-        connect.call(hub.createMediaStreamSource(tap.stream), out)
+        const arrives = hub.createMediaStreamSource(tap.stream)
+        connect.call(arrives, out)
         heard.add(this.context)
-        Object.assign(window, { player: this.context })
+        Object.assign(window, { path: { hub, tap, arrives } })
       }
       return connect.apply(this, args)
     } as typeof AudioNode.prototype.connect
@@ -48,6 +49,51 @@ async function pretendMicrophone(page: Page) {
   })
   await page.reload()
 }
+
+/**
+ * How long the pretend microphone itself takes to hear the app, which no real one does, and the delay to the speakers,
+ * which it skips. A click is sent through it and, at the same moment, straight to where it arrives. In seconds.
+ */
+const pretendDelays = (page: Page) => page.evaluate(async () => {
+  const { hub, tap, arrives } = (window as unknown as {
+    path: { hub: AudioContext; tap: MediaStreamAudioDestinationNode; arrives: MediaStreamAudioSourceNode }
+  }).path
+  const player = tap.context as AudioContext
+  const both = hub.createChannelMerger(2)
+  const straight = hub.createGain()
+  straight.connect(both, 0, 0)
+  arrives.connect(both, 0, 1)
+  const listener = hub.createScriptProcessor(1024, 2, 1)
+  both.connect(listener)
+  listener.connect(hub.destination)
+  let frame = 0
+  let first: (number | undefined)[] = []
+  listener.onaudioprocess = ({ inputBuffer }) => {
+    for (const side of [0, 1]) {
+      const at = inputBuffer.getChannelData(side).findIndex((x) => Math.abs(x) > 0.3)
+      if (at >= 0) first[side] ??= frame + at
+    }
+    frame += inputBuffer.length
+  }
+  const click = (context: AudioContext, to: AudioNode) => {
+    const source = context.createBufferSource()
+    source.buffer = context.createBuffer(1, 480, context.sampleRate)
+    source.buffer.getChannelData(0).fill(0.8)
+    source.connect(to)
+    source.start()
+  }
+  await new Promise((done) => setTimeout(done, 300))
+  const path: number[] = []
+  for (let i = 0; i < 9; i++) {
+    first = []
+    click(player, tap)
+    click(hub, straight)
+    await new Promise((done) => setTimeout(done, 310 + i * 7))
+    path.push((first[1]! - first[0]!) / hub.sampleRate)
+  }
+  listener.disconnect()
+  return { path: path.sort((a, b) => a - b), speakers: player.outputLatency, state: player.state }
+})
 
 /** Saved recordings, oldest first, with the times at which something begins to sound in them */
 const recordings = (page: Page, threshold = 0.05) => page.evaluate(async (threshold) => {
@@ -97,10 +143,6 @@ test('technique: every repeat is found in the recording, and can be heard, moved
   // A bar of count-in and three bars.
   await page.getByRole('button', { name: 'Play (Space)' }).click()
   await page.waitForTimeout(7500)
-  const delays = await page.evaluate(() => {
-    const { outputLatency, baseLatency, sampleRate } = (window as unknown as { player: AudioContext }).player
-    return { outputLatency, baseLatency, sampleRate }
-  })
   await page.keyboard.press('Space')
   await expect(page.getByRole('button', { name: 'Play recording' })).toBeEnabled()
   const [take] = await recordings(page)
@@ -112,6 +154,7 @@ test('technique: every repeat is found in the recording, and can be heard, moved
   expect(beats[0]).toBeGreaterThan(0.95)
   const errors = take!.marks.map((mark, i) => beats[4 + i * 4]! - mark.at)
   console.log(`repeat points off by ${errors.map((e) => `${(e * 1000).toFixed(0)} ms`).join(', ')}`)
+  const delays = await pretendDelays(page)
   console.log(`::notice title=recording ${process.platform}::${JSON.stringify({ errors, delays })}`)
   for (const error of errors) expect(Math.abs(error)).toBeLessThan(0.08)
   await page.screenshot({ path: info.outputPath('take.png'), fullPage: true })
