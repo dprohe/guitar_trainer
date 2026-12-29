@@ -19,6 +19,7 @@ async function pretendMicrophone(page: Page) {
         connect.call(this, tap)
         connect.call(hub.createMediaStreamSource(tap.stream), out)
         heard.add(this.context)
+        Object.assign(window, { player: this.context })
       }
       return connect.apply(this, args)
     } as typeof AudioNode.prototype.connect
@@ -96,6 +97,10 @@ test('technique: every repeat is found in the recording, and can be heard, moved
   // A bar of count-in and three bars.
   await page.getByRole('button', { name: 'Play (Space)' }).click()
   await page.waitForTimeout(7500)
+  const delays = await page.evaluate(() => {
+    const { outputLatency, baseLatency, sampleRate } = (window as unknown as { player: AudioContext }).player
+    return { outputLatency, baseLatency, sampleRate }
+  })
   await page.keyboard.press('Space')
   await expect(page.getByRole('button', { name: 'Play recording' })).toBeEnabled()
   const [take] = await recordings(page)
@@ -107,6 +112,7 @@ test('technique: every repeat is found in the recording, and can be heard, moved
   expect(beats[0]).toBeGreaterThan(0.95)
   const errors = take!.marks.map((mark, i) => beats[4 + i * 4]! - mark.at)
   console.log(`repeat points off by ${errors.map((e) => `${(e * 1000).toFixed(0)} ms`).join(', ')}`)
+  console.log(`::notice title=recording ${process.platform}::${JSON.stringify({ errors, delays })}`)
   for (const error of errors) expect(Math.abs(error)).toBeLessThan(0.08)
   await page.screenshot({ path: info.outputPath('take.png'), fullPage: true })
 
