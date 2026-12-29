@@ -8,6 +8,8 @@ export interface AudioInput {
 
 /** In order of preference. The first can be opened by nearly any other program. */
 const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus']
+/** The AAC encoder of a Mac puts this many samples of silence before the sound. On Windows there are none. */
+const MAC_AAC_SILENCE = 2112
 /** Going to the next song should not close and open the input again. */
 const CLOSE_AFTER_MS = 4000
 /** An input that stays completely silent for this long is taken to be working */
@@ -177,6 +179,7 @@ export class Recorder {
     recorder.start()
     const started = performance.now()
     const seconds = () => (performance.now() - started) / 1000
+    const silence = navigator.userAgent.includes('Macintosh') && mimeType?.startsWith('audio/mp4') ? MAC_AAC_SILENCE / from.context.sampleRate : 0
     const peaks: number[] = []
     const timer = setInterval(() => {
       const [index, value] = [Math.floor(seconds() * PEAKS_PER_SECOND), Math.round(loudness(from.before) * 1000) / 1000]
@@ -193,7 +196,7 @@ export class Recorder {
       clearInterval(timer)
       await stopped
       this.release()
-      const marks = this.marks.map((m) => ({ at: (m.when - started) / 1000 + LEAD_IN, tempo: m.tempo }))
+      const marks = this.marks.map((m) => ({ at: (m.when - started) / 1000 + LEAD_IN + silence, tempo: m.tempo }))
       return { blob: new Blob(parts, { type: recorder.mimeType }), seconds: length, marks: marksWithin(marks, length - LEAD_IN / 2, tempo), peaks }
     }
     return { finish: () => (result ??= finish()) }

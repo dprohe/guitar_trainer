@@ -92,46 +92,7 @@ const pretendDelays = (page: Page) => page.evaluate(async () => {
     path.push((first[1]! - first[0]!) / hub.sampleRate)
   }
   listener.disconnect()
-  return { path: path.sort((a, b) => a - b), speakers: player.outputLatency, state: player.state }
-})
-
-/** How much later than it should a click appears in a recording, for each format, without any of the app's code. In ms. */
-const formatDelays = (page: Page) => page.evaluate(async () => {
-  const context = new AudioContext({ latencyHint: 'interactive' })
-  await context.resume()
-  const out = context.createMediaStreamDestination()
-  const hum = context.createConstantSource()
-  hum.offset.value = 1e-5
-  hum.connect(out)
-  hum.start()
-  await new Promise((done) => setTimeout(done, 300))
-  const found: Record<string, number[]> = {}
-  for (let i = 0; i < 4; i++) {
-    const running = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm;codecs=pcm']
-      .filter((t) => MediaRecorder.isTypeSupported(t)).map((type) => {
-        const recorder = new MediaRecorder(out.stream, { mimeType: type })
-        const parts: Blob[] = []
-        recorder.ondataavailable = (e) => parts.push(e.data)
-        const done = new Promise<Blob>((resolve) => { recorder.onstop = () => resolve(new Blob(parts, { type })) })
-        recorder.start()
-        return { type, recorder, done, started: performance.now() }
-      })
-    const source = context.createBufferSource()
-    source.buffer = context.createBuffer(1, 480, context.sampleRate)
-    source.buffer.getChannelData(0).fill(0.8)
-    source.connect(out)
-    const clicked = performance.now() + 500
-    source.start(context.currentTime + 0.5)
-    await new Promise((done) => setTimeout(done, 900 + i * 13))
-    for (const { type, recorder, done, started } of running) {
-      recorder.stop()
-      const pcm = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await (await done).arrayBuffer())
-      const at = pcm.getChannelData(0).findIndex((x) => Math.abs(x) > 0.3) / 48
-      ;(found[type] ??= []).push(Math.round((at - (clicked - started)) * 10) / 10)
-    }
-  }
-  await context.close()
-  return found
+  return { path: path.sort((a, b) => a - b)[4]!, speakers: player.outputLatency }
 })
 
 /** Saved recordings, oldest first, with the times at which something begins to sound in them */
@@ -191,11 +152,12 @@ test('technique: every repeat is found in the recording, and can be heard, moved
   // The first four clicks are the count-in, and none of them is missing.
   const beats = take!.onsets
   expect(beats[0]).toBeGreaterThan(0.95)
-  const errors = take!.marks.map((mark, i) => beats[4 + i * 4]! - mark.at)
-  console.log(`repeat points off by ${errors.map((e) => `${(e * 1000).toFixed(0)} ms`).join(', ')}`)
-  const delays = await pretendDelays(page)
-  console.log(`::notice title=recording ${process.platform}::${JSON.stringify({ errors, delays, formats: await formatDelays(page) })}`)
-  for (const error of errors) expect(Math.abs(error)).toBeLessThan(0.08)
+  const { path, speakers } = await pretendDelays(page)
+  // Marks are where a beat is heard from the speakers. What is left is the delay of the recorder itself.
+  const errors = take!.marks.map((mark, i) => Math.round((beats[4 + i * 4]! - path + speakers - mark.at) * 1000))
+  // Shown on the page of a run on GitHub, since it differs between systems.
+  console.log(`::notice title=Recorded repeats on ${process.platform}::off by ${errors.join(', ')} ms`)
+  for (const error of errors) expect(Math.abs(error)).toBeLessThan(60)
   await page.screenshot({ path: info.outputPath('take.png'), fullPage: true })
 
   // Listening back.
