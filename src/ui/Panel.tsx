@@ -17,14 +17,16 @@ export function Panel({ id, title, open: openWide = true, children }: Props) {
   const [chosen, setChosen] = useState<Record<string, boolean>>({})
   const saved = localStorage.getItem(key)
   const open = chosen[key] ?? (saved === null ? openWide && !narrow : saved === 'open')
+  const change = (next: boolean) => {
+    if (next === open) return
+    setChosen({ ...chosen, [key]: next })
+    localStorage.setItem(key, next ? 'open' : 'closed')
+  }
   return (
-    <details className="panel" open={open} onToggle={(e) => {
-      const next = e.currentTarget.open
-      if (next === open) return
-      setChosen({ ...chosen, [key]: next })
-      localStorage.setItem(key, next ? 'open' : 'closed')
-    }}>
-      <summary>{title}</summary>
+    // The browser can also open it by itself, for instance to show text that was searched for.
+    <details className="panel" open={open} onToggle={(e) => change(e.currentTarget.open)}>
+      {/* Saved right away: the toggle event comes a moment later, which is too late if the app is closed at once. */}
+      <summary onClick={(e) => { e.preventDefault(); change(!open) }}>{title}</summary>
       {children}
     </details>
   )
