@@ -1,4 +1,4 @@
-const { dialog, ipcMain, BrowserWindow } = require('electron')
+const { app, dialog, ipcMain, BrowserWindow } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
@@ -52,6 +52,50 @@ async function describe(file) {
   return found
 }
 
+async function readPart(file, from, length) {
+  if (!(await isFile(file))) throw new Error('This file is no longer there.')
+  const handle = await fs.promises.open(file)
+  try {
+    const { bytesRead, buffer } = await handle.read(Buffer.alloc(length), 0, length, from)
+    return new Uint8Array(buffer.subarray(0, bytesRead))
+  } finally {
+    await handle.close()
+  }
+}
+
+/** Copies a finished file into Music, under another name if there is one with this name already. */
+async function place(from, name) {
+  const folder = path.join(app.getPath('music'), 'Guitar Trainer')
+  await fs.promises.mkdir(folder, { recursive: true })
+  // The name comes from another device, so it may not lead anywhere else or hold anything Windows cannot store.
+  const { name: stem, ext } = path.parse(path.win32.basename(name).replace(/[<>:"|?*\x00-\x1f]/g, '_'))
+  for (let n = 1; ; n++) {
+    const file = path.join(folder, `${stem}${n > 1 ? ` (${n})` : ''}${ext}`)
+    if (!typeOf(file)) throw new Error('This is not an audio or tab file.')
+    try {
+      await fs.promises.copyFile(from, file, fs.constants.COPYFILE_EXCL)
+      return file
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+    }
+  }
+}
+
+/** Collects the pieces of a file from the phone. Returns its path once it is complete, or null. */
+async function writePart({ id, name, from, size, data }) {
+  if (!/^[\w-]+$/.test(id)) throw new Error('Unexpected file')
+  const part = path.join(app.getPath('temp'), `guitar-trainer-${id}.part`)
+  const before = from === 0 ? 0 : (await fs.promises.stat(part)).size
+  if (before !== from || from + data.length > size) throw new Error('A piece of the file is missing.')
+  await fs.promises.writeFile(part, data, { flag: from === 0 ? 'w' : 'a' })
+  if (from + data.length < size) return null
+  try {
+    return await place(part, name)
+  } finally {
+    await fs.promises.rm(part, { force: true })
+  }
+}
+
 function handleMediaFiles() {
   ipcMain.handle('files:pick', async (event, many, kind) => {
     const { name, types } = FILTERS[kind] ?? FILTERS.any
@@ -64,6 +108,9 @@ function handleMediaFiles() {
     return files
   })
   ipcMain.handle('files:exists', (_event, file) => isFile(file))
+  ipcMain.handle('files:size', async (_event, file) => ((await isFile(file)) ? (await fs.promises.stat(file)).size : null))
+  ipcMain.handle('files:read', (_event, file, from, length) => readPart(file, from, length))
+  ipcMain.handle('files:write', (_event, piece) => writePart(piece))
 }
 
 module.exports = { handleMediaFiles, serveFile }

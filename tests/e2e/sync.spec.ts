@@ -61,7 +61,10 @@ test('a phone and the computer combine their progress, and a file carries it too
   await expect(page.getByRole('status')).toHaveText('Done. This device received 3000 new results.')
   await expect(page.getByRole('button', { name: 'Phone me ▾' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('done.png') })
-  // It no longer listens.
+  // The code only works once, and after a goodbye the computer no longer listens.
+  await expect(link.tables()).rejects.toThrow('already used')
+  await link.bye(0)
+  await expect(page.getByRole('button', { name: 'Show a code' })).toBeVisible()
   await expect(link.tables()).rejects.toThrow()
   await page.getByRole('button', { name: 'Ear training' }).click()
   await page.getByRole('button', { name: 'Progress', exact: true }).click()

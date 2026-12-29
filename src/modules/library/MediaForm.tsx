@@ -5,6 +5,7 @@ import {
 import { backingTitle, checkBacking } from '../../core/backing/backing'
 import { useBack } from '../../ui/back'
 import { DeleteButton } from '../../ui/DeleteButton'
+import { tidyCopies } from '../../ui/files'
 import { errorText, repository } from '../../ui/services'
 import { BackingFields } from '../backing/BackingFields'
 
@@ -92,7 +93,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
         <button type="submit" className="primary">Save</button>
         <button type="button" onClick={onCancel}>Cancel</button>
         {onDeleted && <DeleteButton note="Its recordings go too."
-          onDelete={() => void run(async () => { await repository.deleteMedia(start.id); onDeleted() })} />}
+          onDelete={() => void run(async () => { await repository.deleteMedia(start.id); await tidyCopies(); onDeleted() })} />}
       </div>
     </form>
   )

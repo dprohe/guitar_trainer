@@ -185,6 +185,10 @@ export class Repository {
     return this.saveLocalSetting(`file/${fileId}`, path)
   }
 
+  async forgetFile(fileId: string): Promise<void> {
+    await this.db.local.delete(`file/${fileId}`)
+  }
+
   async filePaths(): Promise<{ id: string; path: string }[]> {
     const rows = await this.db.local.where('key').startsWith('file/').toArray()
     return rows.map((r) => ({ id: r.key.slice('file/'.length), path: JSON.parse(r.value) as string }))
@@ -197,6 +201,15 @@ export class Repository {
     const id = crypto.randomUUID()
     await this.saveFilePath(id, path)
     return id
+  }
+
+  /** Every file that a song, lick or backing track needs, by its id, whether or not it is here. Several licks may share one. */
+  async usedFiles(): Promise<Map<string, { name: string; title: string }>> {
+    const used = new Map<string, { name: string; title: string }>()
+    for (const { source, title, deleted } of (await this.db.media.toArray()).sort((a, b) => a.createdAt - b.createdAt)) {
+      if (!deleted && 'fileId' in source && !used.has(source.fileId)) used.set(source.fileId, { name: source.name, title: title || source.name })
+    }
+    return used
   }
 
   /** Files used by songs, licks or backing tracks from another device that are not linked here yet, by lower-case name. */

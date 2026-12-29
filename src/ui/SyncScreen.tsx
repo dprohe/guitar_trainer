@@ -5,7 +5,10 @@ import {
 } from '../core/sync/merge'
 import { dayKey } from '../core/stats/stats'
 import type { Received } from '../data/repository'
+import { listFiles, possibleCopies, type Copy } from '../data/songFiles'
 import { answerPhone, ComputerLink } from '../data/sync'
+import { CopyFiles, type CopyResult } from './CopyFiles'
+import { fileStore, tidyCopies } from './files'
 import { errorText, repository } from './services'
 import { isPhone, postTo, saveFile } from './syncDevice'
 
@@ -18,12 +21,14 @@ const describe = ({ results, songs }: Received) => (results + songs === 0
 interface Waiting {
   mine: Tables
   theirs: Tables
-  /** Sends the combined profiles and this device's data back, if there is someone to send it to */
-  send?: (mine: Tables) => Promise<void>
+  /** The computer, unless this came from a file */
+  link?: ComputerLink
 }
 
 export function SyncScreen({ onChange }: { onChange: () => Promise<void> }) {
   const [waiting, setWaiting] = useState<Waiting>()
+  /** Song files that could follow, on the phone */
+  const [copying, setCopying] = useState<{ link: ComputerLink; copies: Copy[] }>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -46,11 +51,22 @@ export function SyncScreen({ onChange }: { onChange: () => Promise<void> }) {
     setMessage(`Done. ${describe(news)}`)
     await onChange()
   }
-  const combine = async ({ theirs, send }: Waiting, mine: Tables) => {
-    await send?.(mine)
+  const combine = async ({ theirs, link }: Waiting, mine: Tables) => {
+    await link?.send(mine)
     // Includes which profiles belong together.
     await received(await repository.receive(mergeTables(theirs, mine)))
     setWaiting(undefined)
+    await tidyCopies()
+    if (!link?.canCopy) return
+    const computer = await link.files()
+    const copies = await possibleCopies(repository, await listFiles(repository, fileStore), computer)
+    if (copies.length > 0) setCopying({ link, copies })
+    else await link.bye(0)
+  }
+  const copied = ({ copied: n, problems }: CopyResult) => {
+    setCopying(undefined)
+    if (n > 0) setMessage(`Done. Copied ${n} ${n === 1 ? 'file' : 'files'}.`)
+    setError(problems.join(' '))
   }
   /** Asks who is who only when both sides have someone the other has never seen. */
   const begin = async (next: Omit<Waiting, 'mine'>) => {
@@ -86,15 +102,17 @@ export function SyncScreen({ onChange }: { onChange: () => Promise<void> }) {
       onDone={(pairs) => void run(() => combine(waiting, pairs.reduce(
         (tables, [a, b]) => joinProfiles(tables, a, b, Date.now()), waiting.mine)))} />
   }
+  if (copying) return <CopyFiles {...copying} onDone={copied} />
   return (
     <>
       {error && <p role="alert" className="error">{error}</p>}
       {message && <p role="status">{message}</p>}
-      {window.desktop && <Computer onReceived={(news) => void received(news)} onError={setError} onStart={() => { setError(''); setMessage('') }} />}
+      {window.desktop && <Computer onReceived={(news) => void received(news)}
+        onCopied={(n) => setMessage(`Done. Copied ${n} ${n === 1 ? 'file' : 'files'}. Those from the phone are in the folder “Guitar Trainer” inside Music.`)} onError={setError} onStart={() => { setError(''); setMessage('') }} />}
       {isPhone() && (
         <PhoneForm busy={busy} onCode={(code, address) => void run(async () => {
           const link = new ComputerLink(code, postTo(address))
-          await begin({ theirs: await link.tables(), send: (mine) => link.send(mine) })
+          await begin({ theirs: await link.tables(), link })
         })} />
       )}
       <section>
@@ -107,14 +125,16 @@ export function SyncScreen({ onChange }: { onChange: () => Promise<void> }) {
           <input ref={fileInput} type="file" hidden onChange={load} />
         </div>
       </section>
-      <p className="hint">Results, tempos, songs, sections, setlists and your own patterns are combined. Audio and tab files are
-        not sent: add them on the other device with “Add audio or tab files”, and songs with the same file name find them.</p>
+      <p className="hint">Results, tempos, songs, sections, setlists and your own patterns are combined. After syncing with
+        your phone, you can also copy audio and tab files. A saved file does not hold those: add them on the other device with
+        “Add audio or tab files”, and songs with the same file name find them.</p>
     </>
   )
 }
 
-function Computer({ onReceived, onError, onStart }: {
+function Computer({ onReceived, onCopied, onError, onStart }: {
   onReceived: (news: Received) => void
+  onCopied: (files: number) => void
   onError: (text: string) => void
   onStart: () => void
 }) {
@@ -123,19 +143,26 @@ function Computer({ onReceived, onError, onStart }: {
   const [chosen, setChosen] = useState(0)
   const use = useRef<(index: number) => void>(() => undefined)
   const running = useRef(false)
+  /** Set once progress is synced and song files may follow; holds the title of the one on its way */
+  const [following, setFollowing] = useState<string>()
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const stop = () => {
     running.current = false
+    clearTimeout(timer.current)
     setCodes(undefined)
+    setFollowing(undefined)
     void window.desktop!.stopSync()
   }
-  useEffect(() => () => { if (running.current) void window.desktop!.stopSync() }, [])
+  useEffect(() => () => {
+    clearTimeout(timer.current)
+    if (running.current) void window.desktop!.stopSync()
+  }, [])
   // Nobody should be able to connect to a computer that was left waiting.
-  useEffect(() => {
-    if (!codes) return
-    const timer = setTimeout(stop, 10 * 60_000)
-    return () => clearTimeout(timer)
-  }, [codes])
+  const wait = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(stop, 10 * 60_000)
+  }
 
   const start = async () => {
     onStart()
@@ -150,14 +177,23 @@ function Computer({ onReceived, onError, onStart }: {
       const all = addresses.map((address) => makeCode(address, random))
       for (const code of all) {
         answers.set(code, answerPhone(repository, code, {
-          received: (news) => { stop(); onReceived(news) },
+          received: (news, more) => {
+            if (more) { wait(); setFollowing('') } else stop()
+            onReceived(news)
+          },
           tooManyGuesses: () => { stop(); onError('Too many wrong codes were tried. Start again for a new one.') },
-        }))
+          copying: (id) => {
+            wait()
+            void repository.usedFiles().then((used) => { if (running.current) setFollowing(used.get(id)?.title ?? '') })
+          },
+          finished: (files) => { stop(); if (files > 0) onCopied(files) },
+        }, fileStore))
       }
       use.current = (index) => { current = all[index]! }
       use.current(0)
       setChosen(0)
       setCodes(all)
+      wait()
     } catch (e) {
       stop()
       onError(/EADDRINUSE/.test(errorText(e)) ? 'Another program is using the connection that syncing needs (port 41739).' : errorText(e))
@@ -173,6 +209,11 @@ function Computer({ onReceived, onError, onStart }: {
           <button className="primary" onClick={() => void start()}>Show a code</button>
           <p className="hint">The first time, Windows may ask whether to allow this app on your network. If your Wi-Fi is set up as a
             public network in Windows, public networks have to be ticked too.</p>
+        </>
+      ) : following !== undefined ? (
+        <>
+          <p data-testid="following">{following ? `Copying “${following}”…` : 'Progress is synced. You can choose on the phone which songs to copy.'}</p>
+          <button onClick={stop}>Stop</button>
         </>
       ) : (
         <>

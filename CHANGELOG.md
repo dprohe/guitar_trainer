@@ -10,6 +10,7 @@
 - Quizzes ask more often about your weak spots
 - A strumming trainer in Technique, with ready-made strums and your own
 - Wrong scores, quiz answers, earlier sessions, your own progressions and profiles can be deleted
+- Audio and tab files can be copied between phone and computer after syncing
 - Backing tracks made from a chord progression, with guitar, bass and drums, in Improv
 - A tuner, next to the metronome in Technique, with common alternate tunings
 

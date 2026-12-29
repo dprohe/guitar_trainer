@@ -1,5 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { fileTypeOf, type FileType } from '../core/library/fileTypes'
+import { fromBase64, toBase64 } from '../core/sync/base64'
+import type { FileStore } from '../data/songFiles'
 import { repository } from './services'
 
 export type { FileType }
@@ -22,6 +24,10 @@ declare global {
     desktop?: {
       pickFiles(many: boolean, type: FileType | 'any'): Promise<Omit<PickedFile, 'name'>[]>
       fileExists(path: string): Promise<boolean>
+      fileSize: FileStore['size']
+      readFile: FileStore['read']
+      /** Puts finished files in a folder of the app inside Music */
+      writeFile: FileStore['write']
       /** Listens for the phone and returns this computer's addresses, likeliest first */
       startSync(answer: (bytes: Uint8Array<ArrayBuffer>) => Promise<Uint8Array<ArrayBuffer> | null>): Promise<string[]>
       stopSync(): Promise<void>
@@ -34,6 +40,13 @@ interface MediaFiles {
   pick(options: { many: boolean; audioOnly: boolean }): Promise<{ files: { path: string; name: string }[] }>
   keep(options: { path: string }): Promise<void>
   exists(options: { path: string }): Promise<{ exists: boolean }>
+  /** `size` is missing if the file cannot be read */
+  size(options: { path: string }): Promise<{ size?: number }>
+  read(options: { path: string; from: number; length: number }): Promise<{ data: string }>
+  /** `path` is there once the file is complete. It is kept in the app's own storage. */
+  write(options: { id: string; name: string; from: number; size: number; data: string }): Promise<{ path?: string }>
+  /** Deletes a file that `write` made; others are left alone */
+  discard(options: { path: string }): Promise<void>
 }
 const phone = registerPlugin<MediaFiles>('MediaFiles')
 const onPhone = () => Capacitor.isNativePlatform()
@@ -94,6 +107,28 @@ async function readTags(path: string, name: string): Promise<Pick<PickedFile, 't
 async function fileExists(path: string): Promise<boolean> {
   if (onPhone()) return (await phone.exists({ path })).exists
   return (await window.desktop?.fileExists(path)) ?? false
+}
+
+export const fileStore: FileStore = {
+  size: async (path) => (onPhone() ? (await phone.size({ path })).size : await window.desktop?.fileSize(path)) ?? null,
+  read: async (path, from, length) => (onPhone()
+    ? fromBase64((await phone.read({ path, from, length })).data) : window.desktop!.readFile(path, from, length)),
+  write: async (piece) => (onPhone()
+    ? (await phone.write({ ...piece, data: toBase64(piece.data) })).path ?? null : window.desktop!.writeFile(piece)),
+}
+
+/**
+ * Copied files are in the phone app's own storage, where nobody could find and delete them. So they go when nothing
+ * uses them any more. On Windows they are in the Music folder, and belong to the user.
+ */
+export async function tidyCopies(): Promise<void> {
+  if (!onPhone()) return
+  const used = await repository.usedFiles()
+  for (const { id, path } of await repository.filePaths()) {
+    if (used.has(id) || !path.startsWith('file://')) continue
+    await phone.discard({ path })
+    await repository.forgetFile(id)
+  }
 }
 
 export const fileUrl = (path: string) =>

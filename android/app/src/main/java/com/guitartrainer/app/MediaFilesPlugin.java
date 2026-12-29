@@ -8,6 +8,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -17,10 +18,19 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Lets the app link to audio and tab files without copying them, and keeps access after a restart. */
+/**
+ * Lets the app link to audio and tab files without copying them, and keeps access after a restart. Files from the
+ * computer are the exception: they are stored in the app's own folder.
+ */
 @CapacitorPlugin(name = "MediaFiles")
 public class MediaFilesPlugin extends Plugin {
 
@@ -92,6 +102,87 @@ public class MediaFilesPlugin extends Plugin {
         JSObject answer = new JSObject();
         answer.put("exists", exists);
         call.resolve(answer);
+    }
+
+    @PluginMethod
+    public void size(PluginCall call) {
+        JSObject answer = new JSObject();
+        try (ParcelFileDescriptor file = resolver().openFileDescriptor(Uri.parse(call.getString("path", "")), "r")) {
+            if (file != null && file.getStatSize() >= 0) answer.put("size", file.getStatSize());
+        } catch (Exception e) {
+            Logger.debug("Linked file cannot be opened: " + e.getMessage());
+        }
+        call.resolve(answer);
+    }
+
+    @PluginMethod
+    public void read(PluginCall call) {
+        ByteBuffer data = ByteBuffer.allocate(call.getInt("length", 0));
+        try (
+            ParcelFileDescriptor file = resolver().openFileDescriptor(Uri.parse(call.getString("path", "")), "r");
+            FileInputStream in = new FileInputStream(file.getFileDescriptor())
+        ) {
+            FileChannel channel = in.getChannel().position(numberIn(call, "from"));
+            while (data.hasRemaining() && channel.read(data) >= 0);
+        } catch (Exception e) {
+            call.reject("This file cannot be read.", e);
+            return;
+        }
+        JSObject answer = new JSObject();
+        answer.put("data", Base64.encodeToString(data.array(), 0, data.position(), Base64.NO_WRAP));
+        call.resolve(answer);
+    }
+
+    /** Collects the pieces of a file from the computer. Android clears the cache by itself if a copy is never finished. */
+    @PluginMethod
+    public void write(PluginCall call) {
+        String id = call.getString("id", "");
+        String name = call.getString("name", "");
+        String extension = name.substring(name.lastIndexOf('.') + 1);
+        if (!id.matches("[\\w-]+") || !extension.matches("\\w+")) {
+            call.reject("Unexpected file");
+            return;
+        }
+        long from = numberIn(call, "from");
+        long size = numberIn(call, "size");
+        File part = new File(getContext().getCacheDir(), id + ".part");
+        JSObject answer = new JSObject();
+        try {
+            if (from > 0 && part.length() != from) throw new IOException("A piece is missing");
+            try (FileOutputStream out = new FileOutputStream(part, from > 0)) {
+                out.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
+            }
+            if (part.length() >= size) {
+                File file = new File(copies(), id + "." + extension);
+                if (part.length() > size || !(copies().isDirectory() || copies().mkdirs()) || !part.renameTo(file)) {
+                    throw new IOException("The file could not be put in place");
+                }
+                answer.put("path", Uri.fromFile(file).toString());
+            }
+        } catch (IOException | RuntimeException e) {
+            part.delete();
+            call.reject("The file could not be saved. Is there enough space on this phone?", e);
+            return;
+        }
+        call.resolve(answer);
+    }
+
+    /** Only deletes files that came from the computer. */
+    @PluginMethod
+    public void discard(PluginCall call) {
+        String path = Uri.parse(call.getString("path", "")).getPath();
+        File file = new File(path == null ? "" : path);
+        if (copies().equals(file.getParentFile())) file.delete();
+        call.resolve();
+    }
+
+    private File copies() {
+        return new File(getContext().getFilesDir(), "songs");
+    }
+
+    /** Whole numbers may arrive as either kind, depending on their size. */
+    private static long numberIn(PluginCall call, String name) {
+        return ((Number) call.getData().opt(name)).longValue();
     }
 
     private ContentResolver resolver() {

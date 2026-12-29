@@ -3,8 +3,8 @@ const dgram = require('node:dgram')
 const net = require('node:net')
 const os = require('node:os')
 
-// The phone app uses the same number.
-const PORT = 41739
+// The phone app uses the same number. Tests that run at the same time each need their own.
+const PORT = Number(process.env.GUITAR_TRAINER_SYNC_PORT) || 41739
 const MAX_BYTES = 64 * 1024 * 1024
 /** Tests only listen to this computer, which also keeps Windows from asking about the firewall. */
 const ONLY_HOST = process.env.GUITAR_TRAINER_SYNC_HOST
