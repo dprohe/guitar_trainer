@@ -4,6 +4,7 @@ import type { Step } from '../../core/session/plan'
 import { totalSeconds, type SessionRecord } from '../../core/session/record'
 import { DEFAULT_WEIGHTS, describeBlock, newBlock, type SessionTemplate } from '../../core/session/template'
 import { dayKey } from '../../core/stats/stats'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { Calendar } from './Calendar'
 import { loadActivities, minutes } from './load'
@@ -83,7 +84,8 @@ export function SessionsScreen({ profileId, onRunning }: Props) {
         {place.at === 'calendar' ? <Calendar profileId={profileId} activities={data.activities} /> : place.at === 'history' ? (
           <>
             {data.history.length === 0 && <p>No sessions yet.</p>}
-            {data.history.map((s) => <Past key={s.id} session={s} />)}
+            {data.history.map((s) => <Past key={s.id} session={s}
+              onDelete={() => { repository.deleteSession(s.id).then(reload, (e: unknown) => setError(errorText(e))) }} />)}
           </>
         ) : (
           <>
@@ -107,12 +109,13 @@ export function SessionsScreen({ profileId, onRunning }: Props) {
   )
 }
 
-function Past({ session }: { session: SessionRecord }) {
+function Past({ session, onDelete }: { session: SessionRecord; onDelete: () => void }) {
   const [open, setOpen] = useState(false)
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{dayKey(session.startedAt)} · {session.name} · {minutes(totalSeconds(session.steps))}</summary>
-      {open && <SessionResults session={session} />}
+      {open && <><SessionResults session={session} />
+        <DeleteButton label="Delete from history" note="Scores and answers from it stay." onDelete={onDelete} /></>}
     </details>
   )
 }

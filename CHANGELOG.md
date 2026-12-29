@@ -9,6 +9,7 @@
 - Sessions see that a song at low speed is not finished; how they choose can be changed under **Advanced**
 - Quizzes ask more often about your weak spots
 - A strumming trainer in Technique, with ready-made strums and your own
+- Wrong scores, quiz answers, earlier sessions, your own progressions and profiles can be deleted
 - Backing tracks made from a chord progression, with guitar, bass and drums, in Improv
 - A tuner, next to the metronome in Technique, with common alternate tunings
 

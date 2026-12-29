@@ -36,6 +36,8 @@ export interface CustomProgression {
   id: string
   text: string
   createdAt: number
+  /** Kept as a marker, so that a later sync does not bring it back */
+  deleted?: boolean
 }
 
 /** One self-assessed pass. Append-only, like attempts; songs will use the same table. */

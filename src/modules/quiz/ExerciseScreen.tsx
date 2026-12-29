@@ -33,6 +33,8 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
   const [tone, setTone] = useState<Tone>('pluck')
   /** What the quiz learns from, so that it can ask more about weak spots */
   const [focus, setFocus] = useState<{ focus: Focus; on: boolean }>()
+  /** Changes when answers were deleted, so that the quiz forgets them too */
+  const [version, setVersion] = useState(0)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
       current = false
       stopAudio()
     }
-  }, [profileId, exercise, inSession])
+  }, [profileId, exercise, inSession, version])
 
   const change = (next: QuizSettings) => {
     setSettings(next)
@@ -92,8 +94,8 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
       </div>
       {view === 'setup'
         ? <Setup exercise={exercise} settings={settings} custom={custom} onChange={change}
-            onCustomAdded={(text) => setCustom([...custom, text])} onStart={() => show('quiz')} />
-        : <Progress profileId={profileId} exercise={exercise} custom={custom} />}
+            onCustomAdded={(text) => setCustom([...custom, text])} onCustomDeleted={(text) => setCustom(custom.filter((c) => c !== text))} onStart={() => show('quiz')} />
+        : <Progress profileId={profileId} exercise={exercise} custom={custom} onDeleted={() => setVersion((v) => v + 1)} />}
     </>
   )
 }

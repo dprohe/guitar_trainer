@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { MediaItem, Setlist } from '../../core/library/media'
 import { useBack } from '../../ui/back'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { MediaScreen } from './MediaScreen'
 
@@ -86,7 +87,7 @@ function Editor({ start, songs, isNew, onDone }: { start: Setlist; songs: MediaI
       <div className="row">
         <button className="primary" onClick={() => void run(repository.saveSetlist(list))}>Save</button>
         <button onClick={onDone}>Cancel</button>
-        {!isNew && <button onClick={() => void run(repository.deleteSetlist(list.id))}>Delete setlist</button>}
+        {!isNew && <DeleteButton label="Delete setlist" note="The songs stay." onDelete={() => void run(repository.deleteSetlist(list.id))} />}
       </div>
     </section>
   )

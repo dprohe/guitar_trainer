@@ -29,7 +29,7 @@ When the time is up, the current question or repeat is finished first. After any
 give a score before the app moves on; **Wait** holds it there. You can pause, add 2 minutes, skip ahead or stop early.
 If something takes longer, later timed activities get shorter. Songs are played to the end.
 
-Your answers and scores count like any others. **History** shows earlier sessions.
+Your answers and scores count like any others. **History** shows earlier sessions, and lets you delete them.
 
 ## Making your own
 

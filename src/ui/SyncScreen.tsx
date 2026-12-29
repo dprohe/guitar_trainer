@@ -100,7 +100,7 @@ export function SyncScreen({ onChange }: { onChange: () => Promise<void> }) {
       <section>
         <h2>Use a file</h2>
         <p>Save all progress to a file, as a backup or to move it by USB or an online drive. Loading a file adds what is in
-          it and never removes results.</p>
+          it. What you deleted stays deleted.</p>
         <div className="row">
           <button disabled={busy} onClick={() => void save()}>Save to a file</button>
           <button disabled={busy} onClick={() => fileInput.current?.click()}>Load from a file</button>

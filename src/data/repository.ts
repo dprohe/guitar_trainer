@@ -10,7 +10,7 @@ import {
   currentProfiles, keyOf, mergeTables, profileFinder, TABLE_NAMES, type Row, type Tables,
 } from '../core/sync/merge'
 import { TONES, type Tone } from '../audio/tones'
-import { customToPattern, type CustomPattern } from '../core/technique/customPattern'
+import { customId, customToPattern, type CustomPattern } from '../core/technique/customPattern'
 import { checkStrum, type SavedStrum } from '../core/technique/strumming'
 import { TrainerDb, type Attempt, type Play, type Profile, type Rating } from './db'
 
@@ -23,6 +23,9 @@ export interface Received {
 }
 
 export type NewAttempt = Omit<Attempt, 'id' | 'deviceId' | 'at'>
+
+/** Tables whose rows belong to one profile */
+const OWNED = ['attempts', 'ratings', 'plays', 'sessions', 'settings', 'preferences'] as const
 
 export class Repository {
   constructor(private readonly db = new TrainerDb()) {}
@@ -41,9 +44,11 @@ export class Repository {
   async loadProfiles(): Promise<{ profiles: Profile[]; active: Profile }> {
     return this.db.transaction('rw', this.db.profiles, this.db.local, async () => {
       let profiles = await this.db.profiles.toArray()
-      if (profiles.length === 0) {
-        profiles = [{ id: crypto.randomUUID(), name: 'Player 1', createdAt: Date.now() }]
-        await this.db.profiles.bulkAdd(profiles)
+      // Also when each of two devices deleted the profile that the other one kept.
+      if (currentProfiles(profiles).length === 0) {
+        const first = { id: crypto.randomUUID(), name: 'Player 1', createdAt: Date.now() }
+        await this.db.profiles.add(first)
+        profiles = [...profiles, first]
       }
       const find = profileFinder(profiles)
       profiles = currentProfiles(profiles).sort((a, b) => a.createdAt - b.createdAt)
@@ -67,6 +72,17 @@ export class Repository {
     await this.db.profiles.update(id, { name: cleanName(name), updatedAt: Date.now() })
   }
 
+  /** With everything that belongs to it. Songs and patterns stay, since all profiles share them. */
+  async deleteProfile(id: string): Promise<void> {
+    await this.db.transaction('rw', [...TABLE_NAMES, 'takes', 'sounds'], async () => {
+      const others = currentProfiles(await this.db.profiles.toArray()).filter((p) => p.id !== id)
+      if (others.length === 0) throw new Error('This is the only profile. Add another one first.')
+      await this.db.profiles.update(id, { deleted: true, updatedAt: Date.now() })
+      for (const name of OWNED) await this.db.table<Row>(name).filter((row) => row.profileId === id).delete()
+      await this.deleteTakes(await this.db.takes.filter((t) => t.profileId === id).primaryKeys())
+    })
+  }
+
   async addAttempt(attempt: NewAttempt): Promise<void> {
     const deviceId = await this.deviceId()
     await this.db.attempts.add({ ...attempt, id: crypto.randomUUID(), deviceId, at: Date.now() })
@@ -74,6 +90,15 @@ export class Repository {
 
   attempts(profileId: string, module: string, exercise: string): Promise<Attempt[]> {
     return this.db.attempts.where({ profileId, module, exercise }).toArray()
+  }
+
+  deleteAttempts(ids: readonly string[]): Promise<void> {
+    return this.markDeleted('attempts', ids)
+  }
+
+  /** Leaves only a marker, without which a sync would bring the row back. No query by profile finds it. */
+  private async markDeleted(table: 'attempts' | 'ratings' | 'sessions', ids: readonly string[]): Promise<void> {
+    await this.db.table(table).bulkPut(ids.map((id) => ({ id, deleted: true })))
   }
 
   async settings(profileId: string, exercise: string): Promise<QuizSettings | undefined> {
@@ -105,6 +130,10 @@ export class Repository {
   async ratings(profileId: string, module: string, itemId?: string): Promise<Rating[]> {
     const found = await this.db.ratings.where(itemId ? { profileId, module, itemId } : { profileId, module }).toArray()
     return found.sort((a, b) => a.at - b.at)
+  }
+
+  deleteRating(id: string): Promise<void> {
+    return this.markDeleted('ratings', [id])
   }
 
   async preference<T>(profileId: string, key: string, fallback: T): Promise<T> {
@@ -193,8 +222,12 @@ export class Repository {
     await this.db.patterns.put({ ...pattern, name: pattern.name.trim(), updatedAt: Date.now() })
   }
 
+  /** With its recordings, like a song. */
   async deletePattern(id: string): Promise<void> {
-    await this.db.patterns.update(id, { deleted: true, updatedAt: Date.now() })
+    await this.db.transaction('rw', this.db.patterns, this.db.takes, this.db.sounds, async () => {
+      await this.db.patterns.update(id, { deleted: true, updatedAt: Date.now() })
+      await this.deleteTakes(await this.db.takes.where({ itemId: customId(id) }).primaryKeys())
+    })
   }
 
   async strums(): Promise<SavedStrum[]> {
@@ -322,8 +355,13 @@ export class Repository {
     return (await this.db.sessions.where({ profileId }).toArray()).sort((a, b) => b.startedAt - a.startedAt)
   }
 
+  /** Answers and scores given during it stay. */
+  deleteSession(id: string): Promise<void> {
+    return this.markDeleted('sessions', [id])
+  }
+
   async customProgressions(): Promise<string[]> {
-    const all = await this.db.progressions.toArray()
+    const all = (await this.db.progressions.toArray()).filter((p) => !p.deleted)
     // Two devices may have added the same one before syncing.
     return [...new Set(all.sort((a, b) => a.createdAt - b.createdAt).map((p) => p.text))]
   }
@@ -343,6 +381,11 @@ export class Repository {
     return text
   }
 
+  /** Also a second copy that came from another device. */
+  async deleteProgression(text: string): Promise<void> {
+    await this.db.progressions.filter((p) => p.text === text).modify({ deleted: true })
+  }
+
   /** Everything that syncs, which is all but the facts about this device. */
   async allTables(): Promise<Tables> {
     return this.db.transaction('r', TABLE_NAMES, async () =>
@@ -351,7 +394,7 @@ export class Repository {
 
   /** Adds what another device has. Either all of it is saved or none. */
   async receive(theirs: Tables): Promise<Received> {
-    return this.db.transaction('rw', [...TABLE_NAMES, 'takes'], async () => {
+    return this.db.transaction('rw', [...TABLE_NAMES, 'takes', 'sounds'], async () => {
       const mine = await this.allTables()
       const merged = mergeTables(mine, theirs)
       const news = {} as Record<(typeof TABLE_NAMES)[number], number>
@@ -362,7 +405,7 @@ export class Repository {
         const known = new Set(mine[name].map((row) => String(key(row))))
         const kept = new Set(merged[name].map((row) => String(key(row))))
         const different = merged[name].filter((row) => !before.has(row))
-        news[name] = name === 'media' ? different.length : different.filter((row) => !known.has(String(key(row)))).length
+        news[name] = name === 'media' ? different.length : different.filter((row) => !row.deleted && !known.has(String(key(row)))).length
         // Settings move to another key when their profile is joined to another.
         await table.bulkDelete(mine[name].map(key).filter((k) => !kept.has(String(k))))
         await table.bulkPut(different)
@@ -370,6 +413,10 @@ export class Repository {
       // Recordings do not sync, but they do follow their profile when it is joined to another.
       const find = profileFinder(merged.profiles as unknown as Profile[])
       await this.db.takes.toCollection().modify((take) => { take.profileId = find(take.profileId) })
+      // They go along with what was deleted on the other device.
+      const gone = new Set([...merged.profiles, ...merged.media].filter((row) => row.deleted).map((row) => row.id))
+      for (const p of merged.patterns) if (p.deleted) gone.add(customId(p.id as string))
+      await this.deleteTakes(await this.db.takes.filter((t) => gone.has(t.profileId) || gone.has(t.itemId)).primaryKeys())
       return { results: news.attempts + news.ratings + news.plays, songs: news.media }
     })
   }

@@ -5,6 +5,7 @@ import {
   type SavedStrum, type StrumSpec, type Strumming,
 } from '../../core/technique/strumming'
 import { parseShapeId, shapeSymbol } from '../../core/theory/chordShapes'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { StrumGrid } from './StrumGrid'
 
@@ -32,17 +33,15 @@ export function StrumPicker({ start, saved: savedAtFirst, ownChords, onOpen }: P
   const [choice, setChoice] = useState(start)
   const [saved, setSaved] = useState(savedAtFirst)
   const [name, setName] = useState('')
-  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const change = (part: Partial<StrumSpec>) => {
     setError('')
-    setConfirming(false)
     setChoice({ ...choice, ...part })
   }
   const ready = findStrum(STRUMS_READY, choice)
   const own = findStrum(saved, choice)
   const run = (action: Promise<void>) => {
-    action.then(() => repository.strums()).then((next) => { setSaved(next); setName(''); setConfirming(false) },
+    action.then(() => repository.strums()).then((next) => { setSaved(next); setName(''); },
       (e: unknown) => setError(errorText(e)))
   }
   const numbers = Array.from({ length: STRUM_BEATS.max - STRUM_BEATS.min + 1 }, (_, i) => STRUM_BEATS.min + i)
@@ -102,9 +101,7 @@ export function StrumPicker({ start, saved: savedAtFirst, ownChords, onOpen }: P
       <div className="row">
         <button className="primary" disabled={empty} onClick={() => onOpen(strumId(choice), choice)}>Practice this strum</button>
         <button disabled={empty} onClick={() => change({ steps: '.'.repeat(choice.steps.length) })}>Clear</button>
-        {own && !ready && (confirming
-          ? <button className="danger" onClick={() => run(repository.deleteStrum(own.id))}>Really delete</button>
-          : <button onClick={() => setConfirming(true)}>Delete “{own.name}”</button>)}
+        {own && !ready && <DeleteButton key={own.id} label={`Delete “${own.name}”`} onDelete={() => run(repository.deleteStrum(own.id))} />}
       </div>
       {!ready && !own && !empty && (
         <form className="row" onSubmit={(e) => {

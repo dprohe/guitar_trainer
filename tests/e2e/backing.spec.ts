@@ -60,7 +60,7 @@ test('a backing track is made from chords, played, moved to another key and used
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('phone.png') })
   await button(/^Stop/).click()
-  await button('Details').click()
+  await button('Edit or delete').click()
   await page.getByLabel('Ready-made chords').selectOption('Dorian vamp')
   await button('Save').click()
   await expect(page.getByRole('heading', { name: 'Dorian vamp in E' })).toBeVisible()

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatTime } from '../../core/library/media'
 import { listeningGain, PEAKS_PER_SECOND, repeatAt, repeatsOf, type Take } from '../../core/recording/take'
 import { dayKey } from '../../core/stats/stats'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { saveFile } from '../../ui/syncDevice'
 
@@ -31,7 +32,6 @@ export function TakePlayer({ take, name, blocked, onChanged, onError }: Props) {
   const [rate, setRate] = useState(1)
   const [score, setScore] = useState('')
   const [kept, setKept] = useState(take.kept)
-  const [confirming, setConfirming] = useState(false)
   const repeats = useMemo(() => repeatsOf({ ...take, shift }), [take, shift])
   const current = repeatAt(repeats, now)!
   const report = useCallback((e: unknown) => onError(errorText(e)), [onError])
@@ -195,9 +195,7 @@ export function TakePlayer({ take, name, blocked, onChanged, onError }: Props) {
           repository.updateTake(take.id, { kept: e.target.checked }).then(onChanged, report)
         }} /> Keep</label>
         <button onClick={() => void save()}>Save as a file</button>
-        {confirming
-          ? <button className="danger" onClick={() => void repository.deleteTakes([take.id]).then(onChanged, report)}>Really delete</button>
-          : <button onClick={() => setConfirming(true)}>Delete</button>}
+        <DeleteButton onDelete={() => void repository.deleteTakes([take.id]).then(onChanged, report)} />
       </div>
       {!kept && <p className="hint">Only the last three recordings stay unless you mark them to keep.</p>}
     </div>

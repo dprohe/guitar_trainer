@@ -10,6 +10,8 @@ export interface ProfileRow {
   updatedAt?: number
   /** Set when this turned out to be the same person as another profile. Kept so that older copies still find it. */
   mergedInto?: string
+  /** Kept as a marker, so that a later sync does not bring the profile back */
+  deleted?: boolean
 }
 
 const number = (value: unknown) => (typeof value === 'number' ? value : 0)
@@ -17,23 +19,23 @@ const changed = (row: Row) => number(row.updatedAt ?? row.createdAt)
 /** Written once and never changed */
 const fixed = () => 0
 
-/** What identifies a row, and which of two versions of it is newer. */
+/** What identifies a row, and which of two versions of it is newer. With `final`, a deleted row stays deleted whatever its age. */
 const TABLES = {
-  profiles: { key: ['id'], age: changed },
-  attempts: { key: ['id'], age: fixed },
-  ratings: { key: ['id'], age: fixed },
+  profiles: { key: ['id'], age: changed, final: true },
+  attempts: { key: ['id'], age: fixed, final: true },
+  ratings: { key: ['id'], age: fixed, final: true },
   plays: { key: ['id'], age: fixed },
   // Saved again after every activity.
-  sessions: { key: ['id'], age: (row: Row) => number(row.endedAt) },
+  sessions: { key: ['id'], age: (row: Row) => number(row.endedAt), final: true },
   settings: { key: ['profileId', 'exercise'], age: changed },
   preferences: { key: ['profileId', 'key'], age: changed },
-  progressions: { key: ['id'], age: fixed },
+  progressions: { key: ['id'], age: fixed, final: true },
   patterns: { key: ['id'], age: changed },
   strums: { key: ['id'], age: changed },
   media: { key: ['id'], age: changed },
   setlists: { key: ['id'], age: changed },
   templates: { key: ['id'], age: changed },
-} satisfies Record<string, { key: string[]; age: (row: Row) => number }>
+} satisfies Record<string, { key: string[]; age: (row: Row) => number; final?: boolean }>
 
 export type TableName = keyof typeof TABLES
 export type Tables = Record<TableName, Row[]>
@@ -58,20 +60,24 @@ export function profileFinder(profiles: readonly ProfileRow[]): (id: string) => 
   }
 }
 
-/** The profiles to show: those that were not joined to another. */
+/** The profiles to show: those that were not deleted or joined to another. */
 export function currentProfiles<T extends ProfileRow>(profiles: readonly T[]): T[] {
   const find = profileFinder(profiles)
-  return profiles.filter((p) => find(p.id) === p.id)
+  return profiles.filter((p) => !p.deleted && find(p.id) === p.id)
 }
 
 const text = (row: Row) => JSON.stringify(Object.entries(row).sort(([a], [b]) => (a < b ? -1 : 1)))
 
 function newest(table: TableName, rows: readonly Row[]): Row[] {
-  const { age } = TABLES[table]
+  const { age, final = false }: { age: (row: Row) => number; final?: boolean } = TABLES[table]
   const found = new Map<string, Row>()
   for (const row of rows) {
     const key = JSON.stringify(keyOf(table, row))
     const other = found.get(key)
+    if (final && other && Boolean(row.deleted) !== Boolean(other.deleted)) {
+      if (row.deleted) found.set(key, row)
+      continue
+    }
     const difference = other ? age(row) - age(other) : 1
     // Without dates to go by, both devices still have to pick the same one.
     if (difference > 0 || (difference === 0 && age !== fixed && text(row) > text(other!))) found.set(key, row)
@@ -88,9 +94,10 @@ export function mergeTables(mine: Tables, theirs: Tables): Tables {
     const profileId = find(row.profileId)
     return profileId === row.profileId ? row : { ...row, profileId }
   }
+  const gone = new Set(profiles.filter((p) => p.deleted).map((p) => p.id))
   const merged = { profiles } as Tables
   for (const table of TABLE_NAMES) {
-    if (table !== 'profiles') merged[table] = newest(table, [...mine[table], ...theirs[table]].map(settle))
+    if (table !== 'profiles') merged[table] = newest(table, [...mine[table], ...theirs[table]].map(settle).filter((row) => !gone.has(row.profileId)))
   }
   return merged
 }

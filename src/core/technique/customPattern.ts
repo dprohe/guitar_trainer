@@ -22,6 +22,9 @@ export function parseCell(text: string): { fret: number; slur?: 'h' | 'p' } | un
   return { fret: Number(m[2]), ...(slur ? { slur } : {}) }
 }
 
+/** The id under which it is played, scored and recorded */
+export const customId = (id: string) => `custom|${id}`
+
 export function customToPattern(c: CustomPattern): Pattern {
   const total = c.bars * c.beatsPerBar * c.stepsPerBeat
   const found: { string: number; step: number; fret: number; slur?: 'h' | 'p' }[] = []
@@ -45,7 +48,7 @@ export function customToPattern(c: CustomPattern): Pattern {
       ...(f.slur ? {} : { stroke: picked.indexOf(step) % 2 === 0 ? 'down' as const : 'up' as const }),
     }
   })
-  return { id: `custom|${c.id}`, name: c.name.trim(), beatsPerBar: c.beatsPerBar, bars: c.bars, notes, defaultTempo: 60 }
+  return { id: customId(c.id), name: c.name.trim(), beatsPerBar: c.beatsPerBar, bars: c.bars, notes, defaultTempo: 60 }
 }
 
 /** Keeps notes at the same musical time when the grid gets finer or coarser. */

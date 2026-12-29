@@ -21,6 +21,7 @@ interface Props {
 export function PatternScreen({ profileId, pattern, onBack, session }: Props) {
   const [view, setView] = useState<'practice' | 'progress'>('practice')
   const [start, setStart] = useState<PlayerStart>()
+  const [corrected, setCorrected] = useState(0)
   const [error, setError] = useState('')
   useBack(onBack)
 
@@ -54,10 +55,10 @@ export function PatternScreen({ profileId, pattern, onBack, session }: Props) {
       <h2>{pattern.name}</h2>
       {error && <p role="alert" className="error">{error}</p>}
       {!session && (
-        <GoalPanel key={view} profileId={profileId} module="technique" itemId={pattern.id} unit="BPM"
+        <GoalPanel key={`${view}/${corrected}`} profileId={profileId} module="technique" itemId={pattern.id} unit="BPM"
           suggested={pattern.defaultTempo + 20} limits={{ min: MIN_TEMPO, max: MAX_TEMPO }} />
       )}
-      {view === 'progress' ? <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" />
+      {view === 'progress' ? <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" onDeleted={() => setCorrected((n) => n + 1)} />
         : start ? <Player profileId={profileId} pattern={pattern} start={start} session={session} /> : <p>Loading…</p>}
     </section>
   )

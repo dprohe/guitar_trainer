@@ -3,6 +3,7 @@ import { changeSteps, parseCell, type CustomPattern } from '../../core/technique
 import { SUBDIVISIONS } from '../../core/technique/scalePatterns'
 import { STRING_NAMES, STRINGS } from '../../core/theory/fretboard'
 import { useBack } from '../../ui/back'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 
 interface Props {
@@ -22,7 +23,6 @@ const numbers = (from: number, to: number) => Array.from({ length: to - from + 1
 
 export function PatternEditor({ start, isNew, onDone }: Props) {
   const [draft, setDraft] = useState(start)
-  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   useBack(onDone)
   const steps = numbers(0, draft.bars * draft.beatsPerBar * draft.stepsPerBeat - 1)
@@ -94,9 +94,7 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
       <div className="row">
         <button className="primary" onClick={() => void run(() => repository.savePattern(draft))}>Save</button>
         <button onClick={onDone}>Cancel</button>
-        {!isNew && (confirming
-          ? <button className="danger" onClick={() => void run(() => repository.deletePattern(draft.id))}>Really delete</button>
-          : <button onClick={() => setConfirming(true)}>Delete</button>)}
+        {!isNew && <DeleteButton note="Its recordings go too." onDelete={() => void run(() => repository.deletePattern(draft.id))} />}
       </div>
     </section>
   )

@@ -3,6 +3,7 @@ import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { MAX_FRET, STRING_NAMES, STRINGS } from '../../core/theory/fretboard'
 import { Toggles } from '../../ui/Toggles'
 import { COMMON_ROOTS } from '../../core/theory/notes'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { HelpButton } from '../help/Help'
 
@@ -12,6 +13,7 @@ interface Props {
   custom: string[]
   onChange: (settings: QuizSettings) => void
   onCustomAdded: (text: string) => void
+  onCustomDeleted: (text: string) => void
   onStart: () => void
 }
 
@@ -33,7 +35,7 @@ const FRET_RANGES: [string, [number, number]][] = [
   ['0 to 4', [0, 4]], ['0 to 11', [0, 11]], ['12 to 24', [12, 24]], ['All', [0, MAX_FRET]],
 ]
 
-export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onStart }: Props) {
+export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onCustomDeleted, onStart }: Props) {
   const items = exercise.catalogue(custom)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -52,6 +54,13 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onS
     } catch (e) {
       setError(errorText(e))
     }
+  }
+
+  const deleteCustom = (gone: string) => {
+    repository.deleteProgression(gone).then(() => {
+      onCustomDeleted(gone)
+      onChange({ ...settings, items: settings.items.filter((i) => i !== gone) })
+    }, (e: unknown) => setError(errorText(e)))
   }
 
   const fretSelect = (label: string, index: 0 | 1) => frets && (
@@ -98,6 +107,18 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onS
           </div>
           <p className="hint">Capitals are major, lower case is minor. Examples: bVII, V7, Imaj7, iiø7, vii°, Vsus4.</p>
           {error && <p role="alert" className="error">{error}</p>}
+          {custom.length > 0 && (
+            <details>
+              <summary>Your own progressions</summary>
+              {custom.map((c) => {
+                const label = items.find((i) => i.id === c)?.label ?? c
+                return (
+                  <div key={c} className="row"><span>{label}</span>
+                    <DeleteButton name={`Delete ${label}`} note="Your answers stay." onDelete={() => deleteCustom(c)} /></div>
+                )
+              })}
+            </details>
+          )}
         </form>
       )}
       {exercise.styles.length > 1 && (

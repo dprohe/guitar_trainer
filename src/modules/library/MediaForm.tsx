@@ -4,6 +4,7 @@ import {
 } from '../../core/library/media'
 import { backingTitle, checkBacking } from '../../core/backing/backing'
 import { useBack } from '../../ui/back'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { BackingFields } from '../backing/BackingFields'
 
@@ -29,7 +30,6 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
     from: start.start === null ? '' : formatTime(start.start), to: start.end === null ? '' : formatTime(start.end),
   })
   const [backing, setBacking] = useState(source.type === 'backing' ? source.backing : undefined)
-  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   useBack(onCancel)
 
@@ -91,10 +91,8 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
       <div className="row">
         <button type="submit" className="primary">Save</button>
         <button type="button" onClick={onCancel}>Cancel</button>
-        {onDeleted && (confirming
-          ? <button type="button" className="danger"
-              onClick={() => void run(async () => { await repository.deleteMedia(start.id); onDeleted() })}>Really delete</button>
-          : <button type="button" onClick={() => setConfirming(true)}>Delete</button>)}
+        {onDeleted && <DeleteButton note="Its recordings go too."
+          onDelete={() => void run(async () => { await repository.deleteMedia(start.id); onDeleted() })} />}
       </div>
     </form>
   )

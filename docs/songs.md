@@ -28,7 +28,7 @@ they are. If a file has moved, the app asks you to find it.
 :alt: The list of songs
 ```
 
-Under **Details** you can add tags and a folder. Use `/` for folders inside folders, such as `Rock/Seventies`. Click a
+Under **Edit or delete** you can add tags and a folder. Use `/` for folders inside folders, such as `Rock/Seventies`. Click a
 column to sort; **Last played** shows what you have not touched in a while.
 
 ## Playing at your own speed

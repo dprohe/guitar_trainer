@@ -21,14 +21,15 @@ What is sent is encrypted with the code, which works for 10 minutes and only onc
 
 ## With a file
 
-**Save to a file** stores all your progress in one file, and **Load from a file** adds it on another device. Loading never
-removes results. It is a good idea to save a file now and then as a backup.
+**Save to a file** stores all your progress in one file, and **Load from a file** adds it on another device. What you
+deleted stays deleted, even if the file still holds it. It is a good idea to save a file now and then as a backup.
 
 ## What is combined
 
 - Answers, scores and sessions from both devices are kept.
 - For tempos, settings, songs and setlists, the newer change stays.
 - Audio and tab files are not sent. Add them on the other device too; songs with the same file name find them.
+- What you delete on one device is also deleted on the other. Both need the same version of the app for that.
 - Recordings, volume, sound and rating keys stay on each device.
 
 If you added the same song separately on both devices, it appears twice. Delete one of them.

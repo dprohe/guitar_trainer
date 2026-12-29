@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import { BANDS, byDay, byTempo, type RatingSummary } from '../../core/technique/history'
+import { dayKey } from '../../core/stats/stats'
 import type { Rating } from '../../data/db'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { TrendChart } from '../../ui/TrendChart'
 
-export function RatingProgress({ profileId, module, itemId, unit }: {
-  profileId: string; module: string; itemId: string; unit: 'BPM' | '%'
+/** How many single scores can be corrected; older ones hardly count any more */
+const SHOWN = 30
+
+export function RatingProgress({ profileId, module, itemId, unit, onDeleted }: {
+  profileId: string; module: string; itemId: string; unit: 'BPM' | '%'; onDeleted: () => void
 }) {
   const withUnit = (value: number | string) => (unit === '%' ? `${value}%` : `${value} ${unit}`)
   const [ratings, setRatings] = useState<Rating[]>()
@@ -25,6 +30,11 @@ export function RatingProgress({ profileId, module, itemId, unit }: {
 
   const tempos = byTempo(ratings)
   const days = byDay(tempo ? ratings.filter((r) => r.tempo === tempo) : ratings)
+  const single = (tempo ? ratings.filter((r) => r.tempo === tempo) : ratings).toReversed().slice(0, SHOWN)
+  const remove = (id: string) => repository.deleteRating(id).then(() => {
+    setRatings(ratings.filter((r) => r.id !== id))
+    onDeleted()
+  }, (e: unknown) => setError(errorText(e)))
   const top = Math.ceil(Math.max(...tempos.map((t) => t.fastest)) / 50) * 50
   return (
     <>
@@ -47,6 +57,24 @@ export function RatingProgress({ profileId, module, itemId, unit }: {
         <Legend />
       </div>
       <ScoreTable heading="Day" rows={[...days].reverse()} label={(r) => r.key} />
+      <details>
+        <summary>Correct a mistake</summary>
+        <p className="hint">Delete a score that you gave by accident. The latest {SHOWN} at most are listed{tempo ? `, at ${withUnit(tempo)}` : ''}.</p>
+        <div className="scroll"><table>
+          <thead><tr><th>Time</th><th className="num">Speed</th><th className="num">Score</th><th /></tr></thead>
+          <tbody>
+            {single.map((r) => {
+              const when = `${dayKey(r.at)} ${new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              return (
+                <tr key={r.id} data-testid="single-score">
+                  <td>{when}</td><td className="num">{withUnit(r.tempo)}</td><td className="num">{r.score}</td>
+                  <td><DeleteButton name={`Delete score ${r.score} from ${when}`} onDelete={() => void remove(r.id)} /></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table></div>
+      </details>
     </>
   )
 }

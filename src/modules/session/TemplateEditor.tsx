@@ -4,6 +4,7 @@ import {
   choosingOf, DEFAULT_WEIGHTS, MAX_AMOUNT, MAX_WEIGHT, newBlock, type Block, type Choosing, type SessionTemplate, type Weights,
 } from '../../core/session/template'
 import { useBack } from '../../ui/back'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { Panel } from '../../ui/Panel'
 import { errorText, repository } from '../../ui/services'
 
@@ -72,7 +73,7 @@ export function TemplateEditor({ start, isNew, activities, onDone }: Props) {
       <div className="row">
         <button className="primary" onClick={() => run(repository.saveTemplate(template))}>Save</button>
         <button onClick={onDone}>Cancel</button>
-        {!isNew && <button onClick={() => run(repository.deleteTemplate(start))}>Delete session</button>}
+        {!isNew && <DeleteButton label="Delete session" note="Its history stays." onDelete={() => run(repository.deleteTemplate(start))} />}
       </div>
     </section>
   )

@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useState } from 'react'
 import { WRONG_ROOT } from '../../core/quiz/common'
 import type { ExerciseDefinition } from '../../core/quiz/types'
-import { confusions, groupBy, summarize, trend, type Summary } from '../../core/stats/stats'
+import { confusions, dayKey, groupBy, summarize, trend, type Summary } from '../../core/stats/stats'
 import type { Attempt } from '../../data/db'
+import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { TrendChart } from '../../ui/TrendChart'
 import { MissMap } from './MissMap'
@@ -11,13 +12,14 @@ interface Props {
   profileId: string
   exercise: ExerciseDefinition
   custom: string[]
+  onDeleted: () => void
 }
 
 const percent = (x: number) => `${Math.round(x * 100)}%`
 const seconds = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1)} s`)
 const DAY = 24 * 60 * 60 * 1000
 
-export function Progress({ profileId, exercise, custom }: Props) {
+export function Progress({ profileId, exercise, custom, onDeleted }: Props) {
   const [loaded, setLoaded] = useState<{ attempts: Attempt[]; at: number }>()
   const [error, setError] = useState('')
   const [days, setDays] = useState(0)
@@ -36,9 +38,18 @@ export function Progress({ profileId, exercise, custom }: Props) {
   if (!loaded) return <p>Loading…</p>
   if (loaded.attempts.length === 0) return <p>No answers yet. Practice a little and your results will appear here.</p>
 
-  const recent = loaded.attempts.filter((a) => days === 0 || a.at >= loaded.at - days * DAY)
+  const recent = loaded.attempts.filter((a) => days === 0 || (days === 1 ? dayKey(a.at) === dayKey(loaded.at) : a.at >= loaded.at - days * DAY))
   const shown = recent.filter((a) =>
     exercise.dimensions.every((d) => !filters[d.id] || a.dimensions[d.id] === filters[d.id]))
+  const remove = () => {
+    const ids = new Set(shown.map((a) => a.id))
+    repository.deleteAttempts([...ids]).then(() => {
+      setLoaded({ ...loaded, attempts: loaded.attempts.filter((a) => !ids.has(a.id)) })
+      setDays(0)
+      setFilters({})
+      onDeleted()
+    }, (e: unknown) => setError(errorText(e)))
+  }
   const labels = new Map([[WRONG_ROOT, 'Another root'], ...exercise.catalogue(custom).map((o) => [o.id, o.label] as const)])
   const label = (id: string) => labels.get(id) ?? id
   const overall = summarize('all', shown)
@@ -51,6 +62,7 @@ export function Progress({ profileId, exercise, custom }: Props) {
       <div className="row">
         <label>Period{' '}
           <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <option value={1}>Today</option>
             <option value={7}>Last 7 days</option>
             <option value={30}>Last 30 days</option>
             <option value={0}>All time</option>
@@ -99,6 +111,15 @@ export function Progress({ profileId, exercise, custom }: Props) {
       )}
       <p className="hint">Typical time is the median for correct answers, measured from when the question has been
         fully heard or shown.</p>
+      {shown.length > 0 && (
+        <details>
+          <summary>Delete answers</summary>
+          <p className="hint">For answers that should not count, for example because someone else was playing. This deletes the
+            answers shown above, so choose the period and the rest at the top first.</p>
+          <DeleteButton key={`${days}/${JSON.stringify(filters)}`} onDelete={remove}
+            label={shown.length === 1 ? 'Delete this answer' : `Delete these ${shown.length} answers`} />
+        </details>
+      )}
     </section>
   )
 }

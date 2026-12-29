@@ -20,3 +20,19 @@ The time is measured from when the question has been played, and only right answ
 
 You see the fastest speed you rated each day, and how your scores are spread at each speed and over time. If most scores
 at a speed are 9 or 10, it is time to go faster.
+
+(deleting)=
+## Correcting mistakes
+
+Everything you add can be deleted again. The app always asks first, and there is no undo.
+
+- **Songs, licks and backing tracks:** open one and press **Edit or delete**. This also deletes its recordings.
+- **Your own patterns, setlists and sessions:** press **Edit** next to them.
+- **Your own strums:** choose the strum under **Strumming** in Technique.
+- **Your own progressions:** open **Your own progressions** below the list in Ear training. Answers you gave stay.
+- **A wrong score:** open **Progress** of that song or pattern, then **Correct a mistake** at the bottom.
+- **Quiz answers:** in **Progress** of that exercise, choose a period such as **Today**, then **Delete answers** at the bottom.
+- **Earlier sessions:** open one under **History**. Its scores and answers stay.
+- **Goals:** press the goal of a song or pattern, then **Remove goal**.
+- **A profile:** choose it in the menu and press **Delete profile**. All its results go too, also on devices you sync with, and
+  a backup file does not bring them back. The last profile cannot be deleted.

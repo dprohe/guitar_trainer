@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Profile } from '../data/db'
+import { DeleteButton } from './DeleteButton'
 import { errorText, repository } from './services'
 
 interface Props {
@@ -50,6 +51,10 @@ export function ProfileBar({ profiles, active, onChange }: Props) {
         <>
           <button onClick={() => { setName(active.name); setEditing('rename') }}>Rename</button>
           <button onClick={() => { setName(''); setEditing('add') }}>Add profile</button>
+          {profiles.length > 1 && (
+            <DeleteButton key={active.id} label="Delete profile" onDelete={() => void run(() => repository.deleteProfile(active.id))}
+              note={`This deletes all answers, scores, goals and recordings of ${active.name}, also on devices you sync with. A backup file does not bring them back. Songs stay.`} />
+          )}
         </>
       )}
       {error && <span role="alert" className="error">{error}</span>}
