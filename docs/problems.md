@@ -5,7 +5,7 @@ title: If something goes wrong
 **The phone cannot reach the computer when syncing.**
 : Check that both are on the same Wi-Fi; guest networks often keep devices apart. The Windows firewall may also be
   blocking the app: allow *Guitar Trainer* there, for public networks too if Windows treats your Wi-Fi as public. You can
-  always [use a file](sync.md) instead.
+  always [use a file](sync.md) instead. On a Mac, look under **System Settings > Network > Firewall**.
 
 **A video does not play.**
 : Some owners only allow their videos on YouTube itself. Look for another upload, or use an audio file.
@@ -14,14 +14,14 @@ title: If something goes wrong
 : Apple Lossless files also end in `.m4a` but may not work. Convert them to FLAC or MP3, for example with ffmpeg.
 
 **The app says that a file is not where it used to be.**
-: Press **Find the file**. On Windows, finding one file of a moved folder also finds the others.
+: Press **Find the file**. On a computer, finding one file of a moved folder also finds the others.
 
 **Everything sounds late.**
 : Bluetooth headphones and speakers add a delay. Use wired ones when timing matters.
 
 **Recording or the tuner does not start.**
-: Allow the microphone for Guitar Trainer in the privacy settings of Windows or in the app settings of Android, and
-  make sure that no other program is using the input.
+: Allow the microphone for Guitar Trainer in the privacy settings of Windows or the Mac, or in the app settings of Android,
+  and make sure that no other program is using the input.
 
 **The tuner jumps around or shows nothing.**
 : Play a single string and mute the others. Watch the **Level**: if it hardly moves, turn up the guitar, move closer to the

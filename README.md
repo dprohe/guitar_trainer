@@ -24,11 +24,11 @@ Needs [Node.js](https://nodejs.org) LTS.
 
 ```
 npm install      # first time only
-npm run app      # build and open the Windows app
+npm run app      # build and open the app
 ```
 
 `npm run dev` serves the app to a browser and reloads on code changes. Progress saved in the
-browser is separate from progress saved in the Windows app.
+browser is separate from progress saved in the app.
 
 ## Checks
 ```
@@ -43,7 +43,13 @@ npm run build && npm run test:e2e   # full app and audio timing
 - `src/audio` – instrument sounds and the note scheduler.
 - `src/data` – saved profiles, answers and settings.
 - `src/modules`, `src/ui` – screens.
-- `electron` – the Windows app window, access to audio and tab files, and the connection for syncing.
+- `electron` – the Windows and Mac app window, access to audio and tab files, and the connection for syncing.
+
+## Mac
+
+The Mac app is the same Electron app as on Windows. `npm run mac` builds it, but only on a Mac; GitHub does so for every push and
+keeps the result for 7 days under **Artifacts** of the run. It works on Apple and Intel chips. It is not signed with an Apple
+certificate, only sealed ("ad hoc"), which Apple chips insist on.
 
 ## Android
 

@@ -18,6 +18,18 @@ Only do this with a file from the releases page above. To be sure that a downloa
 `SHA256SUMS.txt` on the same page. In PowerShell: `Get-FileHash .\Guitar-Trainer-0.2.1-windows-setup.exe`
 :::
 
+## Mac
+
+Needs macOS 13 or newer, on a Mac with an Apple chip or an Intel processor.
+
+1. Download the file that ends in `-mac.dmg` and open it. Drag **Guitar Trainer** onto **Applications**.
+2. Open it from Applications. The Mac will refuse the first time, because the app is not registered with Apple. Close the
+   message without moving the app to the trash.
+3. Within an hour, open **System Settings > Privacy & Security**, scroll down, and choose **Open Anyway** next to Guitar
+   Trainer. This is only needed once for each version.
+
+The Mac asks before the app may use the microphone. After an update, it may ask again.
+
 ## Android
 
 Needs Android 8 or newer.
@@ -37,4 +49,4 @@ On Android, removing the app also removes the progress saved on the phone. [Sync
 :::
 
 On Windows, your progress is kept in `%APPDATA%\guitar-trainer`, even after uninstalling. Delete that folder if you do
-not want it anymore.
+not want it anymore. On a Mac, it is in `~/Library/Application Support/guitar-trainer`.

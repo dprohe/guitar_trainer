@@ -43,7 +43,7 @@ export function LinkedFile({ fileId, name, type, children }: Props) {
   if (path === null) {
     return canUseFiles()
       ? <p role="alert">“{name}” was not found on this device. <button onClick={() => void find()}>Find the file</button> {message}</p>
-      : <p role="alert">Files can only be played in the Windows or phone app.</p>
+      : <p role="alert">Files can only be played in the computer or phone app.</p>
   }
   return <>{message && <p role="status">{message}</p>}{children(path)}</>
 }

@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- **Mac version**, not tested much yet
+
 ## 0.2.1
 
 - **Technique is split into sections** instead of one long page, chosen from a drop-down list on a phone and from buttons at the

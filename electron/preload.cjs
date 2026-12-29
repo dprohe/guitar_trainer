@@ -1,7 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
-// The only things the screens can ask of Windows.
+// The only things the screens can ask of the computer.
 contextBridge.exposeInMainWorld('desktop', {
+  isMac: process.platform === 'darwin',
   pickFiles: (many, type) => ipcRenderer.invoke('files:pick', many, type),
   fileExists: (file) => ipcRenderer.invoke('files:exists', file),
   fileSize: (file) => ipcRenderer.invoke('files:size', file),

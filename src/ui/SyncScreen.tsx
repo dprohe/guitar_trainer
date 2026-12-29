@@ -207,8 +207,10 @@ function Computer({ onReceived, onCopied, onError, onStart }: {
         <>
           <p>Combines the progress on both. The phone has to be on the same Wi-Fi or network as this computer.</p>
           <button className="primary" onClick={() => void start()}>Show a code</button>
-          <p className="hint">The first time, Windows may ask whether to allow this app on your network. If your Wi-Fi is set up as a
-            public network in Windows, public networks have to be ticked too.</p>
+          <p className="hint">{window.desktop?.isMac
+            ? 'The first time, your Mac may ask whether to accept incoming network connections. Choose Allow.'
+            : `The first time, Windows may ask whether to allow this app on your network. If your Wi-Fi is set up as a
+              public network in Windows, public networks have to be ticked too.`}</p>
         </>
       ) : following !== undefined ? (
         <>

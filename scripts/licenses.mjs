@@ -21,6 +21,6 @@ for (const [title, file] of [['Bravura music font', 'font/Bravura-OFL.txt'], ['S
 }
 parts.push('The Android app also contains the AndroidX and Kotlin libraries, under the Apache License 2.0 shown above for dexie.\n'
   + 'The Windows app is built with Electron and Chromium. Their licenses are next to the installed program,\n'
-  + 'in LICENSE.electron.txt and LICENSES.chromium.html.\n\nThe source code of alphaTab is at https://github.com/CoderLine/alphaTab')
+  + 'in LICENSE.electron.txt and LICENSES.chromium.html. So is the Mac app, which has them inside, in Contents/Resources.\n\nThe source code of alphaTab is at https://github.com/CoderLine/alphaTab')
 writeFileSync(path.join(root, 'dist/licenses.txt'), parts.join(`\n\n${'='.repeat(80)}\n\n`))
 console.log(`Licenses of ${folders.length} packages collected`)

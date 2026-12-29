@@ -17,6 +17,7 @@
     "android:build": "npm run build && node scripts/android.mjs",
     "android": "npm run build && node scripts/android.mjs install",
     "windows": "npm run build && electron-builder --win --publish never && node scripts/check-package.mjs",
+    "mac": "npm run build && electron-builder --mac --publish never && node scripts/check-package.mjs",
     "android:release": "npm run build && node scripts/android.mjs release",
     "manual": "cd docs && npx --yes jupyter-book@2.2.0 start",
     "manual:build": "cd docs && npx --yes jupyter-book@2.2.0 build --html --strict",
@@ -86,6 +87,28 @@
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "resources/icon-mac.png",
+      "category": "public.app-category.music",
+      "minimumSystemVersion": "13.0",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Guitar Trainer uses the microphone or audio input to tune and to record your playing. Recordings stay on this Mac."
+      }
+    },
+    "dmg": {
+      "artifactName": "Guitar-Trainer-${version}-mac.${ext}"
     }
   }
 }

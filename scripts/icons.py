@@ -1,4 +1,4 @@
-"""Draws the app icon for Windows, Android and the manual. Needs Pillow; run again only if the design changes."""
+"""Draws the app icon for Windows, Mac, Android and the manual. Needs Pillow; run again only if the design changes."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -50,6 +50,10 @@ def save(image, path, size):
 square, circle = tile(0.2, 0.9), tile(0.5, 0.75)
 save(square, ROOT / "resources/icon.png", 512)
 save(square, ROOT / "docs/images/icon.png", 128)
+# Mac icons have empty space around them, or they look larger than the others in the Dock.
+mac = Image.new("RGBA", (SIZE, SIZE))
+mac.alpha_composite(square.resize((824, 824), Image.LANCZOS), (100, 100))
+save(mac, ROOT / "resources/icon-mac.png", SIZE)
 for density, factor in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
     folder = RES / f"mipmap-{density}"
     save(square, folder / "ic_launcher.png", int(48 * factor))

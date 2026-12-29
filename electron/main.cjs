@@ -1,7 +1,8 @@
-const { app, BrowserWindow, net, protocol, session, shell } = require('electron')
+const { app, BrowserWindow, net, protocol, session, shell, systemPreferences } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { handleMediaFiles, serveFile } = require('./mediaFiles.cjs')
+const { setMacMenu } = require('./menu.cjs')
 const { handleSync } = require('./syncServer.cjs')
 
 const DIST = path.join(__dirname, '..', 'dist')
@@ -36,8 +37,13 @@ function identifyToYouTube() {
 function limitPermissions() {
   const own = new URL(START_URL)
   const fromApp = (url) => { try { return new URL(url).host === own.host } catch { return false } }
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, answer, details) =>
-    answer(permission !== 'media' || (fromApp(details.requestingUrl) && !details.mediaTypes?.includes('video'))))
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, answer, details) => {
+    if (permission !== 'media') return answer(true)
+    if (!fromApp(details.requestingUrl) || details.mediaTypes?.includes('video')) return answer(false)
+    if (process.platform !== 'darwin') return answer(true)
+    // A Mac asks the user once. Without this, a refused microphone would only record silence.
+    systemPreferences.askForMediaAccess('microphone').then(answer, () => answer(false))
+  })
   session.defaultSession.setPermissionCheckHandler((_contents, permission, origin) => permission !== 'media' || fromApp(origin))
 }
 
@@ -73,6 +79,7 @@ if (!app.requestSingleInstanceLock()) {
     window?.focus()
   })
   app.whenReady().then(() => {
+    setMacMenu()
     protocol.handle('app', serveDist)
     identifyToYouTube()
     limitPermissions()

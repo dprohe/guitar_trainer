@@ -8,7 +8,7 @@ export type { FileType }
 
 /** Details come from an audio file's tags; empty where a tag is missing, and for tabs */
 export interface PickedFile {
-  /** Where the file is: a Windows path, or an address that Android gives out */
+  /** Where the file is: a path on the computer, or an address that Android gives out */
   path: string
   name: string
   type: FileType
@@ -20,8 +20,9 @@ export interface PickedFile {
 
 declare global {
   interface Window {
-    /** Provided by the Windows app; missing in a plain browser */
+    /** Provided by the Windows and Mac app; missing in a plain browser */
     desktop?: {
+      isMac: boolean
       pickFiles(many: boolean, type: FileType | 'any'): Promise<Omit<PickedFile, 'name'>[]>
       fileExists(path: string): Promise<boolean>
       fileSize: FileStore['size']
