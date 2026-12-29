@@ -18,7 +18,7 @@ if (existsSync(local)) {
   env.ANDROID_USER_HOME = path.join(local, 'user-home')
 }
 if (!env.ANDROID_HOME) {
-  console.error(`The Android tools were not found in ${local}. See README.md.`)
+  console.error(`The Android tools were not found in ${local}. See docs/dev/setup.md.`)
   process.exit(1)
 }
 if (!env.ANDROID_KEYSTORE && existsSync(key)) {
