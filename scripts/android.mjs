@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { runWithRetry } from './retry.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const local = path.resolve(root, '..', 'android-sdk')
@@ -34,8 +35,9 @@ try {
   run(process.execPath, [path.join(root, 'node_modules/@capacitor/cli/bin/capacitor'), 'sync', 'android'])
   const android = path.join(root, 'android')
   const task = [type === 'release' ? 'assembleRelease' : 'assembleDebug', '--console=plain']
-  if (process.platform === 'win32') run(process.env.ComSpec, ['/d', '/c', '.\\gradlew.bat', ...task], android)
-  else run('sh', ['./gradlew', ...task], android)
+  const [file, args] = process.platform === 'win32' ? [process.env.ComSpec, ['/d', '/c', '.\\gradlew.bat', ...task]] : ['sh', ['./gradlew', ...task]]
+  // Whatever was downloaded before a failure is kept, so each try has less left to fetch.
+  await runWithRetry(file, args, { cwd: android, env })
   const apk = path.join(android, `app/build/outputs/apk/${type}/app-${type}.apk`)
   console.log(`\nBuilt ${apk}`)
   if (process.argv.includes('install')) run(path.join(env.ANDROID_HOME, 'platform-tools/adb'), ['install', '-r', apk])
