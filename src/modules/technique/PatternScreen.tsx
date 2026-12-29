@@ -14,12 +14,14 @@ interface Props {
   profileId: string
   pattern: Pattern
   onBack?: () => void
+  /** Starts with the progress instead of the player */
+  showProgress?: boolean
   /** Set when opened by a practice session, which has its own controls */
   session?: SessionControl
 }
 
-export function PatternScreen({ profileId, pattern, onBack, session }: Props) {
-  const [view, setView] = useState<'practice' | 'progress'>('practice')
+export function PatternScreen({ profileId, pattern, onBack, session, showProgress = false }: Props) {
+  const [view, setView] = useState<'practice' | 'progress'>(showProgress ? 'progress' : 'practice')
   const [start, setStart] = useState<PlayerStart>()
   const [corrected, setCorrected] = useState(0)
   const [error, setError] = useState('')

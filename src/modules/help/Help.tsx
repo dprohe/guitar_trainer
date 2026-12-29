@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { FORMS, shapesIn } from '../../core/theory/chordShapes'
-import { comparison, KINDS, topic, topicsOf, type Topic, type TopicKind, type TopicRef } from '../../core/help/topics'
+import { comparison, KINDS, pickingExample, topic, topicsOf, type Topic, type TopicKind, type TopicRef } from '../../core/help/topics'
 import type { System } from '../../core/technique/scalePatterns'
 import { useBack } from '../../ui/back'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
 import { ChordBoxes } from '../technique/ChordBox'
 import { ScaleNeck } from '../technique/ScaleNeck'
+import { TabView } from '../technique/TabView'
 
 const ALL_KINDS = Object.keys(KINDS) as TopicKind[]
 const MAX_SHAPES = 4
+const stopped = () => null
 
 /** While an explanation is open, the screen behind it waits and ignores the keyboard. */
 export const helpIsOpen = () => document.querySelector('dialog[open]') !== null
@@ -145,6 +147,7 @@ function Diagram({ of: { kind, id } }: { of: Topic }) {
       sequence: 'straight', perBeat: 2, articulation: 'picked', start: 'lowest',
     }} />
   }
+  if (kind === 'picking') return <TabView pattern={pickingExample(id)} position={stopped} />
   if (kind !== 'chord' && kind !== 'shape') return null
   const shapes = kind === 'chord' ? shapesIn({ roots: ['C'], types: [id], forms: FORMS.map((f) => f.id) })
     : shapesIn({ roots: id === 'open' ? ['C', 'A', 'G', 'E', 'D'] : ['C', 'D'], types: ['maj', 'min'], forms: [id] })

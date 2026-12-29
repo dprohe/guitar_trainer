@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { parseChordChangeId } from '../../core/technique/chordChanges'
+import { parsePickId } from '../../core/technique/fingerpicking'
 import { patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { parseStrumId } from '../../core/technique/strumming'
@@ -185,7 +186,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
   const changes = parseChordChangeId(pattern.id)
   const spec = parseScalePatternId(pattern.id)
   const [strum] = useState(() => parseStrumId(pattern.id))
-  const shapes = changes?.shapes ?? strum?.shapes
+  const shapes = changes?.shapes ?? strum?.shapes ?? parsePickId(pattern.id)?.shapes
 
   return (
     <>

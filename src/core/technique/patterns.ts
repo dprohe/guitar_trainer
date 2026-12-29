@@ -9,6 +9,8 @@ export interface TabNote {
   /** Set when the note is hammered on or pulled off instead of picked */
   slur?: 'h' | 'p'
   stroke?: 'down' | 'up'
+  /** Of the picking hand: thumb, index, middle or ring finger */
+  finger?: 'p' | 'i' | 'm' | 'a'
   /** The string is hit but does not ring */
   muted?: boolean
   /** Seconds after the beat, for a pick that crosses the strings */

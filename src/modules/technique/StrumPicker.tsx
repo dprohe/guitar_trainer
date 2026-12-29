@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { COMMON_CHANGES, parseChordChangeId } from '../../core/technique/chordChanges'
 import {
   barsOf, canSwing, findStrum, reshape, STRUM_BARS, STRUM_BEATS, STRUM_NOTES, strumId, STRUMS_READY,
   type SavedStrum, type StrumSpec, type Strumming,
 } from '../../core/technique/strumming'
-import { parseShapeId, shapeSymbol } from '../../core/theory/chordShapes'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
+import { ChordsSelect } from './ChordsSelect'
 import { StrumGrid } from './StrumGrid'
 
 export const FIRST_STRUM: StrumSpec = {
@@ -15,11 +14,6 @@ export const FIRST_STRUM: StrumSpec = {
 function only({ steps, beatsPerBar, perBeat, swing }: Strumming): Strumming {
   return { steps, beatsPerBar, perBeat, swing }
 }
-
-const SINGLE = ['E:min:open', 'A:min:open', 'G:maj:open', 'C:maj:open', 'D:maj:open', 'E:7:open', 'E:m7:open']
-const CHANGES = COMMON_CHANGES.patterns.map((p) => parseChordChangeId(p.id)!.chords)
-const chordsLabel = (chords: readonly string[]) =>
-  chords.map((c) => { const shape = parseShapeId(c); return shape ? shapeSymbol(shape) : '?' }).join(' – ')
 
 interface Props {
   start: StrumSpec
@@ -45,8 +39,6 @@ export function StrumPicker({ start, saved: savedAtFirst, ownChords, onOpen }: P
       (e: unknown) => setError(errorText(e)))
   }
   const numbers = Array.from({ length: STRUM_BEATS.max - STRUM_BEATS.min + 1 }, (_, i) => STRUM_BEATS.min + i)
-  const lists = [...CHANGES, ...[ownChords, choice.chords].filter((c) => c.length > 1)]
-  const progressions = lists.filter((c, i) => lists.findIndex((o) => o.join() === c.join()) === i)
   const empty = !/[^.]/.test(choice.steps)
   return (
     <>
@@ -61,15 +53,8 @@ export function StrumPicker({ start, saved: savedAtFirst, ownChords, onOpen }: P
             {saved.length > 0 && <optgroup label="Your own">{saved.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
           </select>
         </label>
-        <label>Chords
-          <select aria-label="Strum chords" value={choice.chords.join()} onChange={(e) => change({ chords: e.target.value ? e.target.value.split(',') : [] })}>
-            <option value="">Muted strings, rhythm only</option>
-            <optgroup label="One chord">{SINGLE.map((c) => <option key={c} value={c}>{chordsLabel([c])}</option>)}</optgroup>
-            <optgroup label="Chord changes">
-              {progressions.map((c) => <option key={c.join()} value={c.join()}>{chordsLabel(c)}</option>)}
-            </optgroup>
-          </select>
-        </label>
+        <ChordsSelect name="Strum chords" value={choice.chords} onChange={(chords) => change({ chords })} ownChords={ownChords}
+          none="Muted strings, rhythm only" />
         {choice.chords.length > 1 && (
           <label>Bars on each chord
             <select aria-label="Bars on each chord" value={choice.barsEach} onChange={(e) => change({ barsEach: Number(e.target.value) })}>

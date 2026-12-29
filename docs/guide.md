@@ -15,7 +15,7 @@ An explanation has:
 - where it is on the neck
 - **Compare**: similar ones side by side, with a button to hear each
 
-There are explanations for intervals, chords, scales, progressions, chord shapes and scale fingerings.
+There are explanations for intervals, chords, scales, progressions, chord shapes, scale fingerings and fingerpicking.
 
 ## In a quiz
 

@@ -4,7 +4,7 @@ import { DEFAULT_AUTO, TempoCoach } from '../../src/core/technique/coach'
 import { changeSteps, customToPattern, parseCell, type CustomPattern } from '../../src/core/technique/customPattern'
 import { TECHNIQUE_EXERCISES } from '../../src/core/technique/exercises'
 import { byDay, byTempo, scoresAtTempo } from '../../src/core/technique/history'
-import { findPattern } from '../../src/core/technique/library'
+import { findPattern, sectionOf } from '../../src/core/technique/library'
 import { patternPass, type Pattern } from '../../src/core/technique/patterns'
 import {
   hasSevenNotes, positionNames, scalePattern, scalePatternId, scaleShape, SEQUENCES, SYSTEMS, type ScaleSpec,
@@ -150,6 +150,17 @@ describe('patterns', () => {
     expect(counted.beats).toBe(plain.beats + 4)
     expect(counted.events.filter((e) => 'countIn' in e)).toHaveLength(4)
     expect(Math.min(...counted.events.filter((e) => 'midi' in e).map((e) => e.beat))).toBe(4)
+  })
+})
+
+describe('sections', () => {
+  it('has one for every exercise', () => {
+    for (const { title, patterns } of TECHNIQUE_EXERCISES) {
+      const expected = { 'Common chord changes': 'chords', Strumming: 'strumming', Fingerpicking: 'picking' }[title] ?? title
+      for (const p of patterns) expect(sectionOf(p.id), p.name).toBe(expected)
+    }
+    expect(sectionOf('custom|abc')).toBe('custom')
+    expect(sectionOf('gone')).toBeUndefined()
   })
 })
 

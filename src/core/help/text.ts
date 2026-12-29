@@ -104,3 +104,17 @@ export const FINGERING_TEXT: Texts = {
   '3nps': { text: 'Every string gets exactly three notes. The even pattern is good for speed and for hammer-ons and pull-offs, but it needs wider stretches, and the hand moves up as you cross the strings.', also: '3NPS', compare: ['caged', '7pos'] },
   '7pos': { text: 'One hand position for each of the seven notes of the scale. Your hand stays in place, as in CAGED, but there are more positions that overlap.', compare: ['caged', '3nps'] },
 }
+
+export const PICKING_TEXT: Texts = {
+  thumb: { text: 'Only the thumb, on every beat, going back and forth between two bass strings. This is the engine of Travis picking, so it should run by itself before the fingers join in.', compare: ['travis-simple'] },
+  up: { text: 'Thumb, index, middle, ring: the strings one after another, from thick to thin. The best place to start, because every finger simply stays on its own string.', also: 'p-i-m-a', compare: ['down', 'rolling'] },
+  down: { text: 'The thumb plays the bass, and then the fingers come back from the thinnest string. The ring finger is the weakest, so listen that it is as loud as the others.', also: 'p-a-m-i', compare: ['up', 'rolling'] },
+  'six-eight': { text: 'Up and back down in groups of six, counted as two slow beats. Common in ballads and slow blues.', also: 'p-i-m-a-m-i', compare: ['up', 'rolling'] },
+  rolling: { text: 'The index finger plays every second note, while the middle and ring fingers take turns above it. It fills a whole bar with only one bass note.', also: 'p-i-m-i-a-i-m-i', compare: ['up', 'six-eight'] },
+  pluck: { text: 'The bass on beats 1 and 3, and three fingers pulling the thin strings together on 2 and 4. Pull towards the palm, not away from the guitar, so that the strings do not snap.', compare: ['waltz'] },
+  waltz: { text: 'One bass note, then two plucks: the oom-pah-pah of a waltz, in three beats.', compare: ['pluck'] },
+  'travis-simple': { text: 'The thumb keeps going on every beat, and the middle and index fingers add one note each in between. Slow down until the thumb no longer stumbles when a finger plays.', compare: ['thumb', 'travis-in', 'travis-pinch'] },
+  'travis-in': { text: 'Thumb and fingers take turns without a gap. Of the two strings that the fingers play, the inner one comes first.', compare: ['travis-out', 'travis-pinch'] },
+  'travis-out': { text: 'Thumb and fingers take turns without a gap. Of the two strings that the fingers play, the outer one comes first.', compare: ['travis-in', 'travis-pinch'] },
+  'travis-pinch': { text: 'The best-known form of Travis picking, named after Merle Travis. The first beat is a pinch: the thumb and the middle finger play together. From then on, thumb and fingers take turns.', compare: ['travis-simple', 'travis-out'] },
+}
