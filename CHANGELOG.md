@@ -1,8 +1,18 @@
 # Changes
 
-## Unreleased
+## 0.2.1
 
-- Technique is split into sections, chosen from a drop-down list on a phone and from buttons at the top on a computer.
+- **Technique is split into sections** instead of one long page, chosen from a drop-down list on a phone and from buttons at the
+  top on a computer. Once you have rated something, it opens with **Continue**, which lists what you practiced last.
+
+**If you use both a phone and a computer and still have version 0.1.0 on one of them, update both before you sync.**
+
+**Windows:** download the file ending in `-windows-setup.exe` and install it over the old version. Windows will warn that the
+publisher is unknown, because the installer is not signed: choose **More info**, then **Run anyway**.
+
+**Android:** download the file ending in `-android.apk` on the phone and open it.
+
+Your progress stays. The [user's manual](https://dprohe.github.io/guitar_trainer/) explains the rest.
 
 ## 0.2.0
 

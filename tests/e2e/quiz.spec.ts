@@ -41,6 +41,8 @@ test('quiz results survive a restart and stay with their profile', async ({}, in
   await page.getByRole('button', { name: 'Add profile' }).click()
   await page.getByLabel('Profile name').fill('Sam')
   await page.getByRole('button', { name: 'Save' }).click()
+  // The screen starts afresh for the new profile.
+  await expect(page.getByRole('button', { name: 'Sam' })).toBeVisible()
   await page.getByRole('button', { name: 'Progress', exact: true }).click()
   await expect(page.getByText('No answers yet')).toBeVisible()
   await app.close()

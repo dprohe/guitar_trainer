@@ -42,7 +42,9 @@ test('a planned quiz session can be adjusted, played and looked back on', async 
   await expect(page.getByTestId('clock')).toContainText(/^(3:00|2:5\d) left/)
   const answer = async (total: number) => {
     await expect(async () => {
-      if (await page.getByRole('button', { name: /string, fret \d+$/ }).count()) await page.getByRole('button', { name: /string, fret \d+$/ }).first().click({ timeout: 300 })
+      // Disabled once answered: a slow score must not lead to another try.
+      const spots = page.getByRole('button', { name: /string, fret \d+$/, disabled: false })
+      if (await spots.count()) await spots.first().click({ timeout: 300 })
       else await page.keyboard.press('1')
       if (await button(page, 'Check (Enter)').count()) await page.keyboard.press('Enter')
       await expect(page.getByTestId('score')).toHaveText(new RegExp(`of ${total} correct`), { timeout: 300 })
