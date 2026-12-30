@@ -1,4 +1,4 @@
-import { hasStrings, instrumentOf, playedOn, resultId, type InstrumentId } from '../instrument'
+import { instrumentOf, playedOn, resultId, type InstrumentId } from '../instrument'
 import { isFor, type MediaItem } from '../library/media'
 import { quizModules } from '../quiz/modules'
 import type { Rng } from '../quiz/types'
@@ -7,6 +7,7 @@ import type { CustomPattern } from '../technique/customPattern'
 import type { Rated } from '../technique/history'
 import { exercisesFor, findPattern, sectionOf, sectionsFor } from '../technique/library'
 import { CAGED_SHAPES, hasSevenNotes, scaleMark, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
+import { PIANO_SCALES, pianoScaleId } from '../technique/pianoScales'
 import { COMMON_ROOTS } from '../theory/notes'
 import { describeGoal, goalStatus, withUnit, type Goal, type GoalStatus } from './goals'
 import type { SessionRecord } from './record'
@@ -80,9 +81,16 @@ export interface ActivityData {
 const latest = (times: readonly number[]) => times.reduce<number | null>((a, b) => (a === null || b > a ? b : a), null)
 
 function newScaleIds(practiced: ReadonlySet<string>, rng: Rng, instrument: InstrumentId): string[] {
-  if (!hasStrings(instrument)) return []
+  if (instrument === 'drums') return []
   const any = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!
   const found = new Set<string>()
+  if (instrument === 'piano') {
+    for (let tries = 0; found.size < NEW_SCALES && tries < 50; tries++) {
+      const id = pianoScaleId({ root: any(COMMON_ROOTS), scale: any(PIANO_SCALES), hands: 'both', octaves: 1, motion: 'parallel', perBeat: 2 })
+      if (!practiced.has(id)) found.add(id)
+    }
+    return [...found]
+  }
   for (let tries = 0; found.size < NEW_SCALES && tries < 50; tries++) {
     const scale = any(['ionian', 'aeolian', 'dorian', 'mixolydian', 'minorPentatonic', 'majorPentatonic', 'blues'])
     const system = hasSevenNotes(scale) ? any(SYSTEMS).id : 'caged'

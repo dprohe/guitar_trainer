@@ -62,6 +62,9 @@ function renderPartials(midi: number, rate: number, seconds: number, recipe: Rec
       fastLevel *= fast
     }
   }
+  // Low notes would still ring at the end, and must not break off.
+  const fade = Math.min(out.length, Math.floor(rate * 0.2))
+  for (let i = 0; i < fade; i++) out[out.length - 1 - i]! *= i / fade
   const attack = Math.floor(rate * recipe.attack)
   for (let i = 0; i < attack; i++) out[i]! *= 0.5 - 0.5 * Math.cos((Math.PI * i) / attack)
   return out

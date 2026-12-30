@@ -19,6 +19,7 @@ project:
         - file: songs.md
         - file: bass.md
         - file: drums.md
+        - file: piano.md
     - title: Everywhere
       children:
         - file: guide.md

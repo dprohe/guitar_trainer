@@ -2,17 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { FORMS, shapesIn } from '../../core/theory/chordShapes'
 import { comparison, KINDS, pickingExample, topic, topicsOf, type Topic, type TopicKind, type TopicRef } from '../../core/help/topics'
 import type { System } from '../../core/technique/scalePatterns'
+import { chordType } from '../../core/theory/chords'
 import { hasStrings } from '../../core/instrument'
-import { scaleMark } from '../../core/technique/scalePatterns'
+import { scaleMark, scaleOf } from '../../core/technique/scalePatterns'
 import { useInstrument } from '../../ui/instrument'
 import { useBack } from '../../ui/back'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
 import { ChordBoxes } from '../technique/ChordBox'
+import { NoteKeys } from '../technique/PianoKeys'
 import { ScaleNeck } from '../technique/ScaleNeck'
 import { TabView } from '../technique/TabView'
 
 const ALL_KINDS = Object.keys(KINDS) as TopicKind[]
 const GUITAR_ONLY: readonly TopicKind[] = ['shape', 'picking']
+const STRINGS_ONLY: readonly TopicKind[] = ['fingering']
 const MAX_SHAPES = 4
 const stopped = () => null
 
@@ -63,7 +66,7 @@ function HelpDialog({ kind, start, onClose }: { kind: TopicKind; start: TopicRef
 /** Lists what can be explained, and explains it. */
 export function Guide({ kinds, start }: { kinds?: readonly TopicKind[]; start?: TopicRef }) {
   const instrument = useInstrument()
-  const listed = kinds ?? ALL_KINDS.filter((k) => instrument === 'guitar' || !GUITAR_ONLY.includes(k))
+  const listed = kinds ?? ALL_KINDS.filter((k) => instrument === 'guitar' || (!GUITAR_ONLY.includes(k) && (hasStrings(instrument) || !STRINGS_ONLY.includes(k))))
   const [current, setCurrent] = useState(start)
   const top = useRef<HTMLDivElement>(null)
   const shown = current && topic(current)
@@ -148,6 +151,14 @@ function Explanation({ of, onShow }: { of: Topic; onShow: (next: TopicRef | unde
 
 function Diagram({ of: { kind, id } }: { of: Topic }) {
   const instrument = useInstrument()
+  if (instrument === 'piano' && (kind === 'scale' || kind === 'chord')) {
+    return (
+      <>
+        <h3>On the keys</h3>
+        <NoteKeys root="C" degrees={(kind === 'scale' ? scaleOf(id) : chordType(id)).degrees} label={`${kind === 'scale' ? 'Scale' : 'Chord'} on the keys`} />
+      </>
+    )
+  }
   if (kind === 'scale' || kind === 'fingering') {
     return <ScaleNeck spec={{
       system: kind === 'fingering' ? id as System : 'caged', position: 0, root: 'C', scale: kind === 'scale' ? id : 'ionian',

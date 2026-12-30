@@ -6,6 +6,9 @@ import { customToPattern, type CustomPattern } from './customPattern'
 import { TECHNIQUE_EXERCISES } from './exercises'
 import { parsePickId, PICK_EXERCISES, pickPattern } from './fingerpicking'
 import type { Pattern } from './patterns'
+import { parsePianoChordId, pianoChordPattern } from './pianoChords'
+import { PIANO_EXERCISES } from './pianoExercises'
+import { parsePianoScaleId, pianoScalePattern } from './pianoScales'
 import { parseScalePatternId, scalePattern } from './scalePatterns'
 import { parseStrumId, STRUM_EXERCISES, strumPattern } from './strumming'
 
@@ -27,10 +30,14 @@ const BASS_SECTIONS: typeof PATTERN_SECTIONS = [
 const DRUM_SECTIONS: typeof PATTERN_SECTIONS = [
   ...DRUM_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
 ]
+const PIANO_SECTIONS: typeof PATTERN_SECTIONS = [
+  { id: 'scales', title: 'Scales' }, { id: 'chords', title: 'Chords and arpeggios' }, ...PIANO_EXERCISES.map((g) => ({ id: g.title, title: g.title })),
+]
 const BY_INSTRUMENT = {
   guitar: { sections: PATTERN_SECTIONS, all: TECHNIQUE_EXERCISES, plain: PLAIN_EXERCISES },
   bass: { sections: BASS_SECTIONS, all: BASS_EXERCISES, plain: BASS_EXERCISES },
   drums: { sections: DRUM_SECTIONS, all: DRUM_EXERCISES, plain: DRUM_EXERCISES },
+  piano: { sections: PIANO_SECTIONS, all: PIANO_EXERCISES, plain: PIANO_EXERCISES },
 }
 export const sectionsFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].sections
 /** Ready-made exercises, which practice sessions can choose from */
@@ -38,12 +45,12 @@ export const exercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrume
 /** Those that are listed in a section of their own */
 export const plainExercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].plain
 
-const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES]
+const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES, ...PIANO_EXERCISES]
 
 /** The part of Technique that a pattern belongs to: one with a picker of its own, or the title of a group of exercises */
 export function sectionOf(id: string): string | undefined {
-  if (parseScalePatternId(id)) return 'scales'
-  if (parseChordChangeId(id)) return 'chords'
+  if (parseScalePatternId(id) || parsePianoScaleId(id)) return 'scales'
+  if (parseChordChangeId(id) || parsePianoChordId(id)) return 'chords'
   if (parseStrumId(id)) return 'strumming'
   if (parsePickId(id)) return 'picking'
   if (id.startsWith('custom|')) return 'custom'
@@ -54,6 +61,10 @@ export function sectionOf(id: string): string | undefined {
 export function findPattern(id: string, custom: readonly CustomPattern[]): Pattern | undefined {
   const spec = parseScalePatternId(id)
   if (spec) return scalePattern(spec)
+  const pianoScale = parsePianoScaleId(id)
+  if (pianoScale) return pianoScalePattern(pianoScale)
+  const pianoChord = parsePianoChordId(id)
+  if (pianoChord) return pianoChordPattern(pianoChord)
   const changes = parseChordChangeId(id)
   if (changes) return chordChangePattern(changes)
   const strum = parseStrumId(id)

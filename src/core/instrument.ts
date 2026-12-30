@@ -1,9 +1,9 @@
 import type { StringedId } from './theory/fretboard'
 
-export type InstrumentId = StringedId | 'drums'
-export const hasStrings = (id: InstrumentId): id is StringedId => id !== 'drums'
+export type InstrumentId = StringedId | 'drums' | 'piano'
+export const hasStrings = (id: InstrumentId): id is StringedId => id === 'guitar' || id === 'bass'
 
-export const INSTRUMENTS: readonly { id: InstrumentId; name: string }[] = [{ id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' }]
+export const INSTRUMENTS: readonly { id: InstrumentId; name: string }[] = [{ id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' }, { id: 'piano', name: 'Piano' }]
 export const instrumentName = (id: InstrumentId) => INSTRUMENTS.find((i) => i.id === id)!.name
 
 /** Something saved for one instrument. It is missing on everything from before there was a choice, which is for guitar. */

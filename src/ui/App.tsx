@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { hasStrings, instrumentName, INSTRUMENTS, type InstrumentId } from '../core/instrument'
+import { instrumentName, INSTRUMENTS, type InstrumentId } from '../core/instrument'
 import type { MediaItem, MediaKind } from '../core/library/media'
 import { quizModules } from '../core/quiz/modules'
 import { USUAL_KEY, type DrumKey } from '../core/technique/drumKey'
@@ -84,7 +84,7 @@ export function App() {
   }
   const changeInstrument = (next: InstrumentId) => {
     setInstrument(next)
-    if (place !== 'guide' ? !TITLES[place] && !placesFor(next).some((p) => p.id === place) : !hasStrings(next)) setPlace('session')
+    if (place !== 'guide' ? !TITLES[place] && !placesFor(next).some((p) => p.id === place) : next === 'drums') setPlace('session')
     // What was open may not exist for the other instrument.
     setExerciseId(undefined)
     setOpenItem(undefined)
@@ -123,7 +123,7 @@ export function App() {
               </label>
               <ProfileBar profiles={profiles} active={active} onChange={reload} />
               {/* It explains notes, chords and scales */}
-              {hasStrings(instrument) && <button aria-current={place === 'guide' ? 'page' : undefined} onClick={() => go('guide')}>Guide</button>}
+              {instrument !== 'drums' && <button aria-current={place === 'guide' ? 'page' : undefined} onClick={() => go('guide')}>Guide</button>}
               <button aria-current={place === 'sync' ? 'page' : undefined} onClick={() => go('sync')}>Sync or back up</button>
               <button aria-current={place === 'about' ? 'page' : undefined} onClick={() => go('about')}>About</button>
             </div>

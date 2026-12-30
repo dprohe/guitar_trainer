@@ -72,7 +72,7 @@ export function customToPattern(c: CustomPattern): Pattern {
     }
   })
   const pattern = { id: customId(c.id), name: c.name.trim(), beatsPerBar: c.beatsPerBar, bars: c.bars, notes, defaultTempo: 60 }
-  return c.instrument ? { ...pattern, neck: NECKS[c.instrument], notes: fingerstyle(notes) } : pattern
+  return c.instrument === 'bass' ? { ...pattern, neck: NECKS[c.instrument], notes: fingerstyle(notes) } : pattern
 }
 
 export const emptyPattern = (instrument: InstrumentId): CustomPattern => ({

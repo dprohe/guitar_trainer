@@ -22,9 +22,10 @@ const GUITAR_ONLY = ['theory-name-shape', 'theory-draw-shape']
 const BASS_MODULES: readonly ModuleDefinition[] = MODULES.map((m) => ({
   ...m, exercises: m.id === 'fretboard' ? BASS_FRETBOARD_EXERCISES : m.exercises.filter((e) => !GUITAR_ONLY.includes(e.id)),
 }))
+const PIANO_MODULES = BASS_MODULES.filter((m) => m.id !== 'fretboard')
 /** Drums have no notes to name, so they have only this. */
 const DRUM_MODULES: readonly ModuleDefinition[] = [{ id: 'rhythm', title: 'Rhythm', exercises: RHYTHM_EXERCISES }]
-const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guitar: MODULES, bass: BASS_MODULES, drums: DRUM_MODULES }
+const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guitar: MODULES, bass: BASS_MODULES, drums: DRUM_MODULES, piano: PIANO_MODULES }
 export const quizModules = (instrument: InstrumentId) => BY_INSTRUMENT[instrument]
 
 /** Any exercise by its id, whatever it is for */
