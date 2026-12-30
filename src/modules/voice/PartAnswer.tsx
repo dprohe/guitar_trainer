@@ -57,6 +57,8 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
   useEffect(() => {
     take.current = undefined
     readings.current = []
+    // Whether it is quiet was found out for the question before.
+    setView(undefined)
     setEcho(false)
     setResults(undefined)
     setSinging(false)
@@ -92,6 +94,8 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
 
   const canStart = ready && !singing && view?.quiet === true
   const start = useCallback(() => {
+    // It may have begun to play since the last look.
+    if (!isQuiet()) return
     const own: { start: number | null } = { start: null }
     take.current = own
     readings.current = []
@@ -101,7 +105,7 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     audio().play(events, question.tempo).then((playback) => {
       if (playback) own.start = playback.lastOnset - (Math.max(...events.map((e) => e.beat)) - part.lead) * msPerBeat
     }, (e: unknown) => { take.current = undefined; setSinging(false); onError(errorText(e)) })
-  }, [part, question, msPerBeat, onError])
+  }, [part, question, msPerBeat, isQuiet, onError])
   useKeyDown((e) => {
     if (e.key !== 'Enter' || answered || !canStart || e.repeat || helpIsOpen() || e.target instanceof HTMLSelectElement) return
     e.preventDefault()

@@ -60,7 +60,23 @@ test('a harmony is sung while the melody plays', async ({}, info) => {
   await expect(status).toHaveText('Listen…')
   await expect(status).toContainText('Sing it again', { timeout: 12000 })
 
-  await page.keyboard.press('Enter')
+  // Enter goes on to the next question. Pressed twice, it must not start singing before that has been heard.
+  const said = await page.evaluate(async () => {
+    const enter = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))
+    enter()
+    // The next question is on the screen, but the microphone has not been looked at again.
+    await Promise.resolve()
+    const seen: string[] = []
+    const look = () => seen.push(document.querySelector('[data-testid=sing-status]')?.textContent ?? '')
+    enter()
+    for (let i = 0; i < 20; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      look()
+    }
+    return [...new Set(seen)].filter((text) => text !== '')
+  })
+  expect(said).toEqual(['Listen…'])
+  await expect(status).toHaveText('Listen…')
   await expect(status).toHaveText('Ready when you are.', { timeout: 12000 })
   await expect(sung).toHaveCount(0)
   await page.keyboard.press('Enter')
