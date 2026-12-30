@@ -15,6 +15,8 @@ its explanation in `src/core/help/text.ts`; notes and sound are worked out from 
 - **A fixed exercise,** like the spiders: add it to a group in `src/core/technique/exercises.ts`. A new group gets its own
   section, with progress, and practice sessions can choose it.
 - **A drum exercise:** add it to `src/core/technique/drumExercises.ts`, with a line for each drum, such as `HH: 'xxxxxxxx', SD: '..x...x.'`.
+- **A piano exercise:** add it to `src/core/technique/pianoExercises.ts`, one line for each hand, such as `8: C4.1 D4.2 [E4.3 G4.5]`. `parseHand` explains
+  the notation. The tests check that bars are full and that the fingers are in order.
 - **A bass exercise:** add a line to `src/core/technique/bass.ts`, written as strings and frets, such as `E3T hE5 D5P .`.
 - **A picking pattern or a strum:** add it to `PICKINGS` in `fingerpicking.ts`, or to `STRUMS_READY` in `strumming.ts`. Picking
   patterns also need an explanation in `text.ts`.

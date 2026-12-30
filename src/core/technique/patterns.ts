@@ -1,6 +1,7 @@
 import { GUITAR, pitchAt, type Neck } from '../theory/fretboard'
 import type { LoopPass, SoundEvent } from '../events'
 import { drumEvents, type DrumPart } from './drums'
+import { pianoEvents, type PianoPart } from './piano'
 
 export interface TabNote {
   beat: number
@@ -32,6 +33,8 @@ export interface Pattern {
   neck?: Neck
   /** For drums, in place of the notes */
   drums?: DrumPart
+  /** For piano, in place of the notes */
+  piano?: PianoPart
   /** A tip for playing it */
   about?: string
   /** Names to show above the tab */
@@ -79,5 +82,6 @@ export function patternPass(pattern: Pattern, tempo: number, countIn: boolean): 
     beat: lead + n.beat + ((n.after ?? 0) * tempo) / 60, ...(n.muted ? { muted: true } : {}), duration: n.duration, midi: pitchAt(n, neckOf(pattern)), ...(n.slur ? { gain: SLUR_GAIN } : n.gain ? { gain: n.gain } : {}),
   }))
   const drums = pattern.drums ? drumEvents(pattern.drums, tempo, beats - lead).map((e) => ({ ...e, beat: lead + e.beat })) : []
-  return { events: [...clicks, ...notes, ...drums], beats, lead, tempo }
+  const keys = pattern.piano ? pianoEvents(pattern.piano).map((e) => ({ ...e, beat: lead + e.beat })) : []
+  return { events: [...clicks, ...notes, ...drums, ...keys], beats, lead, tempo }
 }

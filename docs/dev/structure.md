@@ -45,6 +45,9 @@ Drums have no neck: `hasStrings` tells them apart. Their patterns hold a `DrumPa
 `engrave` decides how it is written. Where each drum goes on the staff is the user's choice, kept in a `DrumKey`, so drawing always asks
 `placeOf`. `DrumJudge` compares strokes with a part. It only gets a drum and a time, so other kinds of input can use it too.
 
+Patterns for piano hold a `PianoPart` (`src/core/technique/piano.ts`): spelled notes, each with a hand and a finger. `engraveHand` decides how a bar
+is written, and `GrandStaff.tsx` draws it. Only `hasStrings` instruments have a neck. The others show notes on `src/ui/Keyboard.tsx` or not at all.
+
 ## Timing
 
 The audio hardware keeps the time, not the screen. `src/audio/scheduler.ts` hands over every note about a second before it is

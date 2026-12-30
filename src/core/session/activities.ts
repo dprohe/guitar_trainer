@@ -1,4 +1,4 @@
-import { hasStrings, instrumentOf, playedOn, resultId, type InstrumentId } from '../instrument'
+import { instrumentOf, playedOn, resultId, type InstrumentId } from '../instrument'
 import { isFor, type MediaItem } from '../library/media'
 import { quizModules } from '../quiz/modules'
 import type { Rng } from '../quiz/types'
@@ -7,19 +7,22 @@ import type { CustomPattern } from '../technique/customPattern'
 import type { Rated } from '../technique/history'
 import { exercisesFor, findPattern, sectionOf, sectionsFor } from '../technique/library'
 import { CAGED_SHAPES, hasSevenNotes, scaleMark, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
+import { FIRST_PROGRESSION, pianoProgressionId } from '../technique/pianoProgressions'
+import { BACKING_PROGRESSIONS } from '../backing/backing'
+import { PIANO_SCALES, pianoScaleId } from '../technique/pianoScales'
 import { COMMON_ROOTS } from '../theory/notes'
 import { describeGoal, goalStatus, withUnit, type Goal, type GoalStatus } from './goals'
 import type { SessionRecord } from './record'
 
 export const SESSION_MODULES = [
-  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'theory', title: 'Theory' }, { id: 'rhythm', title: 'Rhythm' },
+  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'reading', title: 'Reading' }, { id: 'theory', title: 'Theory' }, { id: 'rhythm', title: 'Rhythm' },
   { id: 'technique', title: 'Technique' }, { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' },
   { id: 'improv', title: 'Improv' },
 ] as const
 export type SessionModule = (typeof SESSION_MODULES)[number]['id']
 
 export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === id)!.title
-const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'theory', 'rhythm']
+const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'theory', 'rhythm']
 export const isQuiz = (id: SessionModule) => QUIZZES.includes(id)
 /** Those that there is something in for an instrument */
 export const modulesFor = (instrument: InstrumentId) =>
@@ -80,9 +83,18 @@ export interface ActivityData {
 const latest = (times: readonly number[]) => times.reduce<number | null>((a, b) => (a === null || b > a ? b : a), null)
 
 function newScaleIds(practiced: ReadonlySet<string>, rng: Rng, instrument: InstrumentId): string[] {
-  if (!hasStrings(instrument)) return []
+  if (instrument === 'drums') return []
   const any = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!
   const found = new Set<string>()
+  if (instrument === 'piano') {
+    for (let tries = 0; found.size < NEW_SCALES && tries < 50; tries++) {
+      const id = pianoScaleId({ root: any(COMMON_ROOTS), scale: any(PIANO_SCALES), hands: 'both', octaves: 1, motion: 'parallel', perBeat: 2 })
+      if (!practiced.has(id)) found.add(id)
+    }
+    const chords = pianoProgressionId({ ...FIRST_PROGRESSION, progression: any(BACKING_PROGRESSIONS).text, root: any(COMMON_ROOTS) })
+    if (!practiced.has(chords)) found.add(chords)
+    return [...found]
+  }
   for (let tries = 0; found.size < NEW_SCALES && tries < 50; tries++) {
     const scale = any(['ionian', 'aeolian', 'dorian', 'mixolydian', 'minorPentatonic', 'majorPentatonic', 'blues'])
     const system = hasSevenNotes(scale) ? any(SYSTEMS).id : 'caged'

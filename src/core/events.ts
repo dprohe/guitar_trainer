@@ -8,8 +8,8 @@ export interface NoteEvent {
   gain?: number
   /** A short thud instead of a ringing note */
   muted?: boolean
-  /** Played by the bass instead of the chosen instrument */
-  part?: 'bass'
+  /** Played by the bass instead of the chosen instrument, or by the left hand on a piano */
+  part?: 'bass' | 'left'
 }
 
 export type DrumKind =

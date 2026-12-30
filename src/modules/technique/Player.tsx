@@ -4,7 +4,8 @@ import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { parsePickId } from '../../core/technique/fingerpicking'
-import { rate as rateDrums, type PassScore } from '../../core/technique/drumJudge'
+import { rate as ratePass, type Timing } from '../../core/technique/timingJudge'
+import { handsOf, pianoEvents } from '../../core/technique/piano'
 import { neckOf, patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { parseStrumId } from '../../core/technique/strumming'
@@ -25,6 +26,8 @@ import { ChordBoxes } from './ChordBox'
 import { DrumKeyEditor } from './DrumKeyEditor'
 import { DrumLegend } from './DrumStaff'
 import { useDrumPads } from './useDrumPads'
+import { usePianoInput } from './usePianoInput'
+import { PianoKeys } from './PianoKeys'
 import { ScaleNeck } from './ScaleNeck'
 import { StrumView } from './StrumGrid'
 import { TabView } from './TabView'
@@ -62,12 +65,15 @@ export function Player({ profileId, pattern, start, session }: Props) {
   const [coach] = useState(() => new TempoCoach(start.tempo, start.auto, start.scores))
   const [tempo, setTempo] = useState(start.tempo)
   const [auto, setAuto] = useState(start.auto)
+  const twoHands = pattern.piano !== undefined && handsOf(pattern.piano).length === 2
   const [keys, setKeys] = useState(start.keys)
   const [tone, setTone] = useState(start.tone)
   const [playing, setPlaying] = useState(false)
   const [hasPlayed, setHasPlayed] = useState(false)
   const [clicks, setClicks] = useState(true)
   const [notes, setNotes] = useState(true)
+  /** For a piano part with two hands, where `notes` is the right one */
+  const [left, setLeft] = useState(true)
   const [volume, setVolume] = useState(0.8)
   const [pending, setPending] = useState<number | null>(null)
   const [recent, setRecent] = useState<{ score: number; tempo: number }[]>([])
@@ -129,7 +135,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
     control.current?.onPlay()
     let lastTempo: number | null = null
     try {
-      audio().setTone(neckOf(pattern) === GUITAR ? tone : 'bass')
+      audio().setTone(pattern.piano ? 'piano' : neckOf(pattern) === GUITAR ? tone : 'bass')
       const started = await audio().loop(() => {
         record(coach.settle())
         if (control.current?.due) return null
@@ -137,7 +143,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         const countIn = coach.tempo !== lastTempo
         lastTempo = coach.tempo
         return patternPass(pattern, coach.tempo, countIn)
-      }, [...pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), ...(pattern.drums?.hits ?? [])], stop)
+      }, [...pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), ...(pattern.drums?.hits ?? []), ...(pattern.piano ? pianoEvents(pattern.piano) : [])], stop)
       if (!started) setPlaying(false)
     } catch (e) {
       setPlaying(false)
@@ -147,9 +153,9 @@ export function Player({ profileId, pattern, start, session }: Props) {
 
   useEffect(() => {
     if (!playing) return
-    audio().setAudible({ notes, clicks })
+    audio().setAudible({ notes, clicks, ...(twoHands && { left }) })
     audio().setBand({ bass: 1, drums: Number(notes) })
-  }, [playing, notes, clicks])
+  }, [playing, notes, left, twoHands, clicks])
   useEffect(() => audio().setVolume(volume), [volume])
 
   useEffect(() => {
@@ -187,16 +193,17 @@ export function Player({ profileId, pattern, start, session }: Props) {
     else record(coach.settle())
   }, [coach, hasPlayed, playing, record])
 
-  const scorePass = useCallback((passScore: PassScore, playedAt: number) => {
+  const scorePass = useCallback((passScore: Timing, playedAt: number) => {
     // The first time through after a change of tempo was begun at the old one, and does not count for the new.
     const scored = byHand.current
     byHand.current = false
     if (scored || coach.pending !== null || playedAt !== coach.tempo) return
     setMessage('')
-    coach.rate(rateDrums(passScore))
+    coach.rate(ratePass(passScore))
     record(coach.settle())
   }, [coach, record])
   const pads = useDrumPads(pattern, playing, position, scorePass)
+  const keysInput = usePianoInput(pattern, playing, position, scorePass)
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
     if (pads.onKey(e)) return
@@ -229,11 +236,12 @@ export function Player({ profileId, pattern, start, session }: Props) {
       <RecordingPanel recording={recording} name={pattern.name} playing={playing} />
       <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
-        <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : 'Play the notes'}</label>
+        <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : twoHands ? 'Play the right hand' : 'Play the notes'}</label>
+        {twoHands && <label><input type="checkbox" checked={left} onChange={(e) => setLeft(e.target.checked)} /> Play the left hand</label>}
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
         {pattern.drums && <DrumSounds />}
-        {!pattern.drums && neckOf(pattern) === GUITAR && <label>Sound{' '}
+        {!pattern.drums && !pattern.piano && neckOf(pattern) === GUITAR && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             stop()
             setTone(e.target.value as Tone)
@@ -247,10 +255,15 @@ export function Player({ profileId, pattern, start, session }: Props) {
       {pattern.about && <p>{pattern.about}</p>}
       {shapes && shapes.length > 0 && <ChordBoxes shapes={shapes} />}
       {strum ? <StrumView pattern={pattern} strumming={strum} position={position} /> : <TabView pattern={pattern} position={position} />}
+      {pattern.piano && <>
+        <PianoKeys pattern={pattern} part={pattern.piano} position={position} pressed={keysInput.pressed} />
+        <p className="hint">Fingers count from the thumb (1) to the little finger (5). {twoHands && 'On the keys, blue is the right hand and orange the left.'}</p>
+      </>}
       {neckOf(pattern) !== GUITAR && <p className="hint">{bassLegend(pattern)}</p>}
       {pattern.drums && <DrumLegend part={pattern.drums} />}
       {pattern.drums && <Panel id="drum-key" title="Change where drums are written" open={false}><DrumKeyEditor /></Panel>}
       {pads.panel}
+      {keysInput.panel}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

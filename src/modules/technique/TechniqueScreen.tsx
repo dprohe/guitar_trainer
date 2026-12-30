@@ -5,6 +5,10 @@ import { COMMON_CHANGES } from '../../core/technique/chordChanges'
 import { findPattern, plainExercisesFor, sectionOf, sectionsFor } from '../../core/technique/library'
 import type { PickSpec } from '../../core/technique/fingerpicking'
 import type { Pattern } from '../../core/technique/patterns'
+import { FIRST_PIANO_CHORD, type PianoChord } from '../../core/technique/pianoChords'
+import { FIRST_PROGRESSION, parsePianoProgressionId, pianoProgressionPattern, type PianoProgression } from '../../core/technique/pianoProgressions'
+import { exerciseKey, inKey } from '../../core/technique/pianoExercises'
+import { FIRST_PIANO_SCALE, type PianoScale } from '../../core/technique/pianoScales'
 import type { StrumSpec } from '../../core/technique/strumming'
 import { scaleMark, type ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
@@ -13,11 +17,13 @@ import { useInstrument } from '../../ui/instrument'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { Tuner } from '../tuner/Tuner'
 import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
+import { KeyboardScreen } from './KeyboardScreen'
 import { KitScreen } from './KitScreen'
 import { DrumKeyEditor } from './DrumKeyEditor'
 import { Metronome } from './Metronome'
 import { PatternEditor } from './PatternEditor'
 import { PatternScreen } from './PatternScreen'
+import { KeyPicker, PianoChordPicker, PianoProgressionPicker, PianoScalePicker } from './PianoPickers'
 import { FIRST_PICK, PickPicker } from './PickPicker'
 import { FIRST_SCALE, ScalePicker } from './ScalePicker'
 import { FIRST_STRUM, StrumPicker } from './StrumPicker'
@@ -36,16 +42,20 @@ const CONTINUE = { id: 'continue', title: 'Continue' }
 const allSections = (instrument: InstrumentId) => [
   ...sectionsFor(instrument),
   { id: 'metronome', title: 'Metronome' },
-  ...(hasStrings(instrument) ? [{ id: 'tuner', title: 'Tuner' }] : [{ id: 'drumkey', title: 'Drum key' }, { id: 'kit', title: 'Electronic kit' }]),
+  ...(hasStrings(instrument) ? [{ id: 'tuner', title: 'Tuner' }] : []),
+  ...(instrument === 'drums' ? [{ id: 'drumkey', title: 'Drum key' }, { id: 'kit', title: 'Electronic kit' }] : []),
+  ...(instrument === 'piano' ? [{ id: 'keyboard', title: 'Keyboard' }] : []),
 ]
 
 async function loadLibrary(profileId: string, instrument: InstrumentId) {
-  const [allCustom, ratings, scale, chords, strum, strums, picking] = await Promise.all([
+  const [allCustom, ratings, scale, chords, strum, strums, picking, pianoScale, pianoChord, pianoKey, pianoProgression] = await Promise.all([
     repository.customPatterns(), repository.ratings(profileId, 'technique'),
     repository.preference<Partial<ScaleSpec>>(profileId, choiceKey(instrument, 'scalePicker'), {}),
     repository.preference<Partial<ChordChoice>>(profileId, 'chordPicker', {}),
     repository.preference<Partial<StrumSpec>>(profileId, 'strumPicker', {}), repository.strums(),
     repository.preference<Partial<PickSpec>>(profileId, 'pickPicker', {}),
+    repository.preference<Partial<PianoScale>>(profileId, 'pianoScale', {}), repository.preference<Partial<PianoChord>>(profileId, 'pianoChord', {}),
+    repository.preference(profileId, 'pianoKey', 'C'), repository.preference<Partial<PianoProgression>>(profileId, 'pianoProgression', {}),
   ])
   const custom = allCustom.filter((c) => instrumentOf(c) === instrument)
   const scoresOf = new Map<string, typeof ratings>()
@@ -59,7 +69,7 @@ async function loadLibrary(profileId: string, instrument: InstrumentId) {
       tempo: await repository.preference(profileId, `tempo/${id}`, pattern.defaultTempo),
     }]
   }))).flat().sort((a, b) => b.at - a.at)
-  return { custom, rated, scale: { ...FIRST_SCALE, ...scale, ...(hasStrings(instrument) ? scaleMark(instrument) : {}) }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums, picking: { ...FIRST_PICK, ...picking } }
+  return { custom, rated, scale: { ...FIRST_SCALE, ...scale, ...(hasStrings(instrument) ? scaleMark(instrument) : {}) }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums, picking: { ...FIRST_PICK, ...picking }, pianoScale: { ...FIRST_PIANO_SCALE, ...pianoScale }, pianoChord: { ...FIRST_PIANO_CHORD, ...pianoChord }, pianoKey, pianoProgression: { ...FIRST_PROGRESSION, ...pianoProgression } }
 }
 
 function PatternTable({ rows, onOpen }: { rows: readonly Rated[]; onOpen: (pattern: Pattern) => void }) {
@@ -125,6 +135,14 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
     repository.savePreference(profileId, 'pickPicker', choice).catch((e: unknown) => setError(errorText(e)))
     show(id)
   }
+  const openPiano = (key: 'pianoScale' | 'pianoChord' | 'pianoProgression') => (id: string, choice: PianoScale | PianoChord | PianoProgression) => {
+    repository.savePreference(profileId, key, choice).catch((e: unknown) => setError(errorText(e)))
+    show(id)
+  }
+  const choosePianoKey = (root: string) => {
+    repository.savePreference(profileId, 'pianoKey', root).catch((e: unknown) => setError(errorText(e)))
+    setLibrary((l) => l && { ...l, pianoKey: root })
+  }
   const back = () => {
     setOpen(undefined)
     setEditing(undefined)
@@ -133,13 +151,23 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   }
 
   if (error) return <p role="alert" className="error">{error}</p>
-  if (open) return <PatternScreen key={open.pattern.id} profileId={profileId} pattern={open.pattern} showProgress={open.progress} onBack={back} />
+  if (open) {
+    const own = exerciseKey(open.pattern.id)
+    const progression = parsePianoProgressionId(open.pattern.id)
+    const changeProgression = (root: string) => {
+      const next = { ...progression!, root }
+      repository.savePreference(profileId, 'pianoProgression', next).catch((e: unknown) => setError(errorText(e)))
+      setOpen({ ...open, pattern: pianoProgressionPattern(next) })
+    }
+    return <PatternScreen key={open.pattern.id} profileId={profileId} pattern={open.pattern} showProgress={open.progress} onBack={back}
+      picker={progression ? <KeyPicker root={progression.root} minor={progression.minor} onChange={changeProgression} /> : own && <KeyPicker root={own.root} minor={own.minor} onChange={(root) => { choosePianoKey(root); setOpen({ ...open, pattern: inKey(own.base, root) }) }} />} />
+  }
   if (editing) return <PatternEditor start={editing.pattern} isNew={editing.isNew} onDone={back} />
   if (!library) return <p>Loading…</p>
   const sections = library.rated.length > 0 ? [CONTINUE, ...allSections(instrument)] : allSections(instrument)
   // Continue goes away when the last score is deleted.
   const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
-  const hasProgress = !['continue', 'metronome', 'tuner', 'drumkey', 'kit'].includes(current)
+  const hasProgress = !['continue', 'metronome', 'tuner', 'drumkey', 'kit', 'keyboard'].includes(current)
   /** The section whose patterns are there to choose from */
   const choosing = hasProgress && view === 'progress' ? undefined : current
   const exercises = plainExercisesFor(instrument).find((g) => g.title === choosing)
@@ -166,6 +194,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       {current === 'metronome' && <Metronome profileId={profileId} />}
       {current === 'tuner' && <Tuner profileId={profileId} />}
       {current === 'kit' && <section><KitScreen /></section>}
+      {current === 'keyboard' && <section><KeyboardScreen /></section>}
       {current === 'drumkey' && <section><DrumKeyEditor /></section>}
       {current === 'continue' && (
         <section>
@@ -174,16 +203,22 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       )}
       {/* These stay in place while hidden, so that choices are not lost when looking at something else. */}
       <section hidden={choosing !== 'scales'}>
-        <ScalePicker start={library.scale} onOpen={openScale} />
+        {instrument === 'piano' ? <PianoScalePicker start={library.pianoScale} onOpen={openPiano('pianoScale')} />
+          : <ScalePicker start={library.scale} onOpen={openScale} />}
       </section>
       <section hidden={choosing !== 'chords'}>
-        <ChordPicker start={library.chords} onOpen={openChords} />
-        <h3>{COMMON_CHANGES.title}</h3>
-        <div className="row">
-          {COMMON_CHANGES.patterns.map((p) => (
-            <button key={p.id} onClick={() => setOpen({ pattern: p })}>{p.name.split(' · ')[0]}</button>
-          ))}
-        </div>
+        {instrument === 'piano' ? <PianoChordPicker start={library.pianoChord} onOpen={openPiano('pianoChord')} /> : <>
+          <ChordPicker start={library.chords} onOpen={openChords} />
+          <h3>{COMMON_CHANGES.title}</h3>
+          <div className="row">
+            {COMMON_CHANGES.patterns.map((p) => (
+              <button key={p.id} onClick={() => setOpen({ pattern: p })}>{p.name.split(' · ')[0]}</button>
+            ))}
+          </div>
+        </>}
+      </section>
+      <section hidden={choosing !== 'progressions'}>
+        {instrument === 'piano' && <PianoProgressionPicker start={library.pianoProgression} onOpen={openPiano('pianoProgression')} />}
       </section>
       <section hidden={choosing !== 'strumming'}>
         <StrumPicker start={library.strum} saved={library.strums} ownChords={library.chords.chords} onOpen={openStrum} />
@@ -193,8 +228,9 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       </section>
       {exercises && (
         <section>
+          {instrument === 'piano' && <KeyPicker root={library.pianoKey} onChange={choosePianoKey} />}
           <div className="row">
-            {exercises.patterns.map((p) => <button key={p.id} onClick={() => setOpen({ pattern: p })}>{p.name}</button>)}
+            {exercises.patterns.map((p) => <button key={p.id} onClick={() => setOpen({ pattern: instrument === 'piano' ? inKey(p, library.pianoKey) : p })}>{p.name}</button>)}
           </div>
         </section>
       )}

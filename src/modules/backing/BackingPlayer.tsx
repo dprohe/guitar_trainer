@@ -24,7 +24,7 @@ import { BackingNeck } from './BackingNeck'
 interface Mix { guitar: number; bass: number; drums: number }
 const EVEN: Mix = { guitar: 1, bass: 1, drums: 1 }
 /** Who plays bass or drums does not need them to be played. Improvising on guitar goes well over another one. */
-const USUAL: Record<InstrumentId, Mix> = { guitar: EVEN, bass: { ...EVEN, bass: 0 }, drums: { ...EVEN, drums: 0 } }
+const USUAL: Record<InstrumentId, Mix> = { guitar: EVEN, bass: { ...EVEN, bass: 0 }, drums: { ...EVEN, drums: 0 }, piano: EVEN }
 const PARTS: readonly { id: keyof Mix; name: string }[] = [
   { id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' },
 ]
@@ -204,7 +204,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
         </div>
       </Panel>
       <PracticePanel practice={practice} playing={playing} improv={item.kind === 'improv'} />
-      {hasStrings(instrument) && <BackingNeck neck={NECKS[instrument]} keyNote={backing.key} advice={advice} chord={chord} />}
+      {instrument !== 'drums' && <BackingNeck neck={hasStrings(instrument) ? NECKS[instrument] : undefined} keyNote={backing.key} advice={advice} chord={chord} />}
       {instrument === 'guitar' && <Panel id="backing-shapes" title="Chord shapes" open={false}><ChordBoxes shapes={arrangement.shapes} /></Panel>}
     </>
   )

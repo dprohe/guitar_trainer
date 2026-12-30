@@ -1,7 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PassInfo } from '../../audio/scheduler'
 import { useDrumKey } from '../../ui/drumKey'
-import { DrumBar, openings, padOf, staffHeight } from './DrumStaff'
+import { barWidth, DrumBar, openings, padOf, staffHeight } from './DrumStaff'
+import { PianoBar, pianoBarWidth, pianoLayout, pianoPad } from './GrandStaff'
 import { neckOf, type Pattern, type TabNote } from '../../core/technique/patterns'
 
 const LINE = 16
@@ -18,12 +19,12 @@ interface Props {
   position: () => PassInfo | null
 }
 
-/** The whole pattern as tab, or on a staff for drums, with a line that follows the sound. */
+/** The whole pattern as tab, or on a staff for drums and piano, with a line that follows the sound. */
 export function TabView({ pattern, position }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const cursor = useRef<HTMLDivElement>(null)
   const { key } = useDrumKey()
-  const { drums } = pattern
+  const { drums, piano } = pattern
   /** Decides which bars begin a line */
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
@@ -33,7 +34,8 @@ export function TabView({ pattern, position }: Props) {
     observer.observe(box.current!)
     return () => observer.disconnect()
   }, [])
-  const starts = useMemo(() => (drums ? openings(drums, pattern.bars, pattern.beatsPerBar, width) : []), [drums, pattern, width])
+  const starts = useMemo(() => (drums || piano ? openings(pattern.bars, width, (opening) =>
+    (piano ? pianoBarWidth(pattern, piano, opening) : barWidth(drums!, pattern.beatsPerBar, opening))) : []), [drums, piano, pattern, width])
 
   useEffect(() => {
     let frame = 0
@@ -49,7 +51,8 @@ export function TabView({ pattern, position }: Props) {
       const bar = beat < 0 ? undefined : bars[index]
       line.hidden = !bar
       if (!bar) { shownBar = -1; return }
-      const pad = starts[index] ? padOf(starts[index]) : PAD
+      const opening = starts[index]
+      const pad = !opening ? PAD : piano ? pianoPad(pattern, piano, opening) : padOf(opening)
       const share = beat / pattern.beatsPerBar - index
       line.style.transform = `translate(${bar.offsetLeft + pad + share * (bar.offsetWidth - pad)}px, ${bar.offsetTop}px)`
       if (index !== shownBar) bar.scrollIntoView({ block: 'nearest' })
@@ -57,16 +60,18 @@ export function TabView({ pattern, position }: Props) {
     }
     draw()
     return () => cancelAnimationFrame(frame)
-  }, [pattern, position, starts])
+  }, [pattern, piano, position, starts])
 
   return (
     <div className="tab" ref={box}>
       {Array.from({ length: pattern.bars }, (_, bar) => (
-        <div key={bar} className="bar-tab">{drums
+        <div key={bar} className="bar-tab">{piano
+          ? <PianoBar pattern={pattern} part={piano} bar={bar} opening={starts[bar]} />
+          : drums
           ? <DrumBar part={drums} drumKey={key} start={bar * pattern.beatsPerBar} beats={pattern.beatsPerBar} opening={starts[bar]} />
           : <Bar pattern={pattern} bar={bar} />}</div>
       ))}
-      <div className="cursor" ref={cursor} style={{ height: drums ? staffHeight(drums, key) : heightOf(pattern) }} hidden />
+      <div className="cursor" ref={cursor} style={{ height: piano ? pianoLayout(pattern, piano).height : drums ? staffHeight(drums, key) : heightOf(pattern) }} hidden />
     </div>
   )
 }

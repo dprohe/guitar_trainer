@@ -38,7 +38,7 @@ describe('writing drums', () => {
 
 describe('lines of music', () => {
   const { drums, bars, beatsPerBar } = all.find((p) => p.id === 'drums|crash-four')!
-  const at = (width: number) => openings(drums!, bars, beatsPerBar, width)
+  const at = (width: number) => openings(bars, width, (opening) => barWidth(drums!, beatsPerBar, opening))
   it('have the time signature once, and a clef at the start of each line only', () => {
     expect(at(5000)).toEqual(['time', 'none', 'none', 'none'])
     expect(at(0)).toEqual(['time', 'clef', 'clef', 'clef'])
@@ -185,7 +185,7 @@ describe('rhythm quizzes', () => {
 describe('drum sessions', () => {
   it('only offer what there is for drums, and leave those of guitar and bass as they were', () => {
     expect(INSTRUMENTS.map((i) => modulesFor(i.id).map((m) => m.id).join())).toEqual([
-      'ear,fretboard,theory,technique,song,lick,improv', 'ear,fretboard,theory,technique,song,lick,improv', 'rhythm,technique,song,lick,improv'])
+      'ear,fretboard,theory,technique,song,lick,improv', 'ear,fretboard,theory,technique,song,lick,improv', 'rhythm,technique,song,lick,improv', 'ear,reading,theory,technique,song,lick,improv'])
     for (const t of withStarters([], 'drums')) for (const b of t.blocks) {
       if (b.source.type === 'modules') for (const m of b.source.modules) expect(modulesFor('drums').map((x) => x.id)).toContain(m)
     }

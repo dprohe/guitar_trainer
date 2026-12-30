@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { DEFAULT_AUTO, MAX_TEMPO, MIN_TEMPO, type AutoTempo } from '../../core/technique/coach'
 import { forKit } from '../../core/technique/drumKey'
 import { scoresAtTempo } from '../../core/technique/history'
@@ -18,11 +18,13 @@ interface Props {
   onBack?: () => void
   /** Starts with the progress instead of the player */
   showProgress?: boolean
+  /** Shown below the name, to change what is practiced */
+  picker?: ReactNode
   /** Set when opened by a practice session, which has its own controls */
   session?: SessionControl
 }
 
-export function PatternScreen({ profileId, pattern, onBack, session, showProgress = false }: Props) {
+export function PatternScreen({ profileId, pattern, onBack, session, picker, showProgress = false }: Props) {
   const [view, setView] = useState<'practice' | 'progress'>(showProgress ? 'progress' : 'practice')
   const [start, setStart] = useState<PlayerStart>()
   const [corrected, setCorrected] = useState(0)
@@ -60,6 +62,7 @@ export function PatternScreen({ profileId, pattern, onBack, session, showProgres
         <button aria-pressed={view === 'progress'} onClick={() => { setStart(undefined); setView('progress') }}>Progress</button>
       </div>}
       <h2>{pattern.name}</h2>
+      {picker}
       {error && <p role="alert" className="error">{error}</p>}
       {!session && (
         <GoalPanel key={`${view}/${corrected}`} profileId={profileId} module="technique" itemId={pattern.id} unit="BPM"

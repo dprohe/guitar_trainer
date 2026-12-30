@@ -41,6 +41,12 @@ export function readStroke(data: ArrayLike<number>): Stroke | null {
   return (status & 0xf0) === 0x90 && velocity > 0 ? { note, velocity } : null
 }
 
+/** The key that is let go, if that is what the message says */
+export function readRelease(data: ArrayLike<number>): number | null {
+  const [status = 0, note = 0, velocity = 0] = [data[0], data[1], data[2]]
+  return (status & 0xf0) === 0x80 || ((status & 0xf0) === 0x90 && velocity === 0) ? note : null
+}
+
 /** One stroke can make other pads tremble, so the loudest signal is the one that was meant. */
 export const loudest = (strokes: readonly Stroke[]): Stroke | undefined =>
   strokes.reduce<Stroke | undefined>((best, s) => (best && best.velocity >= s.velocity ? best : s), undefined)

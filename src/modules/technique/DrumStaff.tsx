@@ -21,12 +21,12 @@ const beatWidthOf = (part: DrumPart) => Math.max(56, Math.max(...part.perBeat) *
 export const barWidth = (part: DrumPart, beats: number, opening: Opening) => PADS[opening] + beats * beatWidthOf(part)
 
 /** What each bar begins with: the time signature stands at the very start, and a clef at the start of every line. */
-export function openings(part: DrumPart, bars: number, beats: number, width: number): Opening[] {
+export function openings(bars: number, width: number, widthOf: (opening: Opening) => number): Opening[] {
   let used = 0
   return Array.from({ length: bars }, (_, bar): Opening => {
-    const fits = bar > 0 && used + barWidth(part, beats, 'none') <= width
+    const fits = bar > 0 && used + widthOf('none') <= width
     const opening = bar === 0 ? 'time' : fits ? 'none' : 'clef'
-    used = (fits ? used : 0) + barWidth(part, beats, opening)
+    used = (fits ? used : 0) + widthOf(opening)
     return opening
   })
 }

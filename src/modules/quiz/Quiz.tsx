@@ -13,6 +13,8 @@ import { Shortcut } from '../../ui/Shortcut'
 import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
 import { Rhythm } from '../technique/DrumStaff'
+import { Sheet } from '../technique/GrandStaff'
+import { QuestionKeys } from './QuestionKeys'
 import { QuestionBoard } from './QuestionBoard'
 
 interface Props {
@@ -61,7 +63,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   const answered = response !== undefined
   const correct = answered && judge(question, response)
   /** Several things are picked before the answer is checked */
-  const builds = question.response === 'notes' || question.response === 'shape'
+  const builds = question.response === 'notes' || question.response === 'shape' || question.response === 'keys'
   const canPlay = question.listen || answered
 
   useEffect(() => {
@@ -129,7 +131,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
 
   const choose = useCallback((id: string) => {
     if (answered) return
-    if (question.response === 'notes') {
+    if (question.response === 'notes' || question.response === 'keys') {
       setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
     } else if (question.response === 'shape') {
       // A string can only sound one note, so a new one replaces the old.
@@ -215,6 +217,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
         <p className="notes" data-testid="notes">{question.notes.map((n, i) => <span key={i}>{n}</span>)}</p>
       )}
       {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
+      {question.sheet && <Sheet sheet={question.sheet} />}
+      {question.keys && <QuestionKeys question={question} response={response} picked={picked} onChoose={choose} onPlayed={submit} onNext={next} />}
       {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
       <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>
         {question.options.map((o, i) => (
