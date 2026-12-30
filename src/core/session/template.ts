@@ -1,4 +1,5 @@
 import { instrumentOf, markFor, type ForInstrument, type InstrumentId } from '../instrument'
+import { hasTechnique } from '../technique/library'
 import { isQuiz, modulesFor, moduleTitle, partsOf, type SessionModule } from './activities'
 
 export type BlockSource =
@@ -72,7 +73,8 @@ const starter = (id: string, name: string, blocks: [SessionModule[], number][], 
   id: `${instrument === 'guitar' ? '' : `${instrument}-`}starter-${id}`, name, weights: DEFAULT_WEIGHTS, updatedAt: 0, ...markFor(instrument),
   blocks: blocks.map(([modules, amount], i) => {
     const quizzes = modulesFor(instrument).filter((m) => isQuiz(m.id)).map((m) => m.id)
-    return newBlock(String(i + 1), modules.some(isQuiz) ? quizzes : modules, amount)
+    const own = modules.filter((m) => m !== 'technique' || hasTechnique(instrument))
+    return newBlock(String(i + 1), modules.some(isQuiz) ? quizzes : own.length > 0 ? own : ['singing'], amount)
   }),
 })
 /** The ids never change, so an edited or deleted starter stays that way. */

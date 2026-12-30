@@ -6,9 +6,9 @@ const QUIET = 0.004
 /**
  * The pitch of a single note in Hz, or null if there is none. This is the McLeod method: it slides the sound along
  * itself and looks for the shortest distance at which it matches well. That also works when the lowest
- * overtone is weak, as with a phone's microphone.
+ * overtone is weak, as with a phone's microphone. `clear` is how alike the periods have to be.
  */
-export function detectPitch(input: Float32Array, rate: number, minHz: number, maxHz = 1400): number | null {
+export function detectPitch(input: Float32Array, rate: number, minHz: number, maxHz = 1400, clear = CLEAR): number | null {
   const size = input.length
   const mean = input.reduce((a, b) => a + b, 0) / size
   const x = input.map((v) => v - mean)
@@ -30,7 +30,7 @@ export function detectPitch(input: Float32Array, rate: number, minHz: number, ma
     if (match[lag]! > 0 && match[lag]! > match[lag - 1]! && match[lag]! >= match[lag + 1]!) peaks.push(lag)
   }
   const best = Math.max(0, ...peaks.map((p) => match[p]!))
-  if (best < CLEAR) return null
+  if (best < clear) return null
   // Two or three periods match just as well as one.
   const first = peaks.find((p) => match[p]! >= best * 0.93)!
   let period = summit(match, first)

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { WRONG_ROOT } from '../../core/quiz/common'
 import type { ExerciseDefinition } from '../../core/quiz/types'
 import { confusions, dayKey, groupBy, summarize, trend, type Summary } from '../../core/stats/stats'
+import { voiceHabits } from '../../core/voice/voice'
 import type { Attempt } from '../../data/db'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
@@ -83,6 +84,7 @@ export function Progress({ profileId, exercise, custom, onDeleted }: Props) {
             {overall.count} {overall.count === 1 ? 'answer' : 'answers'}, {percent(overall.accuracy)} correct,
             typical time {seconds(overall.medianMs)}
           </p>
+          {exercise.module === 'singing' && <VoiceHabits attempts={shown} />}
           <h3>Accuracy by day</h3>
           <TrendChart name="Accuracy by day" max={1} format={percent} points={trend(shown).map((d) => ({
             day: d.key, value: d.accuracy, detail: `${percent(d.accuracy)} of ${d.count}`,
@@ -121,6 +123,16 @@ export function Progress({ profileId, exercise, custom, onDeleted }: Props) {
         </details>
       )}
     </section>
+  )
+}
+
+function VoiceHabits({ attempts }: { attempts: readonly Attempt[] }) {
+  const found = voiceHabits(attempts.map((a) => ({ part: a.itemId, cents: Number(a.answerId) })))
+  return (
+    <div data-testid="voice-habits">
+      <h3>What stands out</h3>
+      {found.length > 0 ? <ul>{found.map((f) => <li key={f}>{f}</li>)}</ul> : <p>Nothing yet: no part of your range is flat or sharp again and again.</p>}
+    </div>
   )
 }
 

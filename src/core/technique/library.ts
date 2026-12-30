@@ -3,7 +3,7 @@ import { BASS_EXERCISES } from './bass'
 import { DRUM_EXERCISES } from './drumExercises'
 import { chordChangePattern, COMMON_CHANGES, parseChordChangeId } from './chordChanges'
 import { customToPattern, type CustomPattern } from './customPattern'
-import { TECHNIQUE_EXERCISES } from './exercises'
+import { TECHNIQUE_EXERCISES, type ExerciseGroup } from './exercises'
 import { parsePickId, PICK_EXERCISES, pickPattern } from './fingerpicking'
 import type { Pattern } from './patterns'
 import { parsePianoChordId, pianoChordPattern } from './pianoChords'
@@ -39,12 +39,15 @@ const BY_INSTRUMENT = {
   bass: { sections: BASS_SECTIONS, all: BASS_EXERCISES, plain: BASS_EXERCISES },
   drums: { sections: DRUM_SECTIONS, all: DRUM_EXERCISES, plain: DRUM_EXERCISES },
   piano: { sections: PIANO_SECTIONS, all: PIANO_EXERCISES, plain: PIANO_EXERCISES },
-}
-export const sectionsFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].sections
+  voice: { sections: [], all: [], plain: [] },
+} as const
+/** Voices practice in Singing instead. */
+export const hasTechnique = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].sections.length > 0
+export const sectionsFor = (instrument: InstrumentId): typeof PATTERN_SECTIONS => BY_INSTRUMENT[instrument].sections
 /** Ready-made exercises, which practice sessions can choose from */
-export const exercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].all
+export const exercisesFor = (instrument: InstrumentId): readonly ExerciseGroup[] => BY_INSTRUMENT[instrument].all
 /** Those that are listed in a section of their own */
-export const plainExercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].plain
+export const plainExercisesFor = (instrument: InstrumentId): readonly ExerciseGroup[] => BY_INSTRUMENT[instrument].plain
 
 const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES, ...PIANO_EXERCISES]
 

@@ -5,7 +5,7 @@ import type { Rng } from '../quiz/types'
 import type { Scored } from '../stats/stats'
 import type { CustomPattern } from '../technique/customPattern'
 import type { Rated } from '../technique/history'
-import { exercisesFor, findPattern, sectionOf, sectionsFor } from '../technique/library'
+import { exercisesFor, findPattern, hasTechnique, sectionOf, sectionsFor } from '../technique/library'
 import { CAGED_SHAPES, hasSevenNotes, scaleMark, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
 import { FIRST_PROGRESSION, pianoProgressionId } from '../technique/pianoProgressions'
 import { BACKING_PROGRESSIONS } from '../backing/backing'
@@ -15,18 +15,18 @@ import { describeGoal, goalStatus, withUnit, type Goal, type GoalStatus } from '
 import type { SessionRecord } from './record'
 
 export const SESSION_MODULES = [
-  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'reading', title: 'Reading' }, { id: 'theory', title: 'Theory' }, { id: 'rhythm', title: 'Rhythm' },
+  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'reading', title: 'Reading' }, { id: 'singing', title: 'Singing' }, { id: 'theory', title: 'Theory' }, { id: 'rhythm', title: 'Rhythm' },
   { id: 'technique', title: 'Technique' }, { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' },
   { id: 'improv', title: 'Improv' },
 ] as const
 export type SessionModule = (typeof SESSION_MODULES)[number]['id']
 
 export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === id)!.title
-const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'theory', 'rhythm']
+const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'singing', 'theory', 'rhythm']
 export const isQuiz = (id: SessionModule) => QUIZZES.includes(id)
 /** Those that there is something in for an instrument */
 export const modulesFor = (instrument: InstrumentId) =>
-  SESSION_MODULES.filter((m) => !isQuiz(m.id) || quizModules(instrument).some((q) => q.id === m.id))
+  SESSION_MODULES.filter((m) => (m.id === 'technique' ? hasTechnique(instrument) : !isQuiz(m.id) || quizModules(instrument).some((q) => q.id === m.id)))
 
 /** The kinds of things in a module that a block can leave out: quizzes, or sections of Technique. Songs, licks and improv have none. */
 export function partsOf(module: SessionModule, instrument: InstrumentId = 'guitar'): { id: string; title: string }[] {
@@ -83,7 +83,7 @@ export interface ActivityData {
 const latest = (times: readonly number[]) => times.reduce<number | null>((a, b) => (a === null || b > a ? b : a), null)
 
 function newScaleIds(practiced: ReadonlySet<string>, rng: Rng, instrument: InstrumentId): string[] {
-  if (instrument === 'drums') return []
+  if (instrument === 'drums' || instrument === 'voice') return []
   const any = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!
   const found = new Set<string>()
   if (instrument === 'piano') {

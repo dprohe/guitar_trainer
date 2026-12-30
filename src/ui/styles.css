@@ -225,6 +225,11 @@ dialog::backdrop { background: #0008; }
 .tuner-needle { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--text); transition: left 80ms linear; }
 .tuner.good .tuner-note { color: light-dark(#006c10, #4fd564); }
 .tuner.good .tuner-goal { background: var(--good); }
+.pitch-line { display: block; width: 100%; max-width: 640px; background: var(--track); border-radius: 6px; }
+.pitch-line .goal { fill: var(--good); opacity: 0.3; }
+.pitch-line .step { stroke: var(--axis); stroke-width: 0.5; }
+.pitch-line .note { stroke: var(--text); stroke-width: 1; }
+.pitch-line polyline { fill: none; stroke: #256fcf; stroke-width: 3; stroke-linejoin: round; }
 .strings { justify-content: center; }
 .strings .heard { border-color: var(--text); }
 

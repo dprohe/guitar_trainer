@@ -13,12 +13,14 @@
   own. **Reading** has quizzes about chords and key signatures in the treble and bass clef. Scores, tempos, goals and sessions are kept apart.
 - **Piano keyboards:** connect one by USB to see wrong keys and how early or late you are, get scores by themselves, and answer
   **Play the chord** by playing it.
+- **Voice:** choose **Voice** under **Instrument** to practice singing. Find your range, then match notes: the app hears your voice and shows
+  how flat or sharp you are.
 - **Recorded drums:** drums are now recordings of real ones, also in backing tracks. Choose between Unruly Drums and the drums of MuseScore.
 - **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
 - **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro
   Max, can learn those of other kits, and measures the delay. It can score you, and points out habits such as a late left hand.
 - **Drums without a kit:** do the same with the keyboard or by tapping pads.
-- **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass, drums and piano. Lists and sessions show those for the instrument
+- **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass, drums, piano and voice. Lists and sessions show those for the instrument
   you play. Choose **All instruments** in a list to sort by instrument or change the marks.
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
   Edit a session and open **What may come up**.

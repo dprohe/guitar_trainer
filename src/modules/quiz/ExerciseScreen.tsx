@@ -4,6 +4,8 @@ import { Focus } from '../../core/quiz/focus'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import type { SessionControl } from '../practice/session'
+import { USUAL_RANGE, type VoiceRange } from '../../core/voice/voice'
+import { RangeScreen } from '../voice/RangeScreen'
 import { Progress } from './Progress'
 import { Quiz } from './Quiz'
 import { Setup } from './Setup'
@@ -27,7 +29,8 @@ function usable(exercise: ExerciseDefinition, settings: QuizSettings, custom: st
 
 export function ExerciseScreen({ profileId, exercise, session }: Props) {
   const inSession = session !== undefined
-  const [view, setView] = useState<'setup' | 'quiz' | 'progress'>('setup')
+  const sings = exercise.module === 'singing'
+  const [view, setView] = useState<'setup' | 'quiz' | 'progress' | 'range'>('setup')
   const [settings, setSettings] = useState<QuizSettings>()
   const [custom, setCustom] = useState<string[]>([])
   const [tone, setTone] = useState<Tone>('pluck')
@@ -40,10 +43,11 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
   useEffect(() => {
     let current = true
     Promise.all([repository.settings(profileId, exercise.id), repository.customProgressions(), repository.tone(),
-      repository.attempts(profileId, exercise.module, exercise.id), repository.preference(profileId, 'quizFocus', true)]).then(
-      ([saved, progressions, savedTone, attempts, focusOn]) => {
+      repository.attempts(profileId, exercise.module, exercise.id), repository.preference(profileId, 'quizFocus', true),
+      sings ? repository.preference<VoiceRange>(profileId, 'voiceRange', USUAL_RANGE) : undefined]).then(
+      ([saved, progressions, savedTone, attempts, focusOn, range]) => {
         if (!current) return
-        const merged = { ...exercise.defaults, ...saved }
+        const merged = { ...exercise.defaults, ...saved, ...(range && { range }) }
         setSettings(inSession ? usable(exercise, merged, progressions) : merged)
         setCustom(progressions)
         setTone(savedTone)
@@ -55,11 +59,15 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
       current = false
       stopAudio()
     }
-  }, [profileId, exercise, inSession, version])
+  }, [profileId, exercise, inSession, version, sings])
 
   const change = (next: QuizSettings) => {
     setSettings(next)
     repository.saveSettings(profileId, exercise.id, next).catch((e: unknown) => setError(errorText(e)))
+  }
+  const changeRange = (range: VoiceRange) => {
+    setSettings({ ...settings!, range })
+    repository.savePreference(profileId, 'voiceRange', range).catch((e: unknown) => setError(errorText(e)))
   }
   const changeTone = (next: Tone) => {
     setTone(next)
@@ -91,8 +99,9 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
       <div className="row tabs">
         <button aria-pressed={view === 'setup'} onClick={() => show('setup')}>Practice</button>
         <button aria-pressed={view === 'progress'} onClick={() => show('progress')}>Progress</button>
+        {sings && <button aria-pressed={view === 'range'} onClick={() => show('range')}>Your range</button>}
       </div>
-      {view === 'setup'
+      {view === 'range' ? <RangeScreen range={settings.range!} onChange={changeRange} /> : view === 'setup'
         ? <Setup exercise={exercise} settings={settings} custom={custom} onChange={change}
             onCustomAdded={(text) => setCustom([...custom, text])} onCustomDeleted={(text) => setCustom(custom.filter((c) => c !== text))} onStart={() => show('quiz')} />
         : <Progress profileId={profileId} exercise={exercise} custom={custom} onDeleted={() => setVersion((v) => v + 1)} />}

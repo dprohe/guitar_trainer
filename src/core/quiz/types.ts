@@ -21,6 +21,10 @@ export interface QuizSettings {
   /** Fretboard exercises only */
   strings?: number[]
   frets?: [number, number]
+  /** Singing only: the lowest and highest note, how many cents off is still right, and whether another octave is too */
+  range?: readonly [number, number]
+  tolerance?: number
+  anyOctave?: boolean
   /** Chord shape exercises only: names of the roots that may be asked */
   roots?: string[]
 }
@@ -44,8 +48,9 @@ export interface Question {
   /**
    * choice: pick one option. notes: pick exactly the right set of options.
    * board: click any one of the right positions. shape: mark a whole chord on the board. keys: press a whole chord on a piano.
+   * sing: hold a note with the voice.
    */
-  response: 'choice' | 'notes' | 'board' | 'shape' | 'keys'
+  response: 'choice' | 'notes' | 'board' | 'shape' | 'keys' | 'sing'
   options: Option[]
   /** Ids of the right option(s) or position(s) */
   answers: string[]
@@ -62,6 +67,8 @@ export interface Question {
   keys?: readonly [number, number]
   /** A chord or only a key signature on the staff of one hand */
   sheet?: { hand: Hand; fifths: number; notes: readonly Note[] }
+  /** A note to sing */
+  sing?: { target: number; tolerance: number; anyOctave: boolean }
   /** A rhythm to read */
   rhythm?: DrumPart
   events: NoteEvent[]
