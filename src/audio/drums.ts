@@ -1,5 +1,11 @@
 import type { DrumKind } from '../core/events'
 
+/** Volume of each drum in the mix */
+export const DRUM_GAIN: Record<DrumKind, number> = {
+  kick: 0.6, snare: 0.32, hat: 0.1, rim: 0.22, open: 0.12, pedal: 0.1, ride: 0.14, bell: 0.14, crash: 0.24, crash2: 0.24, splash: 0.2, china: 0.24,
+  tom1: 0.42, tom2: 0.45, tom3: 0.5, tom4: 0.5,
+}
+
 const SECONDS: Record<DrumKind, number> = {
   kick: 0.3, snare: 0.22, rim: 0.05, hat: 0.06, open: 0.7, pedal: 0.05, ride: 1.6, bell: 1.6, crash: 2.2, crash2: 2.2, splash: 0.7, china: 1.4,
   tom1: 0.45, tom2: 0.5, tom3: 0.65, tom4: 0.75,

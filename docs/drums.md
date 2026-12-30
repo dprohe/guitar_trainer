@@ -33,6 +33,15 @@ drums that are used.
 Under **Your patterns** you can write your own. Press a step for a note, again for an accent, again for a ghost note, and once
 more to clear it.
 
+### Drum sounds
+
+Choose **Drum sounds** under **Sound and metronome**. The choice also counts for backing tracks and the rhythm quizzes, on this device.
+
+- **Unruly Drums:** big drums that rattle a little. Ghost notes, normal notes and accents have recordings of their own.
+- **MuseScore:** the standard kit of the notation program MuseScore. It is lighter, and soft notes are only quieter.
+
+Their makers are named under **About** in the menu.
+
 (drum-key)=
 ## Where drums are written
 

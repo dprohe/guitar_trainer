@@ -17,7 +17,7 @@ import { InstrumentContext } from './instrument'
 import { ProfileBar } from './ProfileBar'
 import { SectionPicker } from './SectionPicker'
 import { SyncScreen } from './SyncScreen'
-import { errorText, repository } from './services'
+import { errorText, loadDrumKit, repository } from './services'
 
 const TITLES: Record<string, string> = { sync: 'Sync', about: 'About', guide: 'Guide' }
 const LIBRARIES: readonly { id: MediaKind; title: string }[] = [
@@ -32,6 +32,7 @@ const placesFor = (instrument: InstrumentId) => [
 const instrumentKey = (profile: Profile) => `instrument/${profile.id}`
 async function loadStart() {
   const { profiles, active } = await repository.loadProfiles()
+  await loadDrumKit()
   const [instrument, drumKey] = await Promise.all([
     repository.localSetting<InstrumentId>(instrumentKey(active), 'guitar'), repository.preference<DrumKey>(active.id, 'drumKey', USUAL_KEY),
   ])

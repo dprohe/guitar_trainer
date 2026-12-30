@@ -1,3 +1,4 @@
+import { isDrumKit, USUAL_KIT, type DrumKitId } from '../audio/drumKits'
 import { AudioEngine } from '../audio/engine'
 import { Recorder, type AudioInput } from '../audio/recorder'
 import { Repository } from '../data/repository'
@@ -5,9 +6,26 @@ import { Repository } from '../data/repository'
 export const repository = new Repository()
 
 let engine: AudioEngine | undefined
+let drumKit: DrumKitId = USUAL_KIT
+/** The recordings used for drums. Like the guitar sound, this is kept for each device. */
+export const currentDrumKit = () => drumKit
+export async function loadDrumKit(): Promise<void> {
+  const saved = await repository.localSetting<unknown>('drumSounds', USUAL_KIT)
+  if (isDrumKit(saved)) drumKit = saved
+  void engine?.setDrumKit(drumKit)
+}
+export function changeDrumKit(id: DrumKitId): void {
+  drumKit = id
+  void engine?.setDrumKit(id)
+  repository.saveLocalSetting('drumSounds', id).catch(console.error)
+}
+
 /** Created on first use, because browsers expect a click before audio starts. */
 export function audio(): AudioEngine {
-  engine ??= new AudioEngine()
+  if (!engine) {
+    engine = new AudioEngine()
+    void engine.setDrumKit(drumKit)
+  }
   return engine
 }
 export function stopAudio(): void {

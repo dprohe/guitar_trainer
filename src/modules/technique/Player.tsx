@@ -9,6 +9,7 @@ import { neckOf, patternPass, type Pattern } from '../../core/technique/patterns
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { parseStrumId } from '../../core/technique/strumming'
 import { GUITAR, pitchAt } from '../../core/theory/fretboard'
+import { DrumSounds } from '../../ui/DrumSounds'
 import { Panel } from '../../ui/Panel'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import { MIN_PLAY_SECONDS } from '../library/usePractice'
@@ -129,7 +130,6 @@ export function Player({ profileId, pattern, start, session }: Props) {
     let lastTempo: number | null = null
     try {
       audio().setTone(neckOf(pattern) === GUITAR ? tone : 'bass')
-      audio().prepareDrums([...new Set(pattern.drums?.hits.map((h) => h.drum))])
       const started = await audio().loop(() => {
         record(coach.settle())
         if (control.current?.due) return null
@@ -137,7 +137,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         const countIn = coach.tempo !== lastTempo
         lastTempo = coach.tempo
         return patternPass(pattern, coach.tempo, countIn)
-      }, pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), stop)
+      }, [...pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), ...(pattern.drums?.hits ?? [])], stop)
       if (!started) setPlaying(false)
     } catch (e) {
       setPlaying(false)
@@ -232,6 +232,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : 'Play the notes'}</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
+        {pattern.drums && <DrumSounds />}
         {!pattern.drums && neckOf(pattern) === GUITAR && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             stop()

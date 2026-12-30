@@ -1,7 +1,8 @@
 import type { ClickKind, DrumEvent, DrumKind, LoopPass, NoteEvent, SoundEvent } from '../core/events'
 import { renderClick } from './click'
 import { LoopScheduler, Scheduler, type PassInfo } from './scheduler'
-import { renderDrum } from './drums'
+import { DrumKit, USUAL_KIT, type DrumKitId } from './drumKits'
+import { DRUM_GAIN, renderDrum } from './drums'
 import { renderMuted } from './pluck'
 import { renderBass, renderNote, type Tone } from './tones'
 
@@ -12,10 +13,6 @@ const FADE = 0.06
 /** Leaves room for several notes at once; see TARGET_LOUDNESS in tones.ts */
 const NOTE_GAIN = 0.93
 const CLICK_GAIN: Record<ClickKind, number> = { accent: 0.5, beat: 0.35, sub: 0.15 }
-export const DRUM_GAIN: Record<DrumKind, number> = {
-  kick: 0.6, snare: 0.32, hat: 0.1, rim: 0.22, open: 0.12, pedal: 0.1, ride: 0.14, bell: 0.14, crash: 0.24, crash2: 0.24, splash: 0.2, china: 0.24,
-  tom1: 0.42, tom2: 0.45, tom3: 0.5, tom4: 0.5,
-}
 /** These stop an open hi-hat, since it is the same one. */
 const CLOSES_HAT: readonly DrumKind[] = ['hat', 'pedal', 'open']
 
@@ -42,8 +39,13 @@ export class AudioEngine {
   private timer: ReturnType<typeof setInterval> | undefined
   private request = 0
   private tone: Tone = 'pluck'
+  private kit: DrumKit
+  /** The kit that was chosen last, which may still be loading */
+  private chosenKit: DrumKit
+  private readonly usedDrums = new Set<DrumKind>()
 
   constructor(private readonly context: AudioContext = new AudioContext()) {
+    this.kit = this.chosenKit = new DrumKit(USUAL_KIT, context)
     const limiter = context.createDynamicsCompressor()
     this.master = context.createGain()
     this.master.connect(limiter).connect(context.destination)
@@ -78,6 +80,15 @@ export class AudioEngine {
     if (tone === this.tone) return
     this.stop()
     this.tone = tone
+  }
+
+  /** Can be changed while playing: the drums change as soon as the new ones are loaded. */
+  async setDrumKit(id: DrumKitId): Promise<void> {
+    if (id === this.chosenKit.id) return
+    const kit = id === this.kit.id ? this.kit : new DrumKit(id, this.context)
+    this.chosenKit = kit
+    await kit.load(this.usedDrums)
+    if (kit === this.chosenKit) this.kit = kit
   }
 
   get lateEvents(): number {
@@ -130,8 +141,9 @@ export class AudioEngine {
   }
 
   /** Makes sounds in advance, so that the first stroke is not late */
-  prepareDrums(kinds: readonly DrumKind[]): void {
-    for (const kind of kinds) this.drumBuffer(kind)
+  async prepareDrums(kinds: readonly DrumKind[]): Promise<void> {
+    for (const kind of kinds) this.usedDrums.add(kind)
+    await Promise.all([this.kit.load(kinds), this.chosenKit.load(kinds)])
   }
 
   /** What is being heard right now in a loop. */
@@ -158,11 +170,10 @@ export class AudioEngine {
     this.stop()
     const request = this.request
     if (this.context.state !== 'running') await this.context.resume()
+    const drums = notes.flatMap((n) => ('drum' in n ? n.drum : []))
+    if (drums.length > 0) await this.prepareDrums(drums)
     if (request !== this.request) return false
-    for (const n of notes) {
-      if ('drum' in n) this.drumBuffer(n.drum)
-      else this.noteBuffer(n)
-    }
+    for (const n of notes) if (!('drum' in n)) this.noteBuffer(n)
     return true
   }
 
@@ -187,8 +198,8 @@ export class AudioEngine {
     else this.pluck(e, when, secondsPerBeat)
   }
 
-  private drumBuffer(drum: DrumKind): AudioBuffer {
-    return this.buffer(`drum/${drum}`, (rate) => renderDrum(drum, rate))
+  private drumSound(drum: DrumKind, gain: number): { buffer: AudioBuffer; level: number } {
+    return this.kit.pick(drum, gain) ?? { buffer: this.buffer(`drum/${drum}`, (rate) => renderDrum(drum, rate)), level: 1 }
   }
 
   private noteBuffer({ midi, muted, part }: Pick<NoteEvent, 'midi' | 'muted' | 'part'>): AudioBuffer {
@@ -220,7 +231,8 @@ export class AudioEngine {
       this.openHat?.gain.gain.setTargetAtTime(0, when, 0.012)
       this.openHat = undefined
     }
-    const voice = this.start(this.drumBuffer(drum), DRUM_GAIN[drum] * gain, when, output)
+    const { buffer, level } = this.drumSound(drum, gain)
+    const voice = this.start(buffer, DRUM_GAIN[drum] * gain * level, when, output)
     if (drum === 'open') this.openHat = voice
   }
 

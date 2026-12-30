@@ -19,6 +19,10 @@ for (const [title, file] of [['Bravura music font', 'font/Bravura-OFL.txt'], ['S
   if (!existsSync(path.join(tab, file))) throw new Error(`The license of ${title} is missing`)
   parts.push(`${title}\n\n${read(path.join(tab, file))}`)
 }
+for (const [title, file] of [
+  ['MS Basic drum sounds from MuseScore', 'MS-Basic-LICENSE.md'],
+  ['Unruly Drums, Big Rusty Drums and Swirly Drums by Karoryfer Samples', 'CC0-LICENSE.txt'],
+]) parts.push(`${title}\n\n${read(path.join(root, 'public/drums', file))}`)
 parts.push('The Android app also contains the AndroidX and Kotlin libraries, under the Apache License 2.0 shown above for dexie.\n'
   + 'The Windows app is built with Electron and Chromium. Their licenses are next to the installed program,\n'
   + 'in LICENSE.electron.txt and LICENSES.chromium.html. So is the Mac app, which has them inside, in Contents/Resources.\n\nThe source code of alphaTab is at https://github.com/CoderLine/alphaTab')

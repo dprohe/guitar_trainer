@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DRUM_GAIN } from '../../src/audio/engine'
-import { renderDrum } from '../../src/audio/drums'
+import { DRUM_GAIN, renderDrum } from '../../src/audio/drums'
 import { renderMuted } from '../../src/audio/pluck'
 import { renderBass, renderNote } from '../../src/audio/tones'
 import { scalesFor } from '../../src/core/backing/advice'

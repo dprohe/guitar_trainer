@@ -4,6 +4,7 @@ import { DRUM_KINDS, drumKind } from '../../core/technique/drumKey'
 import {
   CALIBRATION, drumsOf, isNitro, learn, loudest, measureDelay, NITRO_MISSING, targetOf, toLearn, UNEVEN, type KitSettings, type Learned, type Stroke, type Target,
 } from '../../core/technique/midiKit'
+import { DrumSounds } from '../../ui/DrumSounds'
 import { useDrumKey } from '../../ui/drumKey'
 import { midi, useMidi } from '../../ui/midi'
 import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
@@ -176,6 +177,9 @@ export function KitScreen() {
       if (drum && kit.sound) audio().hit(drum, s.velocity / 100)
     })
   }, [kit, learning])
+  useEffect(() => {
+    if (kit.on && kit.sound) void audio().prepareDrums(DRUM_KINDS.map((d) => d.id))
+  }, [kit.on, kit.sound])
   const ready = kit.on && status === 'ready' && devices.length > 0
   const target = last && targetOf(kit, last.note)
   const nitro = devices.some(isNitro) && NITRO_MISSING.join() !== [...NITRO_MISSING].filter((d) => key.missing.includes(d)).join()
@@ -184,6 +188,7 @@ export function KitScreen() {
       <h2>Electronic kit</h2>
       <p>Connect your kit to this device with a USB cable, and switch it on. The app then hears which drum you hit, when, and how hard.</p>
       <KitStatus kit={kit} change={change} />
+      {kit.on && kit.sound && <div className="row"><DrumSounds /></div>}
       {ready && (
         <>
           <h3>Pads</h3>

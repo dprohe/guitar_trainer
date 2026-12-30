@@ -5,6 +5,7 @@ import { arrange, backingPass, type Arrangement, type Backing } from '../../core
 import { PERCENT } from '../../core/technique/coach'
 import { midiAt, NECKS } from '../../core/theory/fretboard'
 import { COMMON_ROOTS } from '../../core/theory/notes'
+import { DrumSounds } from '../../ui/DrumSounds'
 import { Panel } from '../../ui/Panel'
 import { choiceKey, hasStrings, type InstrumentId } from '../../core/instrument'
 import { useInstrument } from '../../ui/instrument'
@@ -190,6 +191,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
               e.target.blur()
             }}>{TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           </label>
+          <DrumSounds />
           <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
           <VolumeSlider onChange={(volume) => audio().setVolume(volume)} />
         </div>

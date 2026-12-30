@@ -54,7 +54,7 @@ export function useDrumPads(pattern: Pattern, playing: boolean, position: () => 
   }, [drums])
   const sounds = on || (kit.on && kit.sound)
   useEffect(() => {
-    if (sounds) audio().prepareDrums(DRUM_KINDS.filter((d) => inKit(key, d.id)).map((d) => d.id))
+    if (sounds) void audio().prepareDrums(DRUM_KINDS.filter((d) => inKit(key, d.id)).map((d) => d.id))
   }, [sounds, key])
 
   const passed = useRef(onPass)

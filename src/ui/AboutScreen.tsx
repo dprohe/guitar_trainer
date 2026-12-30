@@ -18,6 +18,13 @@ export function AboutScreen() {
       <p>{link('https://dprohe.github.io/guitar_trainer/', 'User’s manual')} · {link(`${HOME}/releases`, 'New versions')} · {link(`${HOME}/issues`, 'Report a problem')}</p>
       <p>Free and open source under the MIT license. Your progress stays on your own devices.</p>
       <p>Tabs are read, drawn and played by {link('https://alphatab.net', 'alphaTab')}.</p>
+      <p>Recorded drums, with thanks to their makers:</p>
+      <ul>
+        <li>{link('https://github.com/sfzinstruments/karoryfer.unruly-drums', 'Unruly Drums')} by Karoryfer Samples, with cymbals from
+          their {link('https://github.com/sfzinstruments/karoryfer.big-rusty-drums', 'Big Rusty Drums')} and {link('https://github.com/sfzinstruments/karoryfer.swirly-drums', 'Swirly Drums')}. Public domain (CC0).</li>
+        <li>MS Basic, the sounds of {link('https://github.com/musescore/MuseScore', 'MuseScore')}: Fluid (R3) by Frank Wen, mono version by Michael Cowgill, adapted by
+          S. Christian Collins. MIT license.</li>
+      </ul>
       {licenses ? <pre className="licenses">{licenses}</pre> : <button onClick={() => void show()}>Show licenses</button>}
     </>
   )

@@ -8,6 +8,7 @@
   show bass songs, patterns and sessions among those for guitar.
 - **Drums:** choose **Drums** under **Instrument**. Rudiments, grooves, fills and independence exercises are written on a staff, and
   **Rhythm** has quizzes about reading and hearing rhythms. Scores, tempos, goals and sessions are kept apart.
+- **Recorded drums:** drums are now recordings of real ones, also in backing tracks. Choose between Unruly Drums and the drums of MuseScore.
 - **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
 - **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro
   Max, can learn those of other kits, and measures the delay. It can score you, and points out habits such as a late left hand.
