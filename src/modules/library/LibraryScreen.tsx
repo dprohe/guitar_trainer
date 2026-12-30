@@ -75,8 +75,9 @@ export function LibraryScreen({ profileId, kind, initial, onOpenLick }: Props) {
   const listed = rows.filter((r) => !view.instrument || isFor(r.item, view.instrument))
   const paths = listed.map((r) => r.item.folder)
   const save = (item: MediaItem) => {
-    repository.saveMedia(item).then((saved) => setRows((all) => all?.map((r) => (r.item.id === saved.id ? { ...r, item: saved } : r))),
-      (e: unknown) => setError(errorText(e)))
+    // Shown before it is saved, or a second change made quickly would undo the first.
+    setRows((all) => all?.map((r) => (r.item.id === item.id ? { ...r, item } : r)))
+    repository.saveMedia(item).catch((e: unknown) => setError(errorText(e)))
   }
   const back = () => {
     setOpen(undefined)
