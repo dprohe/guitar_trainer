@@ -4,10 +4,10 @@ import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { parsePickId } from '../../core/technique/fingerpicking'
-import { patternPass, type Pattern } from '../../core/technique/patterns'
+import { neckOf, patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { parseStrumId } from '../../core/technique/strumming'
-import { midiAt } from '../../core/theory/fretboard'
+import { GUITAR, pitchAt } from '../../core/theory/fretboard'
 import { Panel } from '../../ui/Panel'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import { MIN_PLAY_SECONDS } from '../library/usePractice'
@@ -41,6 +41,17 @@ interface Props {
 }
 
 const position = () => currentAudio()?.position() ?? null
+
+/** Explains only the letters that are there */
+const bassLegend = ({ notes }: Pattern) => [
+  notes.some((n) => n.finger === 'i' || n.finger === 'm') && 'i: index finger',
+  notes.some((n) => n.finger === 'm') && 'm: middle finger',
+  notes.some((n) => n.finger === 'T') && 'T: slap with the thumb',
+  notes.some((n) => n.finger === 'P') && 'P: pop',
+  notes.some((n) => n.slur === 'h') && 'h: hammer-on',
+  notes.some((n) => n.slur === 'p') && 'p: pull-off',
+  notes.some((n) => n.muted) && '×: ghost note, muted with the other hand',
+].filter(Boolean).join(' · ')
 
 export function Player({ profileId, pattern, start, session }: Props) {
   const [coach] = useState(() => new TempoCoach(start.tempo, start.auto, start.scores))
@@ -113,7 +124,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
     control.current?.onPlay()
     let lastTempo: number | null = null
     try {
-      audio().setTone(tone)
+      audio().setTone(neckOf(pattern) === GUITAR ? tone : 'bass')
       const started = await audio().loop(() => {
         record(coach.settle())
         if (control.current?.due) return null
@@ -121,7 +132,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         const countIn = coach.tempo !== lastTempo
         lastTempo = coach.tempo
         return patternPass(pattern, coach.tempo, countIn)
-      }, pattern.notes.map((n) => ({ midi: midiAt(n), ...(n.muted ? { muted: true } : {}) })), stop)
+      }, pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), stop)
       if (!started) setPlaying(false)
     } catch (e) {
       setPlaying(false)
@@ -198,7 +209,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> Play the notes</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        <label>Sound{' '}
+        {neckOf(pattern) === GUITAR && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             stop()
             setTone(e.target.value as Tone)
@@ -207,10 +218,11 @@ export function Player({ profileId, pattern, start, session }: Props) {
           }}>
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-        </label>
+        </label>}
       </div></Panel>
       {shapes && shapes.length > 0 && <ChordBoxes shapes={shapes} />}
       {strum ? <StrumView pattern={pattern} strumming={strum} position={position} /> : <TabView pattern={pattern} position={position} />}
+      {neckOf(pattern) !== GUITAR && <p className="hint">{bassLegend(pattern)}</p>}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

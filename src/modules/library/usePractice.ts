@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useKeyDown } from '../../ui/useKeyDown'
+import { resultId } from '../../core/instrument'
 import type { MediaItem } from '../../core/library/media'
 import { clampTempo, PERCENT, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
+import { useInstrument } from '../../ui/instrument'
 import { errorText, repository } from '../../ui/services'
 import { isTyping, type KeyBindings } from '../practice/keys'
 
@@ -17,6 +19,8 @@ export const MIN_PLAY_SECONDS = 20
 
 /** Speed, ratings and automatic speed changes, which work the same for every kind of recording. */
 export function usePractice(profileId: string, item: MediaItem, start: PlayerStart, onStarted?: () => void) {
+  /** What everything about this song is filed under */
+  const itemId = resultId(useInstrument(), item.id)
   const [coach] = useState(() => new TempoCoach(start.speed, start.auto, start.scores, PERCENT))
   const [speed, setSpeed] = useState(start.speed)
   const [auto, setAuto] = useState(start.auto)
@@ -32,12 +36,12 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
   useEffect(() => { if (hasPlayed) onStarted?.() }, [hasPlayed, onStarted])
 
   const saveSpeed = useCallback((value: number) => {
-    repository.savePreference(profileId, `speed/${item.id}`, value).catch(report)
-  }, [profileId, item.id, report])
+    repository.savePreference(profileId, `speed/${itemId}`, value).catch(report)
+  }, [profileId, itemId, report])
 
   const record = useCallback(({ rating, change }: Settled) => {
     if (rating) {
-      repository.addRating({ profileId, module: item.kind, itemId: item.id, ...rating }).catch(report)
+      repository.addRating({ profileId, module: item.kind, itemId, ...rating }).catch(report)
       setRecent((r) => [...r.slice(-9), rating])
       setPending(null)
     }
@@ -47,7 +51,7 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
       setMessage(`${change === 'up' ? 'Speeding up' : 'Slowing down'} to ${coach.tempo}%`)
     }
     return change !== undefined
-  }, [coach, profileId, item.id, item.kind, report, saveSpeed])
+  }, [coach, profileId, itemId, item.kind, report, saveSpeed])
 
   /** Call when a time through has ended. Returns whether the speed has changed. */
   const settle = useCallback(() => record(coach.settle()), [coach, record])
@@ -57,10 +61,10 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
   useEffect(() => () => {
     settleRef.current()
     if (seconds.current >= MIN_PLAY_SECONDS) {
-      repository.addPlay({ profileId, module: item.kind, itemId: item.id, seconds: Math.round(seconds.current) }).catch(console.error)
+      repository.addPlay({ profileId, module: item.kind, itemId, seconds: Math.round(seconds.current) }).catch(console.error)
     }
     seconds.current = 0
-  }, [profileId, item.id, item.kind])
+  }, [profileId, itemId, item.kind])
 
   const changeSpeed = (value: number) => {
     const next = clampTempo(value, PERCENT)
@@ -81,7 +85,7 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
   }, [coach, hasPlayed, settle])
 
   return {
-    coach, speed, auto, keys, pending, recent, hasPlayed, message, error,
+    itemId, coach, speed, auto, keys, pending, recent, hasPlayed, message, error,
     setHasPlayed, setMessage, setError, report, settle, changeSpeed, rate,
     addSeconds: useCallback((value: number) => { seconds.current += value }, []),
     changeAuto: (next: AutoTempo) => {

@@ -1,3 +1,4 @@
+import { instrumentOf, markFor, type ForInstrument, type InstrumentId } from '../instrument'
 import { moduleTitle, partsOf, SESSION_MODULES, type SessionModule } from './activities'
 
 export type BlockSource =
@@ -34,7 +35,7 @@ export const MAX_WEIGHT = 5
 /** auto: the app decides. custom: the weights of the session. equal: everything has the same chance. */
 export type Choosing = 'auto' | 'custom' | 'equal'
 
-export interface SessionTemplate {
+export interface SessionTemplate extends ForInstrument {
   id: string
   name: string
   blocks: Block[]
@@ -67,27 +68,30 @@ export const newBlock = (id: string, modules: SessionModule[] = [], amount = 15)
   id, source: { type: 'modules', modules }, unit: 'minutes', amount, minutesEach: null, songPlays: 1, includeNew: false,
 })
 
-const starter = (id: string, name: string, blocks: [SessionModule[], number][]): SessionTemplate => ({
-  id: `starter-${id}`, name, weights: DEFAULT_WEIGHTS, updatedAt: 0,
+const starter = (id: string, name: string, blocks: [SessionModule[], number][], instrument: InstrumentId = 'guitar'): SessionTemplate => ({
+  id: `${instrument === 'guitar' ? '' : `${instrument}-`}starter-${id}`, name, weights: DEFAULT_WEIGHTS, updatedAt: 0, ...markFor(instrument),
   blocks: blocks.map(([modules, amount], i) => newBlock(String(i + 1), modules, amount)),
 })
 /** The ids never change, so an edited or deleted starter stays that way. */
-export const STARTERS: readonly SessionTemplate[] = [
-  starter('quiz', '10 minutes of quizzes', [[['ear', 'fretboard', 'theory'], 10]]),
+const startersFor = (instrument: InstrumentId): readonly SessionTemplate[] => [
+  starter('quiz', '10 minutes of quizzes', [[['ear', 'fretboard', 'theory'], 10]], instrument),
   starter('30', '30 minutes, a bit of everything', [
     [['ear', 'fretboard', 'theory'], 5], [['technique'], 10], [['song', 'lick'], 15],
-  ]),
-  starter('60', '1 hour', [[['technique'], 15], [['improv'], 15], [['song'], 30]]),
+  ], instrument),
+  starter('60', '1 hour', [[['technique'], 15], [['improv'], 15], [['song'], 30]], instrument),
   starter('120', '2 hours', [
     [['technique'], 25], [['ear', 'fretboard', 'theory'], 15], [['lick'], 20], [['improv'], 20], [['song'], 40],
-  ]),
+  ], instrument),
 ]
+export const STARTERS = startersFor('guitar')
 
 /** Saved templates replace starters with the same id. */
-export function withStarters(saved: readonly SessionTemplate[]): SessionTemplate[] {
+export function withStarters(all: readonly SessionTemplate[], instrument: InstrumentId = 'guitar'): SessionTemplate[] {
+  const saved = all.filter((t) => instrumentOf(t) === instrument)
+  const ready = startersFor(instrument)
   const ids = new Set(saved.map((t) => t.id))
-  const own = saved.filter((t) => !t.deleted && !t.id.startsWith('starter-')).sort((a, b) => a.name.localeCompare(b.name))
-  const starters = STARTERS.map((s) => (ids.has(s.id) ? saved.find((t) => t.id === s.id)! : s)).filter((t) => !t.deleted)
+  const own = saved.filter((t) => !t.deleted && !ready.some((s) => s.id === t.id)).sort((a, b) => a.name.localeCompare(b.name))
+  const starters = ready.map((s) => (ids.has(s.id) ? saved.find((t) => t.id === s.id)! : s)).filter((t) => !t.deleted)
   return [...starters, ...own]
 }
 
@@ -96,22 +100,22 @@ export const modulesOf = ({ source }: Block): SessionModule[] =>
   (source.type === 'activity' ? [] : source.modules.length > 0 ? source.modules : SESSION_MODULES.map((m) => m.id))
 
 /** Left out of the modules that the block chooses from */
-export const skippedParts = (block: Block) => modulesOf(block).flatMap(partsOf).filter((p) => block.skip?.includes(p.id))
+export const skippedParts = (block: Block, instrument?: InstrumentId) => modulesOf(block).flatMap((m) => partsOf(m, instrument)).filter((p) => block.skip?.includes(p.id))
 
 /** Whether a module has nothing left to choose from in this block */
-const isEmptied = (block: Block, module: SessionModule) => {
-  const parts = partsOf(module)
+const isEmptied = (block: Block, module: SessionModule, instrument: InstrumentId) => {
+  const parts = partsOf(module, instrument)
   return parts.length > 0 && parts.every((p) => block.skip?.includes(p.id))
 }
 
-export function describeBlock(block: Block): string {
+export function describeBlock(block: Block, instrument?: InstrumentId): string {
   const { source, amount } = block
   const what = source.type === 'activity' ? source.title
     : source.modules.length === 0 || source.modules.length === SESSION_MODULES.length ? 'Anything'
       : source.modules.map(moduleTitle).join(', ')
   const isSong = source.type === 'activity' && source.id.startsWith('song/')
   const unit = block.unit === 'minutes' ? 'min' : isSong ? (amount === 1 ? 'play' : 'plays') : amount === 1 ? 'activity' : 'activities'
-  const skipped = skippedParts(block)
+  const skipped = skippedParts(block, instrument)
   const without = skipped.length === 0 ? '' : skipped.length <= 2 ? ` without ${skipped.map((p) => p.title).join(' and ')}`
     : ` without ${skipped.length} kinds`
   return `${what}${without}: ${amount} ${unit}`
@@ -126,7 +130,7 @@ export function checkTemplate(template: SessionTemplate): void {
     if (!Number.isInteger(amount) || amount < 1 || amount > MAX_AMOUNT) {
       throw new Error(`Each block needs a whole number from 1 to ${MAX_AMOUNT}.`)
     }
-    if (block.source.type === 'modules' && modulesOf(block).every((m) => isEmptied(block, m))) {
+    if (block.source.type === 'modules' && modulesOf(block).every((m) => isEmptied(block, m, instrumentOf(template)))) {
       throw new Error('Each block needs something to choose from. Switch on at least one kind of activity.')
     }
   }

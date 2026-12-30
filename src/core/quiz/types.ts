@@ -1,5 +1,6 @@
 import type { NoteEvent } from '../events'
 import type { TopicKind } from '../help/topics'
+import type { Neck } from '../theory/fretboard'
 
 export interface Option {
   id: string
@@ -86,6 +87,8 @@ export interface ExerciseDefinition {
   presets: readonly Preset[]
   defaults: QuizSettings
   adjustableTempo: boolean
+  /** What its strings and frets are on; missing for a guitar */
+  neck?: Neck
   /** Whether "played X, answered Y" is meaningful for this exercise */
   showConfusions: boolean
   /** Which explanations belong to the items and styles, if there are any */

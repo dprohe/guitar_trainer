@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { playedOn } from '../../core/instrument'
 import { moduleTitle } from '../../core/session/activities'
 import type { SessionRecord } from '../../core/session/record'
 import { errorText } from '../../ui/services'
@@ -20,7 +21,7 @@ export function SessionResults({ session }: { session: SessionRecord }) {
       <tbody>
         {session.steps.map((s, i) => (
           <tr key={i}>
-            <td>{s.title}<div className="hint">{moduleTitle(s.module)}</div></td>
+            <td>{s.title}<div className="hint">{moduleTitle(s.module)}{playedOn(s.itemId) === 'bass' && ' · Bass'}</div></td>
             <td>{results ? results[i] || '–' : '…'}</td>
             <td className="num">{minutes(s.seconds)}</td>
           </tr>

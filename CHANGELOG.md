@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Bass:** choose **Bass** under **Instrument** in the menu. You get scales and fretboard quizzes on four strings, exercises for fingerstyle, walking
+  bass, grooves, slap and pop, bass tunings, and backing tracks with the bass turned down. Scores, tempos, goals
+  and sessions are kept apart from guitar. Your guitar progress does not change. If you sync, update both devices first: older versions
+  show bass songs, patterns and sessions among those for guitar.
+- **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass or both. Lists and sessions show those for the instrument
+  you play. Choose **All instruments** in a list to sort by instrument or change the marks.
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
   Edit a session and open **What may come up**.
 - **Change the tempo with the + and - keys:** once for 1 BPM or 1%, twice quickly for 5.

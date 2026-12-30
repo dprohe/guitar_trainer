@@ -6,6 +6,8 @@ import { PERCENT } from '../../core/technique/coach'
 import { midiAt } from '../../core/theory/fretboard'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { Panel } from '../../ui/Panel'
+import { choiceKey } from '../../core/instrument'
+import { useInstrument } from '../../ui/instrument'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import type { PlayerProps } from '../library/MediaPlayer'
 import { PracticePanel } from '../library/PracticePanel'
@@ -20,6 +22,8 @@ import { BackingNeck } from './BackingNeck'
 
 interface Mix { guitar: number; bass: number; drums: number }
 const EVEN: Mix = { guitar: 1, bass: 1, drums: 1 }
+/** Who plays bass does not need one that is played for them. */
+const WITHOUT_BASS: Mix = { ...EVEN, bass: 0 }
 const PARTS: readonly { id: keyof Mix; name: string }[] = [
   { id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' },
 ]
@@ -40,6 +44,9 @@ export function BackingPlayer(props: PlayerProps) {
 }
 
 function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFinished, session, backing, arrangement }: PlayerProps & { backing: Backing; arrangement: Arrangement }) {
+  const instrument = useInstrument()
+  const mixKey = choiceKey(instrument, 'backingMix')
+  const usual = instrument === 'bass' ? WITHOUT_BASS : EVEN
   const practice = usePractice(profileId, item, start, onStarted)
   const { coach, speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [playing, setPlaying] = useState(false)
@@ -49,17 +56,17 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
   const [countdown, setCountdown] = useState(0)
   /** The chord that is heard now */
   const [current, setCurrent] = useState(-1)
-  const recording = useRecording({ profileId, module: item.kind, itemId: item.id, unit: '%', tempo: speed, playing })
+  const recording = useRecording({ profileId, module: item.kind, itemId: practice.itemId, unit: '%', tempo: speed, playing })
   const bpm = item.bpm ?? 100
   const advice = useMemo(() => scalesFor(backing.progression), [backing.progression])
 
   useEffect(() => {
     let now = true
-    Promise.all([repository.localSetting('backingMix', EVEN), repository.tone()]).then(([savedMix, savedTone]) => {
+    Promise.all([repository.localSetting(mixKey, usual), repository.tone()]).then(([savedMix, savedTone]) => {
       if (now) { setMix(savedMix); setTone(savedTone) }
     }, report)
     return () => { now = false; stopAudio() }
-  }, [report])
+  }, [report, mixKey, usual])
 
   const stop = useCallback(() => {
     stopAudio()
@@ -145,9 +152,9 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
     repository.saveMedia({ ...item, title, source: { type: 'backing', backing: next } }).then(onItemSaved, report)
   }
   const changeMix = (part: Partial<Mix>) => {
-    const next = { ...EVEN, ...mix, ...part }
+    const next = { ...usual, ...mix, ...part }
     setMix(next)
-    repository.saveLocalSetting('backingMix', next).catch(report)
+    repository.saveLocalSetting(mixKey, next).catch(report)
   }
   const { beatsPerBar } = backing.strum
   // Before playing, the first chord is the one to get ready for.
@@ -196,7 +203,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
       </Panel>
       <PracticePanel practice={practice} playing={playing} improv={item.kind === 'improv'} />
       <BackingNeck keyNote={backing.key} advice={advice} chord={chord} />
-      <Panel id="backing-shapes" title="Chord shapes" open={false}><ChordBoxes shapes={arrangement.shapes} /></Panel>
+      {instrument === 'guitar' && <Panel id="backing-shapes" title="Chord shapes" open={false}><ChordBoxes shapes={arrangement.shapes} /></Panel>}
     </>
   )
 }

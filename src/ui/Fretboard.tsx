@@ -1,17 +1,18 @@
 import type { ReactNode } from 'react'
-import { STRING_NAMES } from '../core/theory/fretboard'
+import { GUITAR, type Neck } from '../core/theory/fretboard'
 
 const DOTS = [3, 5, 7, 9, 15, 17, 19, 21]
 
 interface Props {
+  neck?: Neck | undefined
   strings: readonly number[]
   frets: readonly [number, number]
   label: string
   cell: (string: number, fret: number) => ReactNode
 }
 
-/** Laid out like tab: high E at the top, low frets on the left. */
-export function Fretboard({ strings, frets: [low, high], label, cell }: Props) {
+/** Laid out like tab: the thinnest string at the top, low frets on the left. */
+export function Fretboard({ neck = GUITAR, strings, frets: [low, high], label, cell }: Props) {
   const frets = Array.from({ length: high - low + 1 }, (_, i) => low + i)
   const rows = [...strings].sort((a, b) => a - b)
   return (
@@ -19,10 +20,10 @@ export function Fretboard({ strings, frets: [low, high], label, cell }: Props) {
       <div className="fretboard" role="group" aria-label={label}
         style={{ gridTemplateColumns: `var(--names) repeat(${frets.length}, minmax(var(--fret), 1fr))` }}>
         {rows.map((string) => [
-          <span key={`name${string}`} className="string-name">{STRING_NAMES[string]}</span>,
+          <span key={`name${string}`} className="string-name">{neck.names[string]}</span>,
           ...frets.map((fret) => (
             <div key={`${string}/${fret}`} className={fret === 0 ? 'fret open' : 'fret'}
-              style={{ '--gauge': `${1 + string * 0.35}px` } as React.CSSProperties}>
+              style={{ '--gauge': `${(neck === GUITAR ? 1 : 2.4) + string * 0.35}px` } as React.CSSProperties}>
               {cell(string, fret)}
             </div>
           )),

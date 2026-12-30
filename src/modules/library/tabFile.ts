@@ -1,4 +1,5 @@
 import type { model } from '@coderline/alphatab'
+import type { InstrumentId } from '../../core/instrument'
 import { fileUrl } from '../../ui/files'
 
 /** Loaded only when needed, because it is much larger than the rest of the app. */
@@ -41,13 +42,17 @@ export async function loadScore(path: string): Promise<model.Score> {
   return score
 }
 
-/** The part someone most likely wants to see: a guitar, or else anything with tab. */
-export function bestTrack(score: model.Score): number {
+/** The sounds of each instrument, as numbered in MIDI */
+const PROGRAMS: Record<InstrumentId, readonly [number, number]> = { guitar: [24, 31], bass: [32, 39] }
+
+/** The part someone most likely wants to see: their own instrument, or else anything with tab. */
+export function bestTrack(score: model.Score, instrument: InstrumentId = 'guitar'): number {
   const find = (test: (t: model.Track) => boolean) => score.tracks.findIndex(test)
   const hasNotes = (t: model.Track) => t.staves.some((s) => countNotes(s) > 0)
   const hasTab = (t: model.Track) => t.staves.some((s) => s.isStringed) && hasNotes(t)
-  const guitar = find((t) => hasTab(t) && t.playbackInfo.program >= 24 && t.playbackInfo.program <= 31)
-  return [guitar, find(hasTab), find(hasNotes)].find((i) => i >= 0) ?? 0
+  const [low, high] = PROGRAMS[instrument]
+  const own = find((t) => hasTab(t) && t.playbackInfo.program >= low && t.playbackInfo.program <= high)
+  return [own, find(hasTab), find(hasNotes)].find((i) => i >= 0) ?? 0
 }
 
 export const trackName = (score: model.Score, index: number) => score.tracks[index]?.name.trim() || `Track ${index + 1}`

@@ -4,6 +4,7 @@ import {
   choosingOf, DEFAULT_WEIGHTS, MAX_AMOUNT, MAX_WEIGHT, modulesOf, newBlock, skippedParts, type Block, type Choosing, type SessionTemplate,
   type Weights,
 } from '../../core/session/template'
+import { useInstrument } from '../../ui/instrument'
 import { useBack } from '../../ui/back'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { Panel } from '../../ui/Panel'
@@ -85,6 +86,7 @@ function BlockEditor({ number, block, activities, onChange, children }: {
   number: number; block: Block; activities: Activity[]; onChange: (block: Block) => void; children: React.ReactNode
 }) {
   const { source } = block
+  const instrument = useInstrument()
   const change = (part: Partial<Block>) => onChange({ ...block, ...part })
   const kind = source.type === 'activity' ? 'activity' : source.modules.length === 0 ? 'any' : 'modules'
   const choose = (activity: Activity) => change({
@@ -102,10 +104,10 @@ function BlockEditor({ number, block, activities, onChange, children }: {
     // An empty list would mean anything, so the last one stays.
     if (modules.length > 0) change({ source: { type: 'modules', modules } })
   }
-  const withParts = modulesOf(block).filter((m) => partsOf(m).length > 0)
-  const skipped = skippedParts(block)
+  const withParts = modulesOf(block).filter((m) => partsOf(m, instrument).length > 0)
+  const skipped = skippedParts(block, instrument)
   const setParts = (module: SessionModule, on: readonly string[]) => {
-    const ids = partsOf(module).map((p) => p.id)
+    const ids = partsOf(module, instrument).map((p) => p.id)
     change({ skip: [...(block.skip ?? []).filter((id) => !ids.includes(id)), ...ids.filter((id) => !on.includes(id))] })
   }
   const isSong = source.type === 'activity' && source.id.startsWith('song/')
@@ -139,7 +141,7 @@ function BlockEditor({ number, block, activities, onChange, children }: {
           {!activities.some((a) => a.id === source.id) && <option value={source.id}>{source.title} (no longer there)</option>}
           {SESSION_MODULES.map((m) => (
             <optgroup key={m.id} label={moduleTitle(m.id)}>
-              {activities.filter((a) => a.module === m.id && (a.known || !a.itemId.startsWith('scale|')))
+              {activities.filter((a) => a.module === m.id && (a.known || !/^(bass\|)?scale\|/.test(a.itemId)))
                 .map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
             </optgroup>
           ))}
@@ -176,8 +178,8 @@ function BlockEditor({ number, block, activities, onChange, children }: {
         <Panel id="parts" open={false} title={<>What may come up{' '}
           <span className="hint">{skipped.length === 0 ? 'everything' : skipped.length > 2 ? `${skipped.length} kinds switched off` : `all but ${skipped.map((p) => p.title).join(' and ')}`}</span></>}>
           {withParts.map((m) => (
-            <Toggles key={m} title={moduleTitle(m)} options={partsOf(m).map((p) => ({ id: p.id, label: p.title }))}
-              value={partsOf(m).map((p) => p.id).filter((id) => !block.skip?.includes(id))} onChange={(on) => setParts(m, on)} />
+            <Toggles key={m} title={moduleTitle(m)} options={partsOf(m, instrument).map((p) => ({ id: p.id, label: p.title }))}
+              value={partsOf(m, instrument).map((p) => p.id).filter((id) => !block.skip?.includes(id))} onChange={(on) => setParts(m, on)} />
           ))}
         </Panel>
       )}

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { MediaItem, Setlist } from '../../core/library/media'
+import { instrumentOf, markFor } from '../../core/instrument'
+import { isFor, type MediaItem, type Setlist } from '../../core/library/media'
 import { useBack } from '../../ui/back'
 import { DeleteButton } from '../../ui/DeleteButton'
+import { useInstrument } from '../../ui/instrument'
 import { errorText, repository } from '../../ui/services'
 import { MediaScreen } from './MediaScreen'
 
@@ -15,13 +17,14 @@ interface Props {
 const BREAK_SECONDS = 8
 
 export function Setlists({ profileId, songs, folders }: Props) {
+  const instrument = useInstrument()
   const [lists, setLists] = useState<Setlist[]>()
   const [editing, setEditing] = useState<Setlist>()
   const [running, setRunning] = useState<Setlist>()
   const [error, setError] = useState('')
   const reload = useCallback(() => {
-    repository.setlists().then(setLists, (e: unknown) => setError(errorText(e)))
-  }, [])
+    repository.setlists().then((all) => setLists(all.filter((l) => instrumentOf(l) === instrument)), (e: unknown) => setError(errorText(e)))
+  }, [instrument])
   useEffect(reload, [reload])
 
   const songsIn = (list: Setlist) => list.itemIds.flatMap((id) => songs.find((s) => s.id === id) ?? [])
@@ -34,7 +37,7 @@ export function Setlists({ profileId, songs, folders }: Props) {
   return (
     <section>
       <button className="primary" disabled={songs.length === 0}
-        onClick={() => setEditing({ id: crypto.randomUUID(), name: '', itemIds: [], updatedAt: 0 })}>New setlist</button>
+        onClick={() => setEditing({ id: crypto.randomUUID(), name: '', itemIds: [], updatedAt: 0, ...markFor(instrument) })}>New setlist</button>
       {lists.length === 0 && <p>{songs.length ? 'No setlists yet.' : 'Add some songs first.'}</p>}
       {lists.map((l) => (
         <div key={l.id} className="row spread">
@@ -50,6 +53,7 @@ export function Setlists({ profileId, songs, folders }: Props) {
 }
 
 function Editor({ start, songs, isNew, onDone }: { start: Setlist; songs: MediaItem[]; isNew: boolean; onDone: () => void }) {
+  const instrument = instrumentOf(start)
   const [list, setList] = useState(start)
   useBack(onDone)
   const [error, setError] = useState('')
@@ -80,7 +84,7 @@ function Editor({ start, songs, isNew, onDone }: { start: Setlist; songs: MediaI
       <label>Add a song{' '}
         <select value="" onChange={(e) => setIds([...ids, e.target.value])}>
           <option value="" disabled>Choose…</option>
-          {[...songs].sort((a, b) => a.title.localeCompare(b.title)).map((s) => <option key={s.id} value={s.id}>{titleOf(s.id)}</option>)}
+          {songs.filter((s) => isFor(s, instrument)).sort((a, b) => a.title.localeCompare(b.title)).map((s) => <option key={s.id} value={s.id}>{titleOf(s.id)}</option>)}
         </select>
       </label>
       {error && <p role="alert" className="error">{error}</p>}

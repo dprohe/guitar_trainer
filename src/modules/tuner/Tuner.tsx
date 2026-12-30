@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { choiceKey } from '../../core/instrument'
+import { useInstrument } from '../../ui/instrument'
 import { detectPitch, Steady } from '../../core/tuner/pitch'
-import { advice, compare, IN_TUNE, lowestHz, REFERENCE, targetsOf, TUNINGS, type Reading } from '../../core/tuner/tunings'
+import { advice, compare, IN_TUNE, lowestHz, REFERENCE, targetsOf, tuningsFor, type Reading } from '../../core/tuner/tunings'
 import type { AudioInput } from '../../audio/recorder'
 import { Panel } from '../../ui/Panel'
 import { useKeepAwake } from '../../ui/device'
@@ -22,6 +24,9 @@ interface Settings {
 const DEFAULTS: Settings = { tuning: 'standard', reference: REFERENCE.usual }
 
 export function Tuner({ profileId }: { profileId: string }) {
+  const instrument = useInstrument()
+  const key = choiceKey(instrument, 'tuner')
+  const tunings = tuningsFor(instrument)
   const [settings, setSettings] = useState<Settings>()
   /** The same input as for recording */
   const [input, setInput] = useState<AudioInput>()
@@ -40,21 +45,21 @@ export function Tuner({ profileId }: { profileId: string }) {
 
   useEffect(() => {
     let current = true
-    Promise.all([repository.preference(profileId, 'tuner', DEFAULTS), recordingSettings()]).then(([saved, recording]) => {
+    Promise.all([repository.preference(profileId, key, DEFAULTS), recordingSettings()]).then(([saved, recording]) => {
       if (!current) return
       setSettings(saved)
       setInput(recording.input)
     }, (e: unknown) => setError(errorText(e)))
     return () => { current = false; stopAudio() }
-  }, [profileId])
+  }, [profileId, key])
 
-  const tuning = TUNINGS.find((t) => t.id === settings?.tuning) ?? TUNINGS[0]!
+  const tuning = tunings.find((t) => t.id === settings?.tuning) ?? tunings[0]!
   const reference = settings?.reference ?? REFERENCE.usual
   useEffect(() => {
     if (!ready) return
     const all = targetsOf(tuning)
     const targets = chosen === undefined ? all : all.filter((t) => t.string === chosen)
-    const lowest = lowestHz(all, reference)
+    const lowest = lowestHz(all, reference, instrument)
     const steady = new Steady()
     let heardAt = 0
     const timer = setInterval(() => {
@@ -72,14 +77,14 @@ export function Tuner({ profileId }: { profileId: string }) {
       }
     }, EVERY_MS)
     return () => { clearInterval(timer); setReading(undefined) }
-  }, [ready, tuning, reference, chosen])
+  }, [ready, tuning, reference, chosen, instrument])
 
   if (!settings) return error ? <p role="alert" className="error">{error}</p> : <p>Loading…</p>
 
   const change = (part: Partial<Settings>) => {
     const next = { ...settings, ...part }
     setSettings(next)
-    repository.savePreference(profileId, 'tuner', next).catch((e: unknown) => setError(errorText(e)))
+    repository.savePreference(profileId, key, next).catch((e: unknown) => setError(errorText(e)))
   }
   const changeInput = (next: AudioInput) => {
     setInput(next)
@@ -96,6 +101,7 @@ export function Tuner({ profileId }: { profileId: string }) {
     quietUntil.current = Infinity
     try {
       const midi = target.midi + 12 * Math.log2(reference / 440)
+      audio().setTone(instrument === 'bass' ? 'bass' : await repository.tone())
       const playback = await audio().play([{ midi, beat: 0, duration: NOTE_SECONDS }], 60)
       if (playback) quietUntil.current = playback.end + ECHO_MS
     } catch (e) {
@@ -111,7 +117,7 @@ export function Tuner({ profileId }: { profileId: string }) {
       <div className="row">
         <label>Tuning{' '}
           <select aria-label="Tuning" value={tuning.id} onChange={(e) => { setChosen(undefined); change({ tuning: e.target.value }) }}>
-            {TUNINGS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {tunings.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
         <InputPicker label="Listen to" inputs={inputs} input={input} onChange={changeInput} />

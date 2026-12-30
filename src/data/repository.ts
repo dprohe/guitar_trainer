@@ -1,6 +1,7 @@
 import { parseProgression, progressionLabel, soundSignature } from '../core/theory/numerals'
 import { PROGRESSIONS } from '../core/theory/progressions'
 import { outdated, type Take } from '../core/recording/take'
+import { INSTRUMENTS, resultId, songIdOf, type InstrumentId } from '../core/instrument'
 import type { QuizSettings } from '../core/quiz/types'
 import { checkSection, cleanFolder, moveFolder, type MediaItem, type MediaKind, type Setlist } from '../core/library/media'
 import type { Goal } from '../core/session/goals'
@@ -273,7 +274,7 @@ export class Repository {
   async deleteMedia(id: string): Promise<void> {
     await this.db.transaction('rw', this.db.media, this.db.takes, this.db.sounds, async () => {
       await this.db.media.update(id, { deleted: true, updatedAt: Date.now() })
-      await this.deleteTakes(await this.db.takes.where({ itemId: id }).primaryKeys())
+      await this.deleteTakes(await this.db.takes.where('itemId').anyOf(INSTRUMENTS.map((i) => resultId(i.id, id))).primaryKeys())
     })
   }
 
@@ -343,8 +344,8 @@ export class Repository {
     return this.db.plays.where({ profileId }).toArray()
   }
 
-  async templates(): Promise<SessionTemplate[]> {
-    return withStarters(await this.db.templates.toArray())
+  async templates(instrument: InstrumentId = 'guitar'): Promise<SessionTemplate[]> {
+    return withStarters(await this.db.templates.toArray(), instrument)
   }
 
   /** Throws a readable error if the template cannot be used. */
@@ -429,7 +430,7 @@ export class Repository {
       // They go along with what was deleted on the other device.
       const gone = new Set([...merged.profiles, ...merged.media].filter((row) => row.deleted).map((row) => row.id))
       for (const p of merged.patterns) if (p.deleted) gone.add(customId(p.id as string))
-      await this.deleteTakes(await this.db.takes.filter((t) => gone.has(t.profileId) || gone.has(t.itemId)).primaryKeys())
+      await this.deleteTakes(await this.db.takes.filter((t) => gone.has(t.profileId) || gone.has(songIdOf(t.itemId))).primaryKeys())
       return { results: news.attempts + news.ratings + news.plays, songs: news.media }
     })
   }

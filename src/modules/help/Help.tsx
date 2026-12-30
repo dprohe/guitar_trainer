@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { FORMS, shapesIn } from '../../core/theory/chordShapes'
 import { comparison, KINDS, pickingExample, topic, topicsOf, type Topic, type TopicKind, type TopicRef } from '../../core/help/topics'
 import type { System } from '../../core/technique/scalePatterns'
+import { markFor } from '../../core/instrument'
+import { useInstrument } from '../../ui/instrument'
 import { useBack } from '../../ui/back'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
 import { ChordBoxes } from '../technique/ChordBox'
@@ -9,6 +11,7 @@ import { ScaleNeck } from '../technique/ScaleNeck'
 import { TabView } from '../technique/TabView'
 
 const ALL_KINDS = Object.keys(KINDS) as TopicKind[]
+const GUITAR_ONLY: readonly TopicKind[] = ['shape', 'picking']
 const MAX_SHAPES = 4
 const stopped = () => null
 
@@ -57,7 +60,9 @@ function HelpDialog({ kind, start, onClose }: { kind: TopicKind; start: TopicRef
 }
 
 /** Lists what can be explained, and explains it. */
-export function Guide({ kinds = ALL_KINDS, start }: { kinds?: readonly TopicKind[]; start?: TopicRef }) {
+export function Guide({ kinds, start }: { kinds?: readonly TopicKind[]; start?: TopicRef }) {
+  const instrument = useInstrument()
+  const listed = kinds ?? ALL_KINDS.filter((k) => instrument === 'guitar' || !GUITAR_ONLY.includes(k))
   const [current, setCurrent] = useState(start)
   const top = useRef<HTMLDivElement>(null)
   const shown = current && topic(current)
@@ -74,7 +79,7 @@ export function Guide({ kinds = ALL_KINDS, start }: { kinds?: readonly TopicKind
       <div ref={top} />
       {shown
         ? <Explanation key={`${shown.kind}:${shown.id}`} of={shown} onShow={show} />
-        : kinds.map((kind) => (
+        : listed.map((kind) => (
           <div key={kind}>
             <h2>{KINDS[kind].title}</h2>
             <p>{KINDS[kind].intro}</p>
@@ -141,14 +146,15 @@ function Explanation({ of, onShow }: { of: Topic; onShow: (next: TopicRef | unde
 }
 
 function Diagram({ of: { kind, id } }: { of: Topic }) {
+  const instrument = useInstrument()
   if (kind === 'scale' || kind === 'fingering') {
     return <ScaleNeck spec={{
       system: kind === 'fingering' ? id as System : 'caged', position: 0, root: 'C', scale: kind === 'scale' ? id : 'ionian',
-      sequence: 'straight', perBeat: 2, articulation: 'picked', start: 'lowest',
+      sequence: 'straight', perBeat: 2, articulation: 'picked', start: 'lowest', ...markFor(instrument),
     }} />
   }
   if (kind === 'picking') return <TabView pattern={pickingExample(id)} position={stopped} />
-  if (kind !== 'chord' && kind !== 'shape') return null
+  if ((kind !== 'chord' && kind !== 'shape') || instrument !== 'guitar') return null
   const shapes = kind === 'chord' ? shapesIn({ roots: ['C'], types: [id], forms: FORMS.map((f) => f.id) })
     : shapesIn({ roots: id === 'open' ? ['C', 'A', 'G', 'E', 'D'] : ['C', 'D'], types: ['maj', 'min'], forms: [id] })
   return shapes.length > 0 && (

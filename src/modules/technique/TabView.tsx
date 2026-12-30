@@ -1,12 +1,12 @@
 import { memo, useEffect, useRef } from 'react'
 import type { PassInfo } from '../../audio/scheduler'
-import type { Pattern, TabNote } from '../../core/technique/patterns'
+import { neckOf, type Pattern, type TabNote } from '../../core/technique/patterns'
 
 const LINE = 16
 const PLAIN_TOP = 26
 /** Extra room for chord names */
 const NAMES = 18
-const heightOf = (pattern: Pattern) => topOf(pattern) + 5 * LINE + 30
+const heightOf = (pattern: Pattern) => topOf(pattern) + (neckOf(pattern).strings.length - 1) * LINE + 30
 const topOf = (pattern: Pattern) => PLAIN_TOP + (pattern.chords ? NAMES : 0)
 const PAD = 14
 
@@ -56,6 +56,7 @@ export function TabView({ pattern, position }: Props) {
 
 const Bar = memo(function Bar({ pattern, bar }: { pattern: Pattern; bar: number }) {
   const { beatsPerBar } = pattern
+  const { strings } = neckOf(pattern)
   const start = bar * beatsPerBar
   const top = topOf(pattern)
   const height = heightOf(pattern)
@@ -71,10 +72,10 @@ const Bar = memo(function Bar({ pattern, bar }: { pattern: Pattern; bar: number 
   const y = (string: number) => top + (string - 1) * LINE
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true">
-      {[1, 2, 3, 4, 5, 6].map((s) => <line key={s} x1={0} x2={width} y1={y(s)} y2={y(s)} className="axis" />)}
-      {[0.5, width - 0.5].map((at) => <line key={at} x1={at} x2={at} y1={y(1)} y2={y(6)} className="axis" />)}
+      {strings.map((s) => <line key={s} x1={0} x2={width} y1={y(s)} y2={y(s)} className="axis" />)}
+      {[0.5, width - 0.5].map((at) => <line key={at} x1={at} x2={at} y1={y(1)} y2={y(strings.length)} className="axis" />)}
       {notes.map((n, i) => {
-        const text = String(n.fret)
+        const text = n.muted ? '×' : String(n.fret)
         const fingers = fingersAt(n, i)
         return (
           <g key={`${n.string}/${n.beat}`}>

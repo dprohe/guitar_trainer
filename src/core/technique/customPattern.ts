@@ -1,8 +1,10 @@
-import { MAX_FRET } from '../theory/fretboard'
+import { markFor, type ForInstrument, type InstrumentId } from '../instrument'
+import { MAX_FRET, NECKS } from '../theory/fretboard'
+import { fingerstyle } from './fingerstyle'
 import type { Pattern, TabNote } from './patterns'
 
 /** A pattern written by the user, as a grid of steps. */
-export interface CustomPattern {
+export interface CustomPattern extends ForInstrument {
   id: string
   name: string
   beatsPerBar: number
@@ -48,8 +50,13 @@ export function customToPattern(c: CustomPattern): Pattern {
       ...(f.slur ? {} : { stroke: picked.indexOf(step) % 2 === 0 ? 'down' as const : 'up' as const }),
     }
   })
-  return { id: customId(c.id), name: c.name.trim(), beatsPerBar: c.beatsPerBar, bars: c.bars, notes, defaultTempo: 60 }
+  const pattern = { id: customId(c.id), name: c.name.trim(), beatsPerBar: c.beatsPerBar, bars: c.bars, notes, defaultTempo: 60 }
+  return c.instrument ? { ...pattern, neck: NECKS[c.instrument], notes: fingerstyle(notes) } : pattern
 }
+
+export const emptyPattern = (instrument: InstrumentId): CustomPattern => ({
+  id: crypto.randomUUID(), name: '', beatsPerBar: 4, bars: 1, stepsPerBeat: 2, cells: {}, updatedAt: 0, ...markFor(instrument),
+})
 
 /** Keeps notes at the same musical time when the grid gets finer or coarser. */
 export function changeSteps(c: CustomPattern, stepsPerBeat: number): CustomPattern {

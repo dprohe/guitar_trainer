@@ -1,5 +1,6 @@
 import { useBack } from '../../ui/back'
 import { useState } from 'react'
+import { instrumentOf } from '../../core/instrument'
 import { moduleTitle, type Activity } from '../../core/session/activities'
 import { buildPlan, shuffleSteps, swapStep, type Step } from '../../core/session/plan'
 import { totalSeconds } from '../../core/session/record'
@@ -49,7 +50,7 @@ export function PlanPreview({ template: initial, activities, onStart, onBack }: 
         const block = template.blocks.find((b) => b.id === p.blockId)!
         return (
           <p key={p.blockId} role="alert">
-            <strong>{describeBlock(block)}</strong> has nothing to choose from yet.{' '}
+            <strong>{describeBlock(block, instrumentOf(template))}</strong> has nothing to choose from yet.{' '}
             {p.newWouldHelp
               ? <button onClick={() => includeNew(p.blockId)}>Include new things</button>
               : block.source.type === 'activity' ? 'It is no longer there.' : 'Add something there first.'}

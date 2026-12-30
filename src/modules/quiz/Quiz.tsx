@@ -74,7 +74,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   // it can be compared. Other questions are played once answered, to tie them to the ear.
   const playNow = question.listen || answered
   useEffect(() => {
-    audio().setTone(tone)
+    audio().setTone(exercise.neck ? 'bass' : tone)
     if (!playNow) return
     audio().play(question.events, question.tempo).then(
       (playback) => {
@@ -84,7 +84,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       },
       (e: unknown) => setError(errorText(e)),
     )
-  }, [question, tone, playNow])
+  }, [question, tone, playNow, exercise])
 
   useEffect(() => audio().setVolume(volume), [volume])
 
@@ -213,7 +213,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       {question.notes && (
         <p className="notes" data-testid="notes">{question.notes.map((n, i) => <span key={i}>{n}</span>)}</p>
       )}
-      {question.board && <QuestionBoard question={question} response={response} picked={picked} onChoose={choose} />}
+      {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
       <div className="answers">
         {question.options.map((o, i) => (
           <button key={o.id} className={mark(o.id)} disabled={answered} onClick={() => choose(o.id)}
@@ -230,14 +230,14 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
           onChange={(e) => onFocusChange(e.target.checked)} /> Ask more about weak spots</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        <label>Sound{' '}
+        {!exercise.neck && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             onToneChange(e.target.value as Tone)
             e.target.blur() // gives the answer keys back to the quiz
           }}>
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-        </label>
+        </label>}
       </div></Panel>
       {error && <p role="alert" className="error">{error}</p>}
     </section>

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { resultId } from '../../core/instrument'
 import { siteOf, sourceKey, type MediaItem } from '../../core/library/media'
 import { DEFAULT_AUTO, PERCENT, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import { useBack } from '../../ui/back'
 import { openLink } from '../../ui/links'
+import { useInstrument } from '../../ui/instrument'
 import { errorText, repository, stopAudio, warmUpRecorder } from '../../ui/services'
 import { isPhone } from '../../ui/syncDevice'
 import { BackingPlayer } from '../backing/BackingPlayer'
@@ -36,7 +38,9 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
   const [lick, setLick] = useState<MediaItem>()
   const [corrected, setCorrected] = useState(0)
   const [error, setError] = useState('')
-  const { id, kind } = initial
+  const { kind } = initial
+  /** Scores, speed and goals are kept for each instrument */
+  const id = resultId(useInstrument(), initial.id)
   useBack(session ? undefined : onBack)
 
   // Read again on each visit, since practicing changes the speed and scores.

@@ -1,3 +1,4 @@
+import type { InstrumentId } from '../instrument'
 import { parseNote, pitchName, toMidi } from '../theory/notes'
 import { pitchOf } from '../theory/pitches'
 
@@ -25,6 +26,18 @@ export const TUNINGS: readonly Tuning[] = [
   tuning('any', 'Any note', ''),
 ]
 
+const BASS_TUNINGS: readonly Tuning[] = [
+  tuning('standard', 'Standard', 'E1 A1 D2 G2'),
+  tuning('half-down', 'Half step down', 'Eb1 Ab1 Db2 Gb2'),
+  tuning('whole-down', 'Whole step down', 'D1 G1 C2 F2'),
+  tuning('drop-d', 'Drop D', 'D1 A1 D2 G2'),
+  tuning('five', '5 strings', 'B0 E1 A1 D2 G2'),
+  tuning('five-high', '5 strings with a high C', 'E1 A1 D2 G2 C3'),
+  tuning('six', '6 strings', 'B0 E1 A1 D2 G2 C3'),
+  tuning('any', 'Any note', ''),
+]
+export const tuningsFor = (instrument: InstrumentId) => (instrument === 'bass' ? BASS_TUNINGS : TUNINGS)
+
 export interface Target {
   /** 1 is the thinnest string; null when tuning to any note */
   string: number | null
@@ -42,8 +55,8 @@ export const REFERENCE = { min: 430, max: 450, usual: 440 }
 export const IN_TUNE = 3
 
 /** The lowest pitch to look for, leaving room for a slack string. Standard tuning stays just above mains hum. */
-export const lowestHz = (targets: readonly Target[], reference: number) =>
-  targets.length ? 0.75 * reference * 2 ** ((Math.min(...targets.map((t) => t.midi)) - 69) / 12) : 40
+export const lowestHz = (targets: readonly Target[], reference: number, instrument: InstrumentId = 'guitar') =>
+  targets.length ? 0.75 * reference * 2 ** ((Math.min(...targets.map((t) => t.midi)) - 69) / 12) : instrument === 'bass' ? 28 : 40
 
 export interface Reading {
   target: Target

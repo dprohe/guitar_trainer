@@ -22,6 +22,8 @@ fretboard, theory, technique, and playing along with songs. It can also put a pr
 | [Technique](technique.md) | Loop scales, chord changes and exercises with a metronome |
 | [Songs, Licks and Improv](songs.md) | Play along with YouTube, audio files and tabs at any speed |
 
+It is made for guitar, and can be switched to [bass](bass.md).
+
 Press **?** next to an option for [an explanation](guide.md). You can also [record yourself](recording.md), follow [your progress](progress.md), and
 [sync a phone and a computer](sync.md).
 

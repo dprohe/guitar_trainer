@@ -5,7 +5,7 @@ title: First steps
 ## Finding your way
 
 On a computer, the modules are in a row at the top. The button at the top right, with the name of your profile, has
-profiles, the [Guide](guide.md), **Sync or back up** and **About**. On a phone, everything is behind **☰ Menu**.
+the instrument ([guitar or bass](bass.md)), profiles, the [Guide](guide.md), **Sync or back up** and **About**. On a phone, everything is behind **☰ Menu**.
 
 ```{image} images/phone-menu.png
 :alt: The menu on a phone
