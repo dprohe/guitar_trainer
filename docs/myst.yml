@@ -1,7 +1,7 @@
 version: 1
 project:
   title: Guitar Trainer
-  description: Manual for Guitar Trainer, a free practice app for Windows and Android
+  description: Manual for Guitar Trainer, a free practice app for Windows, Mac and Android
   github: https://github.com/dprohe/guitar_trainer
   license:
     code: MIT

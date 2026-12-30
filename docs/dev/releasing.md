@@ -41,14 +41,17 @@ git switch develop
 The push to `main` also publishes the manual. The tag starts `.github/workflows/release.yml`, which
 
 - stops if the tag does not match `package.json`, or `CHANGELOG.md` has no section for it
-- runs all checks again and builds the Windows installer
+- runs all checks again and builds the Windows installer and the Mac app
 - builds and signs the Android app
-- prepares the draft with both downloads and their checksums.
+- prepares the draft with the three downloads and their checksums.
+
+GitHub sometimes has no free Mac. The Mac job is then cancelled with "The job was not acquired by Runner". Choose **Re-run failed jobs**
+later.
 
 ## 3. Try it and publish
 
 1. Open the draft on the [Releases page](https://github.com/dprohe/guitar_trainer/releases). You have to be signed in.
-2. Install both downloads over the version you have, and check that your progress is still there.
+2. Install the downloads over the versions you have, and check that your progress is still there.
 3. Choose **Edit** and **Publish release**.
 
 ## If something is wrong with the draft
@@ -76,9 +79,4 @@ If the key is lost, nobody can update the app. People would have to remove it fi
 copy somewhere safe, and never commit it.
 :::
 
-The Windows installer is not signed, which is why Windows warns about it.
-
-## The Mac app
-
-The release builds and checks the Mac app, but does not put it in the draft yet, because it has not been tried enough on a real Mac. To
-include it, add `mac` to the `pattern` of the `draft` job in `release.yml`.
+The Windows installer and the Mac app are not signed with a paid certificate, which is why Windows and the Mac warn about them.

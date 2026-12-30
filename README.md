@@ -1,5 +1,5 @@
 # Guitar Trainer
-A free practice app for guitar players, for Windows and Android.
+A free practice app for guitar players, for Windows, Mac and Android.
 
 **[Download](https://github.com/dprohe/guitar_trainer/releases)** · **[User's manual](https://dprohe.github.io/guitar_trainer/)** · [Changes](CHANGELOG.md)
 

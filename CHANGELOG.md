@@ -1,11 +1,25 @@
 # Changes
 
-## Unreleased
+## 0.3.0
 
-- **Mac version**, not tested much yet
+- **Mac version**, for Apple and Intel chips with macOS 13 or newer. It is new, so please
+  [report problems](https://github.com/dprohe/guitar_trainer/issues).
 - **Fingerpicking** in Technique: arpeggios, plucked patterns and Travis picking on chords you choose, with the fingers in the
   tab and an explanation of each pattern in the **Guide**
 - Every section of Technique has a **Progress** button, which lists the patterns you have rated there.
+
+**If you use both a phone and a computer and still have version 0.1.0 on one of them, update both before you sync.**
+
+**Windows:** download the file ending in `-windows-setup.exe` and install it over the old version. Windows will warn that the
+publisher is unknown, because the installer is not signed: choose **More info**, then **Run anyway**.
+
+**Mac:** download the file ending in `-mac.dmg`, open it, and drag **Guitar Trainer** onto **Applications**. The Mac will refuse to
+open it the first time, because the app is not registered with Apple. Close the message, then open **System Settings > Privacy &
+Security**, scroll down, and choose **Open Anyway**.
+
+**Android:** download the file ending in `-android.apk` on the phone and open it.
+
+Your progress stays. The [user's manual](https://dprohe.github.io/guitar_trainer/) explains the rest.
 
 ## 0.2.1
 

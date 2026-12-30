@@ -67,7 +67,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: files
-          pattern: '{windows,android}'
+          pattern: '{windows,mac,android}'
           merge-multiple: true
       - name: Prepare the draft
         env:
