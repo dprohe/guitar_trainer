@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MediaItem } from '../../src/core/library/media'
-import { buildActivities, type Activity, type ActivityData, type SessionModule } from '../../src/core/session/activities'
+import { buildActivities, partOf, partsOf, SESSION_MODULES, type Activity, type ActivityData, type SessionModule } from '../../src/core/session/activities'
 import { ago, buildPlan, fitSteps, reasonFor, shuffleSteps, swapStep, weightOf } from '../../src/core/session/plan'
 import { duringStep, totalSeconds } from '../../src/core/session/record'
 import { checkTemplate, DEFAULT_WEIGHTS, describeBlock, newBlock, STARTERS, withStarters, type Block, type SessionTemplate } from '../../src/core/session/template'
@@ -87,6 +87,30 @@ describe('planning', () => {
     ])
     expect(steps.filter((s) => s.activity.id === 'technique/2')).toHaveLength(1)
   })
+  it('never chooses what a block leaves out, also when swapping and shuffling', () => {
+    const none = { attempts: new Map(), ratings: [], plays: [], media: [], custom: [], speeds: new Map(), sessions: [] }
+    const all = buildActivities(none, seeded(1))
+    const skip = ['ear/pitch', 'technique/scales', 'technique/Spider']
+    const plan = template({ includeNew: true, amount: 60, skip }, { ...from('ear'), includeNew: true })
+    const seen = new Set<string>()
+    for (let seed = 0; seed < 60; seed++) {
+      const { steps } = buildPlan(plan, all, NOW, seeded(seed))
+      const shuffled = shuffleSteps(steps, plan, all, NOW, seeded(seed + 99))
+      for (const s of [...steps, ...shuffled]) {
+        if (s.blockId === '0') expect(skip).not.toContain(partOf(s.activity))
+        else seen.add(s.activity.id)
+      }
+    }
+    // Only that block leaves it out.
+    expect(seen).toContain('ear/pitch')
+  })
+  it('still does something chosen by name, and says when new things would help', () => {
+    const pitch = activity('ear', 'pitch')
+    const { steps, problems } = buildPlan(template({ source: { type: 'activity', id: 'ear/pitch', title: '' }, skip: ['ear/pitch'] },
+      { ...from('ear'), skip: ['ear/pitch'] }), [pitch, activity('ear', 'chord', { known: false })], NOW, seeded(1))
+    expect(steps.map((s) => s.activity.id)).toEqual(['ear/pitch'])
+    expect(problems).toEqual([{ blockId: '1', newWouldHelp: true }])
+  })
   it('can count activities instead of minutes', () => {
     const { steps } = buildPlan(template({ ...from('ear'), unit: 'activities', amount: 3, minutesEach: 2 }), many('ear', 5), NOW, seeded(1))
     expect(steps.map((s) => s.seconds)).toEqual([120, 120, 120])
@@ -162,6 +186,43 @@ describe('activities', () => {
     expect(all.filter((a) => a.itemId.startsWith('scale|'))).toHaveLength(3)
     expect(new Set(all.map((a) => a.id)).size).toBe(all.length)
   })
+  it('all belong to a part that can be left out, except media', () => {
+    const parts = SESSION_MODULES.flatMap((m) => partsOf(m.id).map((p) => p.id))
+    expect(new Set(parts).size).toBe(parts.length)
+    for (const a of buildActivities(empty, seeded(1))) expect(parts, a.title).toContain(partOf(a))
+    expect(partsOf('song')).toEqual([])
+    // Saved sessions refer to these.
+    expect(parts).toMatchInlineSnapshot(`
+      [
+        "ear/interval",
+        "ear/chord",
+        "ear/scale",
+        "ear/progression",
+        "ear/pitch",
+        "fretboard/fret-name",
+        "fretboard/fret-find",
+        "fretboard/fret-triad",
+        "theory/theory-chord",
+        "theory/theory-name-shape",
+        "theory/theory-draw-shape",
+        "theory/theory-scale",
+        "theory/theory-missing",
+        "theory/theory-write-scale",
+        "theory/theory-write-chord",
+        "theory/theory-key",
+        "technique/scales",
+        "technique/chords",
+        "technique/strumming",
+        "technique/picking",
+        "technique/Warm-ups",
+        "technique/Spider",
+        "technique/Diagonal spider",
+        "technique/Alternate picking",
+        "technique/Hammer-ons and pull-offs",
+        "technique/custom",
+      ]
+    `)
+  })
   it('reads answers, ratings and plays', () => {
     const answer = { itemId: 'P4', answerId: 'P4', responseMs: 1, dimensions: {} }
     expect(find({ attempts: new Map([['interval', [{ ...answer, correct: true, at: 5 }, { ...answer, correct: false, at: 9 }]]]) }, 'ear/interval'))
@@ -184,6 +245,9 @@ describe('templates', () => {
   it('describes blocks', () => {
     expect(STARTERS.find((s) => s.id === 'starter-60')!.blocks.map(describeBlock)).toEqual(['Technique: 15 min', 'Improv: 15 min', 'Songs: 30 min'])
     expect(describeBlock({ ...newBlock('a'), unit: 'activities', amount: 1 })).toBe('Anything: 1 activity')
+    const quizzes = newBlock('a', ['ear', 'theory'])
+    expect(describeBlock({ ...quizzes, skip: ['ear/pitch', 'technique/scales'] })).toBe('Ear training, Theory without Single notes: 15 min')
+    expect(describeBlock({ ...quizzes, skip: ['ear/pitch', 'ear/chord', 'ear/scale'] })).toBe('Ear training, Theory without 3 kinds: 15 min')
   })
   it('lets starters be changed and deleted', () => {
     const [first, second] = STARTERS
@@ -195,5 +259,8 @@ describe('templates', () => {
     expect(() => checkTemplate({ ...template({}), name: ' ' })).toThrow('name')
     expect(() => checkTemplate(template())).toThrow('block')
     expect(() => checkTemplate(template({ amount: 0 }))).toThrow('whole number')
+    const skip = partsOf('ear').map((p) => p.id)
+    expect(() => checkTemplate(template({ ...from('ear'), skip }))).toThrow('at least one kind')
+    expect(() => checkTemplate(template({ ...from('ear', 'song'), skip }))).not.toThrow()
   })
 })

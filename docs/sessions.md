@@ -38,6 +38,10 @@ Press **New session**, or **Edit** next to an existing one. For each block, choo
 - **what:** anything at all, something from the modules you tick, or exactly one activity
 - **how much:** a number of minutes, activities or plays
 
+Open **What may come up** to switch off kinds of activities that you do not want in that block, such as **Single notes** in Ear
+training if you are not after perfect pitch. This counts for that block only. You can still practice them from their own module, or
+ask for them with **exactly…**
+
 ## How the app chooses
 
 By itself, the app prefers your goals, things you have not practiced lately, and things that are not going well yet. A

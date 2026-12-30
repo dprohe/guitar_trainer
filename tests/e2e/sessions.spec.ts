@@ -97,6 +97,45 @@ test('a planned quiz session can be adjusted, played and looked back on', async 
   await app.close()
 })
 
+test('a kind of activity can be left out of a block', async ({}, info) => {
+  const dataDir = info.outputPath('data')
+  let { app, page } = await launch(dataDir)
+  await button(page, 'Edit 10 minutes of quizzes').click()
+  await page.getByText('What may come up').click()
+  const ear = page.getByRole('group', { name: /^Ear training/ })
+  await button(page, 'None: Fretboard').click()
+  await button(page, 'None: Theory').click()
+  await button(page, 'None: Ear training').click()
+  await button(page, 'Save').click()
+  await expect(page.getByRole('alert')).toContainText('at least one kind')
+  await button(page, 'All: Ear training').click()
+  await ear.getByRole('button', { name: 'Single notes' }).click()
+  await expect(ear.getByRole('button', { name: 'Single notes' })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByLabel('Include new things').check()
+  await page.screenshot({ path: info.outputPath('parts.png'), fullPage: true })
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(411, 816))
+  await expect(page.getByRole('navigation', { name: 'Modules' })).toBeHidden()
+  if (!(await ear.isVisible())) await page.getByText('What may come up').click()
+  await expect(ear).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath('parts-phone.png'), fullPage: true })
+  await button(page, 'Save').click()
+  await expect(button(page, 'New session')).toBeVisible()
+  await app.close()
+
+  ;({ app, page } = await launch(dataDir))
+  await button(page, 'Plan 10 minutes of quizzes').click()
+  await expect(steps(page)).toHaveCount(3)
+  for (let i = 0; i < 10; i++) {
+    for (const text of await steps(page).allInnerTexts()) {
+      expect(text).toContain('Ear training')
+      expect(text).not.toContain('Single notes')
+    }
+    await button(page, 'Shuffle the unlocked ones').click()
+  }
+  await app.close()
+})
+
 test('a session of your own runs through technique, a song, a tab lick and a backing track', async ({}, info) => {
   const { app, page } = await launch(info.outputPath('data'))
   const errors: string[] = []

@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { moduleTitle, SESSION_MODULES, type Activity, type SessionModule } from '../../core/session/activities'
+import { moduleTitle, partsOf, SESSION_MODULES, type Activity, type SessionModule } from '../../core/session/activities'
 import {
-  choosingOf, DEFAULT_WEIGHTS, MAX_AMOUNT, MAX_WEIGHT, newBlock, type Block, type Choosing, type SessionTemplate, type Weights,
+  choosingOf, DEFAULT_WEIGHTS, MAX_AMOUNT, MAX_WEIGHT, modulesOf, newBlock, skippedParts, type Block, type Choosing, type SessionTemplate,
+  type Weights,
 } from '../../core/session/template'
 import { useBack } from '../../ui/back'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { Panel } from '../../ui/Panel'
 import { errorText, repository } from '../../ui/services'
+import { Toggles } from '../../ui/Toggles'
 
 const WEIGHTS: readonly { key: keyof Weights; label: string }[] = [
   { key: 'recency', label: 'Not practiced lately' }, { key: 'weak', label: 'Not going well yet' }, { key: 'strong', label: 'Going well' },
@@ -100,6 +102,12 @@ function BlockEditor({ number, block, activities, onChange, children }: {
     // An empty list would mean anything, so the last one stays.
     if (modules.length > 0) change({ source: { type: 'modules', modules } })
   }
+  const withParts = modulesOf(block).filter((m) => partsOf(m).length > 0)
+  const skipped = skippedParts(block)
+  const setParts = (module: SessionModule, on: readonly string[]) => {
+    const ids = partsOf(module).map((p) => p.id)
+    change({ skip: [...(block.skip ?? []).filter((id) => !ids.includes(id)), ...ids.filter((id) => !on.includes(id))] })
+  }
   const isSong = source.type === 'activity' && source.id.startsWith('song/')
   const mayHaveSongs = source.type === 'modules' && (source.modules.length === 0 || source.modules.includes('song'))
   const onlySongs = source.type === 'modules' && source.modules.length === 1 && source.modules[0] === 'song'
@@ -163,6 +171,15 @@ function BlockEditor({ number, block, activities, onChange, children }: {
           )}
           <label><input type="checkbox" checked={block.includeNew} onChange={(e) => change({ includeNew: e.target.checked })} /> Include new things</label>
         </div>
+      )}
+      {withParts.length > 0 && (
+        <Panel id="parts" open={false} title={<>What may come up{' '}
+          <span className="hint">{skipped.length === 0 ? 'everything' : skipped.length > 2 ? `${skipped.length} kinds switched off` : `all but ${skipped.map((p) => p.title).join(' and ')}`}</span></>}>
+          {withParts.map((m) => (
+            <Toggles key={m} title={moduleTitle(m)} options={partsOf(m).map((p) => ({ id: p.id, label: p.title }))}
+              value={partsOf(m).map((p) => p.id).filter((id) => !block.skip?.includes(id))} onChange={(on) => setParts(m, on)} />
+          ))}
+        </Panel>
       )}
     </fieldset>
   )

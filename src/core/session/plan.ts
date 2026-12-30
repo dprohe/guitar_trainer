@@ -1,5 +1,5 @@
 import type { Rng } from '../quiz/types'
-import { isQuiz, type Activity, type SessionModule } from './activities'
+import { isQuiz, partOf, type Activity, type SessionModule } from './activities'
 import { MAX_WEIGHT, weightsOf, type Block, type SessionTemplate, type Weights } from './template'
 
 export interface Step {
@@ -99,6 +99,7 @@ function allowed(block: Block, activity: Activity): boolean {
   const { source } = block
   if (source.type === 'activity') return activity.id === source.id
   return (source.modules.length === 0 || source.modules.includes(activity.module)) && (activity.known || block.includeNew)
+    && !block.skip?.includes(partOf(activity))
 }
 
 function fillBlock(block: Block, activities: readonly Activity[], usedElsewhere: ReadonlySet<string>, weights: Weights,

@@ -5,7 +5,7 @@ import type { Scored } from '../stats/stats'
 import type { CustomPattern } from '../technique/customPattern'
 import { TECHNIQUE_EXERCISES } from '../technique/exercises'
 import type { Rated } from '../technique/history'
-import { findPattern } from '../technique/library'
+import { findPattern, PATTERN_SECTIONS, sectionOf } from '../technique/library'
 import { CAGED_SHAPES, hasSevenNotes, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
 import { COMMON_ROOTS } from '../theory/notes'
 import { describeGoal, goalStatus, withUnit, type Goal, type GoalStatus } from './goals'
@@ -20,6 +20,16 @@ export type SessionModule = (typeof SESSION_MODULES)[number]['id']
 
 export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === id)!.title
 export const isQuiz = (id: SessionModule) => MODULES.some((m) => m.id === id)
+
+/** The kinds of things in a module that a block can leave out: quizzes, or sections of Technique. Songs, licks and improv have none. */
+export function partsOf(module: SessionModule): { id: string; title: string }[] {
+  const parts = module === 'technique' ? PATTERN_SECTIONS : MODULES.find((m) => m.id === module)?.exercises ?? []
+  return parts.map(({ id, title }) => ({ id: `${module}/${id}`, title }))
+}
+
+/** Which of the parts above an activity belongs to */
+export const partOf = ({ id, module, itemId }: Pick<Activity, 'id' | 'module' | 'itemId'>) =>
+  (module === 'technique' ? `technique/${sectionOf(itemId)}` : id)
 
 /** Anything a session can ask for, with what is known about how it has been going. */
 export interface Activity {

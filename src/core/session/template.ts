@@ -1,4 +1,4 @@
-import { moduleTitle, SESSION_MODULES, type SessionModule } from './activities'
+import { moduleTitle, partsOf, SESSION_MODULES, type SessionModule } from './activities'
 
 export type BlockSource =
   | { type: 'activity'; id: string; title: string }
@@ -14,6 +14,8 @@ export interface Block {
   minutesEach: number | null
   songPlays: number
   includeNew: boolean
+  /** Parts of modules that are never chosen, such as "ear/pitch". What is left out is kept, so that later additions to the app are in. */
+  skip?: string[]
 }
 
 /** How much each quality counts when choosing, from 0 (ignore) to MAX_WEIGHT */
@@ -89,6 +91,19 @@ export function withStarters(saved: readonly SessionTemplate[]): SessionTemplate
   return [...starters, ...own]
 }
 
+/** The modules a block chooses from; none if it asks for one activity */
+export const modulesOf = ({ source }: Block): SessionModule[] =>
+  (source.type === 'activity' ? [] : source.modules.length > 0 ? source.modules : SESSION_MODULES.map((m) => m.id))
+
+/** Left out of the modules that the block chooses from */
+export const skippedParts = (block: Block) => modulesOf(block).flatMap(partsOf).filter((p) => block.skip?.includes(p.id))
+
+/** Whether a module has nothing left to choose from in this block */
+const isEmptied = (block: Block, module: SessionModule) => {
+  const parts = partsOf(module)
+  return parts.length > 0 && parts.every((p) => block.skip?.includes(p.id))
+}
+
 export function describeBlock(block: Block): string {
   const { source, amount } = block
   const what = source.type === 'activity' ? source.title
@@ -96,16 +111,23 @@ export function describeBlock(block: Block): string {
       : source.modules.map(moduleTitle).join(', ')
   const isSong = source.type === 'activity' && source.id.startsWith('song/')
   const unit = block.unit === 'minutes' ? 'min' : isSong ? (amount === 1 ? 'play' : 'plays') : amount === 1 ? 'activity' : 'activities'
-  return `${what}: ${amount} ${unit}`
+  const skipped = skippedParts(block)
+  const without = skipped.length === 0 ? '' : skipped.length <= 2 ? ` without ${skipped.map((p) => p.title).join(' and ')}`
+    : ` without ${skipped.length} kinds`
+  return `${what}${without}: ${amount} ${unit}`
 }
 
 /** Throws a readable error if the template cannot be used. */
 export function checkTemplate(template: SessionTemplate): void {
   if (!template.name.trim()) throw new Error('Enter a name')
   if (template.blocks.length === 0) throw new Error('Add at least one block.')
-  for (const { amount } of template.blocks) {
+  for (const block of template.blocks) {
+    const { amount } = block
     if (!Number.isInteger(amount) || amount < 1 || amount > MAX_AMOUNT) {
       throw new Error(`Each block needs a whole number from 1 to ${MAX_AMOUNT}.`)
+    }
+    if (block.source.type === 'modules' && modulesOf(block).every((m) => isEmptied(block, m))) {
+      throw new Error('Each block needs something to choose from. Switch on at least one kind of activity.')
     }
   }
 }

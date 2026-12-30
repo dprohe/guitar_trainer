@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
+  Edit a session and open **What may come up**.
+
 ## 0.3.0
 
 - **Mac version**, for Apple and Intel chips with macOS 13 or newer. It is new, so please

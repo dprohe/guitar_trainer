@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CustomPattern } from '../../core/technique/customPattern'
 import { COMMON_CHANGES } from '../../core/technique/chordChanges'
-import { TECHNIQUE_EXERCISES } from '../../core/technique/exercises'
-import { findPattern, sectionOf } from '../../core/technique/library'
-import { PICK_EXERCISES, type PickSpec } from '../../core/technique/fingerpicking'
+import { findPattern, PATTERN_SECTIONS, PLAIN_EXERCISES, sectionOf } from '../../core/technique/library'
+import type { PickSpec } from '../../core/technique/fingerpicking'
 import type { Pattern } from '../../core/technique/patterns'
-import { STRUM_EXERCISES, type StrumSpec } from '../../core/technique/strumming'
+import type { StrumSpec } from '../../core/technique/strumming'
 import type { ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
 import { SectionPicker } from '../../ui/SectionPicker'
@@ -28,17 +27,10 @@ interface Rated {
 
 const RECENT = 8
 
-/** Exercises without a picker of their own */
-const EXERCISES = TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES && g !== PICK_EXERCISES)
 /** Only there once something was rated */
 const CONTINUE = { id: 'continue', title: 'Continue' }
 const SECTIONS = [
-  { id: 'scales', title: 'Scales' },
-  { id: 'chords', title: 'Chord changes' },
-  { id: 'strumming', title: STRUM_EXERCISES.title },
-  { id: 'picking', title: PICK_EXERCISES.title },
-  ...EXERCISES.map((g) => ({ id: g.title, title: g.title })),
-  { id: 'custom', title: 'Your patterns' },
+  ...PATTERN_SECTIONS,
   { id: 'metronome', title: 'Metronome' },
   { id: 'tuner', title: 'Tuner' },
 ]
@@ -143,7 +135,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   const hasProgress = !['continue', 'metronome', 'tuner'].includes(current)
   /** The section whose patterns are there to choose from */
   const choosing = hasProgress && view === 'progress' ? undefined : current
-  const exercises = EXERCISES.find((g) => g.title === choosing)
+  const exercises = PLAIN_EXERCISES.find((g) => g.title === choosing)
   const rated = library.rated.filter((r) => sectionOf(r.pattern.id) === current)
   return (
     <>
