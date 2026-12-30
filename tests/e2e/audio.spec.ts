@@ -51,6 +51,16 @@ test('any position in an audio file can be reached to set the start and end', as
     expect((await audio(page)).rate).toBeCloseTo(parseInt(speed) / 100, 5)
   }
 
+  // The same with the keys: once for a small step, twice quickly for a large one.
+  await page.getByLabel('Position').blur()
+  for (const [key, times, speed] of [['-', 2, '95%'], ['-', 1, '94%'], ['+', 2, '99%'], ['=', 1, '100%']] as const) {
+    for (let i = 0; i < times; i++) await page.keyboard.press(key)
+    await expect(page.getByTestId('tempo')).toHaveText(speed)
+    expect((await audio(page)).rate).toBeCloseTo(parseInt(speed) / 100, 5)
+    // Long enough for the next press to count as a new one
+    await page.waitForTimeout(350)
+  }
+
   // Back inside, the section repeats again.
   await page.getByLabel('Pause between repeats').selectOption('None')
   await box('Position').fill('21.5')

@@ -27,7 +27,7 @@ Click it, or press **1** to **9**, or **0** for a 10. Times that you do not rate
 hurry: stop playing, press a key, and come in again on a later repeat.
 
 Under **Rating keys** you can give each score a different key. That makes it possible to use a small USB keyboard
-on the floor as a pedal.
+on the floor as a pedal. If you give **+** or **-** a score, that key no longer changes the tempo.
 
 (automatic-tempo)=
 ### Automatic tempo
@@ -47,6 +47,7 @@ shared by all profiles on the device.
 | Key | What it does |
 |---|---|
 | Space | Play or stop; in a quiz, hear it again |
+| + and - | Tempo or speed up and down by 1; press twice quickly for 5 |
 | Enter | Next question, or check a written answer |
 | 1–9, 0 | Score 1 to 10; in a quiz, choose an answer |
 | Esc | End a quiz |

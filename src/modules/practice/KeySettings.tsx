@@ -29,7 +29,7 @@ export function KeySettings({ keys, onChange }: Props) {
     <details>
       <summary>Rating keys</summary>
       <p className="hint">Choose a score, then press the key for it. Any connected keyboard works, including one on the floor.
-        Space stays start and stop.</p>
+        Space stays start and stop. If you give + or - a score, that key no longer changes the tempo.</p>
       <div className="scores">
         {SCORES.map((s) => (
           <button key={s} aria-label={`Set key for score ${s}`} aria-pressed={waiting === s} onClick={() => setWaiting(s)}>

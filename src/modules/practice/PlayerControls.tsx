@@ -38,7 +38,7 @@ export function PlayerControls({ playing, stopName, disabled = false, onToggle, 
         title={record.on ? 'Your playing is recorded from the next Play' : 'Record your playing'} onClick={record.onToggle}>
         <span className="record-dot" aria-hidden="true" />{narrow ? '' : record.on && playing ? 'Recording' : 'Record'}
       </button>
-      <TempoButtons value={tempo.value} unit={tempo.unit} onChange={tempo.onChange} />
+      <TempoButtons value={tempo.value} unit={tempo.unit} onChange={tempo.onChange} scores={rating.keys} />
     </>
   )
   if (narrow) {

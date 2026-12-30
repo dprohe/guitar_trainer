@@ -1,25 +1,46 @@
+import { useEffect, useState } from 'react'
+import { useKeyboard } from '../../ui/device'
+import { isTyping, LARGE_STEP, TempoKeys, type KeyBindings } from './keys'
+
 interface Props {
   value: number
   unit: 'BPM' | '%'
   /** The caller keeps the value within its limits */
   onChange: (value: number) => void
+  /** Keys that give a score, which do not change the tempo */
+  scores?: KeyBindings
 }
 
 const withUnit = (value: number, unit: Props['unit']) => (unit === '%' ? `${value}%` : `${value} ${unit}`)
 
-/** Small steps next to the number, large ones outside. */
-export function TempoButtons({ value, unit, onChange }: Props) {
+/** Small steps next to the number, large ones outside. The keys + and - do the same, pressed once or twice. */
+export function TempoButtons({ value, unit, onChange, scores }: Props) {
+  const [keys] = useState(() => new TempoKeys())
+  const keyboard = useKeyboard()
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
+      const step = keys.press(e, scores)
+      if (step === 0) return
+      e.preventDefault()
+      onChange(value + step)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [keys, value, onChange, scores])
+
   const button = (step: number, sign: string) => {
     const name = `${step < 0 ? 'Slower' : 'Faster'} by ${withUnit(Math.abs(step), unit)}`
-    return <button type="button" aria-label={name} title={name} onClick={() => onChange(value + step)}>{sign}</button>
+    const key = `${step < 0 ? '-' : '+'}${Math.abs(step) === LARGE_STEP ? ' twice' : ''}`
+    return <button type="button" aria-label={name} title={keyboard ? `${name} (${key})` : name} onClick={() => onChange(value + step)}>{sign}</button>
   }
   return (
     <>
-      {button(-5, '−−')}
+      {button(-LARGE_STEP, '−−')}
       {button(-1, '−')}
       <strong className="tempo" data-testid="tempo">{withUnit(value, unit)}</strong>
       {button(1, '+')}
-      {button(5, '++')}
+      {button(LARGE_STEP, '++')}
     </>
   )
 }

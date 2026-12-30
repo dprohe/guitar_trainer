@@ -32,8 +32,8 @@ instead.
 ```
 
 Press Space to start. The pattern repeats without a gap and starts with a bar of count-in. You can switch the metronome
-and the notes on or off. The buttons **−−** and **++** change the tempo by 5, and **−** and **+** by 1. Every pattern
-remembers its own tempo.
+and the notes on or off. The buttons **−−** and **++** change the tempo by 5, and **−** and **+** by 1. On the keyboard, press
+**+** or **-** once for 1 and twice quickly for 5. Every pattern remembers its own tempo.
 
 Rate a repeat whenever you like. See [](first-steps.md) for scores and automatic tempo. When the tempo changes, you get
 a new count-in. The next repeat is prepared about a second early, so a score given in the last second counts for the

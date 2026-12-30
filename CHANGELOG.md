@@ -4,6 +4,7 @@
 
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
   Edit a session and open **What may come up**.
+- **Change the tempo with the + and - keys:** once for 1 BPM or 1%, twice quickly for 5.
 
 ## 0.3.0
 
