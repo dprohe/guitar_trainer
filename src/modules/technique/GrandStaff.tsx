@@ -34,11 +34,12 @@ const beatWidthOf = (pattern: Pattern, part: PianoPart) =>
 export const pianoBarWidth = (pattern: Pattern, part: PianoPart, opening: Opening) =>
   pianoPad(pattern, part, opening) + pattern.beatsPerBar * beatWidthOf(pattern, part)
 
-/** How far the sharps and flats of a chord reach to the left of it */
+/** How far a chord reaches to the left, with its sharps and flats and a note that had to move aside */
 function markWidth({ figure, lines, up }: Stemmed): number {
   const marks = figure.notes.flatMap((n) => (n.accidental === undefined ? [] : [n.accidental]))
-  if (marks.length === 0) return 0
-  return 11 + (marks.length > 1 ? 9 : 0) + (marks.includes(-2) ? 26 : 9) + (!up && shifted(lines, up).includes(true) ? 11 : 0)
+  const aside = !up && shifted(lines, up).includes(true)
+  if (marks.length === 0) return aside ? 30 : 0
+  return 11 + (marks.length > 1 ? 9 : 0) + (marks.includes(-2) ? 26 : 9) + (aside ? 11 : 0)
 }
 
 interface Stemmed { figure: Figure; lines: number[]; up: boolean; end: number }

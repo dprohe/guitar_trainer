@@ -13,7 +13,11 @@ export const heldAt = (part: PianoPart, beat: number): KeyNote[] => (beat < 0
   : part.notes.filter((n) => n.beat <= beat + 1e-6 && n.beat + n.duration > beat + 1e-6))
 
 /** The keys to press now, with the finger for each */
-export function PianoKeys({ pattern, part, position }: { pattern: Pattern; part: PianoPart; position: () => PassInfo | null }) {
+export function PianoKeys({ pattern, part, position, pressed }: {
+  pattern: Pattern; part: PianoPart; position: () => PassInfo | null
+  /** Keys held on a real keyboard, and whether each was wrong */
+  pressed: ReadonlyMap<number, boolean>
+}) {
   /** The place in `times` that is heard now; -1 before the first */
   const [at, setAt] = useState(-1)
   const times = useMemo(() => [...new Set(part.notes.flatMap((n) => [n.beat, n.beat + n.duration]))].sort((a, b) => a - b), [part])
@@ -36,7 +40,9 @@ export function PianoKeys({ pattern, part, position }: { pattern: Pattern; part:
   return (
     <Keyboard range={range} label="Keys to press" mark={(midi) => {
       const n = held.get(midi)
-      return n && { text: n.finger, look: HAND[n.hand].look, says: `${pitchName(n.note)}, ${HAND[n.hand].name}, finger ${n.finger}` }
+      const wrong = pressed.get(midi)
+      if (wrong || (!n && wrong !== undefined)) return { text: wrong ? '✗' : '', look: wrong ? 'bad' : 'plain', held: true, says: wrong ? 'pressed, but not written here' : 'pressed' }
+      return n && { held: wrong !== undefined, text: n.finger, look: HAND[n.hand].look, says: `${pitchName(n.note)}, ${HAND[n.hand].name}${n.finger ? `, finger ${n.finger}` : ''}` }
     }} />
   )
 }

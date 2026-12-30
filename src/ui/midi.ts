@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { readStroke, type Stroke } from '../core/technique/midiKit'
+import { readRelease, readStroke, type Stroke } from '../core/technique/midiKit'
 
 export interface MidiState {
   /** 'missing' means that this device cannot do it at all */
@@ -18,6 +18,7 @@ class MidiInput {
   private access: MIDIAccess | undefined
   private readonly watchers = new Set<() => void>()
   private readonly listeners = new Set<(s: TimedStroke) => void>()
+  private readonly releases = new Set<(note: number) => void>()
 
   async connect(): Promise<void> {
     if (this.state.status === 'asking' || this.state.status === 'ready') return
@@ -36,6 +37,11 @@ class MidiInput {
   onStroke(listener: (s: TimedStroke) => void): () => void {
     this.listeners.add(listener)
     return () => { this.listeners.delete(listener) }
+  }
+
+  onRelease(listener: (note: number) => void): () => void {
+    this.releases.add(listener)
+    return () => { this.releases.delete(listener) }
   }
 
   watch = (watcher: () => void) => {
@@ -61,6 +67,8 @@ class MidiInput {
     this.note(`${Math.round(timeStamp)} ms: ${[...data].join(' ')}`)
     const stroke = readStroke(data)
     if (stroke) for (const listener of [...this.listeners]) listener({ ...stroke, at: timeStamp })
+    const released = readRelease(data)
+    if (released !== null) for (const listener of [...this.releases]) listener(released)
   }
 
   private note(line: string): void {

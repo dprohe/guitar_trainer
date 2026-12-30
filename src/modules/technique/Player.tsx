@@ -4,7 +4,7 @@ import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { parsePickId } from '../../core/technique/fingerpicking'
-import { rate as rateDrums, type PassScore } from '../../core/technique/drumJudge'
+import { rate as ratePass, type Timing } from '../../core/technique/timingJudge'
 import { handsOf, pianoEvents } from '../../core/technique/piano'
 import { neckOf, patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
@@ -26,6 +26,7 @@ import { ChordBoxes } from './ChordBox'
 import { DrumKeyEditor } from './DrumKeyEditor'
 import { DrumLegend } from './DrumStaff'
 import { useDrumPads } from './useDrumPads'
+import { usePianoInput } from './usePianoInput'
 import { PianoKeys } from './PianoKeys'
 import { ScaleNeck } from './ScaleNeck'
 import { StrumView } from './StrumGrid'
@@ -192,16 +193,17 @@ export function Player({ profileId, pattern, start, session }: Props) {
     else record(coach.settle())
   }, [coach, hasPlayed, playing, record])
 
-  const scorePass = useCallback((passScore: PassScore, playedAt: number) => {
+  const scorePass = useCallback((passScore: Timing, playedAt: number) => {
     // The first time through after a change of tempo was begun at the old one, and does not count for the new.
     const scored = byHand.current
     byHand.current = false
     if (scored || coach.pending !== null || playedAt !== coach.tempo) return
     setMessage('')
-    coach.rate(rateDrums(passScore))
+    coach.rate(ratePass(passScore))
     record(coach.settle())
   }, [coach, record])
   const pads = useDrumPads(pattern, playing, position, scorePass)
+  const keysInput = usePianoInput(pattern, playing, position, scorePass)
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
     if (pads.onKey(e)) return
@@ -254,13 +256,14 @@ export function Player({ profileId, pattern, start, session }: Props) {
       {shapes && shapes.length > 0 && <ChordBoxes shapes={shapes} />}
       {strum ? <StrumView pattern={pattern} strumming={strum} position={position} /> : <TabView pattern={pattern} position={position} />}
       {pattern.piano && <>
-        <PianoKeys pattern={pattern} part={pattern.piano} position={position} />
+        <PianoKeys pattern={pattern} part={pattern.piano} position={position} pressed={keysInput.pressed} />
         <p className="hint">Fingers count from the thumb (1) to the little finger (5). {twoHands && 'On the keys, blue is the right hand and orange the left.'}</p>
       </>}
       {neckOf(pattern) !== GUITAR && <p className="hint">{bassLegend(pattern)}</p>}
       {pattern.drums && <DrumLegend part={pattern.drums} />}
       {pattern.drums && <Panel id="drum-key" title="Change where drums are written" open={false}><DrumKeyEditor /></Panel>}
       {pads.panel}
+      {keysInput.panel}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

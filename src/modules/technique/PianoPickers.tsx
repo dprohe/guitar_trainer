@@ -1,7 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { BACKING_PROGRESSIONS } from '../../core/backing/backing'
+import { PROGRESSIONS } from '../../core/theory/progressions'
 import { chordType } from '../../core/theory/chords'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { CHORD_FORMS, formsFor, isMinorChord, PIANO_CHORDS, pianoChordId, type PianoChord } from '../../core/technique/pianoChords'
+import {
+  CHORD_STYLES, isMinorProgression, knownProgression, pianoProgressionId, PROGRESSION_BEATS, PROGRESSION_HANDS, VOICINGS, type PianoProgression,
+} from '../../core/technique/pianoProgressions'
+import { errorText, repository } from '../../ui/services'
 import { HANDS, isMinor, PIANO_SCALES, pianoScaleId, rootName, type PianoScale } from '../../core/technique/pianoScales'
 import { scaleOf, SUBDIVISIONS } from '../../core/technique/scalePatterns'
 import { HelpButton } from '../help/Help'
@@ -66,6 +72,43 @@ export function PianoChordPicker({ start, onOpen }: { start: PianoChord; onOpen:
       </div>
       {forms.length < CHORD_FORMS.length && <p className="hint">Arpeggios are there for major and minor chords.</p>}
       <button className="primary" onClick={() => onOpen(pianoChordId(spec), spec)}>Practice this chord</button>
+    </>
+  )
+}
+
+const READY = [...BACKING_PROGRESSIONS.map((p) => p.text), ...PROGRESSIONS.map((p) => p.id).filter((id) => !knownProgression(id))]
+
+export function PianoProgressionPicker({ start, onOpen }: { start: PianoProgression; onOpen: (id: string, spec: PianoProgression) => void }) {
+  const [spec, setSpec] = useState(start)
+  const [own, setOwn] = useState<string[]>([])
+  useEffect(() => { void repository.customProgressions().then(setOwn, console.error) }, [])
+  const change = (part: Partial<PianoProgression>) => setSpec({ ...spec, ...part })
+  let id = ''
+  let problem = ''
+  try { id = pianoProgressionId(spec) } catch (e) { problem = errorText(e) }
+  const listed = [...READY, ...own].includes(spec.progression)
+  return (
+    <>
+      <div className="fields">
+        <label>Progression
+          <select aria-label="Progression" value={listed ? spec.progression : ''} onChange={(e) => { if (e.target.value) change({ progression: e.target.value }) }}>
+            {!listed && <option value="">Your own chords</option>}
+            {READY.map((text) => <option key={text} value={text}>{knownProgression(text) ?? text}</option>)}
+            {own.length > 0 && <optgroup label="From ear training">{own.map((text) => <option key={text}>{text}</option>)}</optgroup>}
+          </select>
+        </label>
+        <Select label="Key" value={spec.root} options={roots(isMinorProgression(spec.progression))} set={(root) => change({ root })} />
+        <Select label="Chord shapes" value={spec.voicing} options={VOICINGS} set={(voicing) => change({ voicing })} />
+        <Select label="How to play" value={spec.style} options={CHORD_STYLES} set={(style) => change({ style })} />
+        <Select label="Time on each chord" value={spec.beats} options={PROGRESSION_BEATS} set={(beats) => change({ beats })} />
+        <Select label="Hands" value={spec.hands} options={PROGRESSION_HANDS} set={(hands) => change({ hands })} />
+      </div>
+      <label className="line">Chords in roman numerals
+        <input className="wide" value={spec.progression} onChange={(e) => change({ progression: e.target.value })} />
+      </label>
+      <p className="hint">Capitals are major and small letters minor, such as I → vi → ii7 → V7. Use b for flat: bVII. Nearest inversion moves your hand as little as possible.</p>
+      {problem && <p role="alert">{problem}</p>}
+      <button className="primary" disabled={!id} onClick={() => onOpen(id, spec)}>Practice this progression</button>
     </>
   )
 }

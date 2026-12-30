@@ -11,14 +11,17 @@ The app also works for piano or keyboard. Open the menu at the top right (**☰ 
 |---|---|
 | Sessions | Sessions of their own, filled with piano activities |
 | Ear training, Theory | The same as on guitar, without the quizzes about chord shapes |
-| Reading | In place of Fretboard: name chords and keys from the staff |
-| Technique | Scales, chords, arpeggios and exercises for one or two hands |
+| Reading | In place of Fretboard: name or play chords from the staff, and name keys |
+| Technique | Scales, chords, arpeggios, chord progressions and exercises for one or two hands |
 | Songs, Licks, Improv | What you have [marked for piano](songs.md#instruments), with scores and speeds of their own |
 
 ## Reading
 
 - **Name the chord:** see a chord on the staff and choose its name. Choose which types of chords come up, and whether they are in the treble or bass
   clef, in root position or inverted.
+- **Play the chord:** see a chord on the staff, or its name, and press its keys on the screen or on a [connected keyboard](#piano-keyboard).
+  From the staff, play exactly the written keys. From the name, any inversion in any octave is right. On a keyboard, hold the whole chord
+  to answer. After a mistake, press any key for the next question.
 - **Name the key:** see a key signature in the treble or bass clef and choose its major or minor key. Choose which signatures come up, such as
   only sharps.
 
@@ -40,6 +43,10 @@ To practice one hand, open **Sound and metronome** and switch off **Play the rig
   play in opposite directions. Melodic minor comes down with the same notes as it went up.
 - **Chords and arpeggios:** choose a chord and play its inversions, all notes together or one after another. Major and minor
   chords also have arpeggios over two octaves.
+- **Chord progressions:** choose a progression or write your own in roman numerals, and play it in any key. **Nearest inversion** moves
+  your hand as little as possible from chord to chord; **Root position** keeps the root at the bottom. Hold the chords, play them on
+  every beat, or break them into eighth notes, with the bass in the left hand or with one hand alone. Chords with more than four notes
+  leave out the root or the fifth. You can change the **Key** above the music, and each key has a tempo and scores of its own.
 - **Five fingers:** short exercises in which each finger keeps its own key, and the first one by Hanon.
 - **Hands together:** two notes against one, three against two, a canon, and hands that take turns.
 - **Accompaniment:** four-chord pop, Alberti bass, a waltz, octaves, a ballad, a blues shuffle and jazz chords.
@@ -49,7 +56,28 @@ scores of its own. The fingers stay the same as in C, which is good practice for
 
 The fingerings are common ones, but books differ. Use another if it suits your hand better.
 
-Your score works as in the rest of [Technique](technique.md): rate yourself from 1 to 10.
+Your score works as in the rest of [Technique](technique.md): rate yourself from 1 to 10, or let the app do it if you
+[connect a keyboard](#piano-keyboard).
+
+(piano-keyboard)=
+## Connecting a keyboard
+
+Connect a digital piano or keyboard to the computer with a USB cable and switch it on. Then open **Keyboard** in Technique and tick
+**Listen to my keyboard**. This is set for each device. Press a few keys to see that they arrive.
+
+- **Timing:** press **Measure the delay** and press one key on every click. The app then allows for the time a key takes to arrive.
+- **Sound:** you normally hear the keyboard itself. Tick **Let the app make its sounds** to hear the app instead.
+- **What the keyboard has sent** shows the latest messages, which helps to find out why something does not work.
+
+Some older keyboards need a driver from their maker. Android phones may not be able to listen to a keyboard.
+
+**Check my playing** under each exercise then shows how early or late each key was, and wrong keys turn red. After each time through it
+shows how many notes you hit, how late you were on average, and how steady you were. If you practice one hand, choose it under **I play**.
+
+**What stands out** compares your hands, and the fingers within each hand, over the last eight times through. The keyboard cannot tell which
+finger you use, so this only holds if you use the written ones. How long you hold a key is not checked.
+
+Tick **Score me automatically** to get a score each time through, by the same rules as [on drums](#drum-scores).
 
 ## Playing along
 
@@ -58,7 +86,7 @@ Your score works as in the rest of [Technique](technique.md): rate yourself from
 
 ## What is not there yet
 
-You cannot write your own piano patterns yet, and the app does not listen to a keyboard connected by USB.
+You cannot write your own piano patterns yet, apart from chord progressions. The pedal is not checked.
 
 ## What is shared
 

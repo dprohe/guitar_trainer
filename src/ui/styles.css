@@ -264,13 +264,20 @@ svg.keyboard { display: block; width: 100%; height: auto; margin: 16px 0; }
 .keyboard .black rect { fill: #222; }
 .keyboard .right rect, .keyboard .strong rect { fill: #2370cd; }
 .keyboard .left rect { fill: #b3541e; }
+.keyboard .good rect { fill: #006c10; }
+.keyboard .bad rect { fill: #b42324; }
+.keyboard .held rect { stroke: #ffc400; stroke-width: 3; }
+.keyboard [role='button'] { cursor: pointer; }
+.keyboard [role='button']:focus-visible { outline: none; }
+.keyboard [role='button']:focus-visible rect { stroke: #ffc400; stroke-width: 3; }
 .keyboard .white.plain rect { fill: #c3d9f5; }
 .keyboard .black.plain rect { fill: #1d4577; }
 svg.keyboard:not(.at-surface-svg) .key-mark { fill: #fff; font-size: 11px; font-weight: 700; }
 svg.keyboard:not(.at-surface-svg) .black .key-mark { font-size: 9px; }
 svg.keyboard:not(.at-surface-svg) .plain.white .key-mark { fill: #191919; }
 svg.keyboard:not(.at-surface-svg) .key-name { fill: #666; font-size: 8px; }
-svg.keyboard:not(.at-surface-svg) .right .key-name, svg.keyboard:not(.at-surface-svg) .left .key-name, svg.keyboard:not(.at-surface-svg) .strong .key-name { fill: #fff; }
+svg.keyboard:not(.at-surface-svg) .right .key-name, svg.keyboard:not(.at-surface-svg) .left .key-name, svg.keyboard:not(.at-surface-svg) .strong .key-name,
+svg.keyboard:not(.at-surface-svg) .good .key-name, svg.keyboard:not(.at-surface-svg) .bad .key-name { fill: #fff; }
 .drum-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .drum-legend span { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; }
 svg.drum-sign { flex: none; width: 31px; height: 62px; }

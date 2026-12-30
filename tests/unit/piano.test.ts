@@ -9,6 +9,8 @@ import { chordType } from '../../src/core/theory/chords'
 import { beamGroups, engraveHand, fifthsOf, handsOf, isBlack, parseHand, pianoPattern, signature, type Hand } from '../../src/core/technique/piano'
 import { arpeggioFingers, CHORD_FORMS, formsFor, isMinorChord, PIANO_CHORDS, pianoChordId, pianoChordPattern } from '../../src/core/technique/pianoChords'
 import { exerciseKey, inKey } from '../../src/core/technique/pianoExercises'
+import { judge } from '../../src/core/quiz/common'
+import type { ExerciseDefinition } from '../../src/core/quiz/types'
 import { READING_EXERCISES, SIGNATURES } from '../../src/core/quiz/reading'
 import { stepOf } from '../../src/core/technique/piano'
 import { HANDS, isMinor, PIANO_SCALES, pianoScaleId, pianoScalePattern, rootName, scaleFingers } from '../../src/core/technique/pianoScales'
@@ -216,7 +218,7 @@ describe('piano exercises in other keys', () => {
 describe('reading quizzes', () => {
   let seed = 7
   const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-  const [chord, key] = READING_EXERCISES as [typeof READING_EXERCISES[number], typeof READING_EXERCISES[number]]
+  const [chord, play, key] = READING_EXERCISES as [ExerciseDefinition, ExerciseDefinition, ExerciseDefinition]
 
   it('draw the chord that is the answer, close to the staff of either clef', () => {
     const seen = new Set<string>()
@@ -246,6 +248,21 @@ describe('reading quizzes', () => {
     }
     expect(() => key.generate({ ...key.defaults, styles: [] }, rng)).toThrow('clef')
     expect(() => key.generate({ ...key.defaults, items: ['1'] }, rng)).toThrow('two')
+  })
+
+  it('accept the written keys, or any inversion of a named chord', () => {
+    for (let i = 0; i < 600; i++) {
+      const q = play.generate({ ...play.defaults, items: play.presets.at(-1)!.items }, rng)
+      const [low, high] = q.keys!
+      expect(judge(q, q.answers)).toBe(true)
+      expect(judge(q, [...q.answers].reverse())).toBe(true)
+      expect(judge(q, q.answers.slice(1))).toBe(false)
+      expect(judge(q, [...q.answers, String(Number(q.answers[0]) + 1)])).toBe(false)
+      for (const a of q.answers) { expect(Number(a)).toBeGreaterThanOrEqual(low); expect(Number(a)).toBeLessThanOrEqual(high) }
+      const higher = [String(Number(q.answers[0]) + 12), ...q.answers.slice(1)]
+      expect(judge(q, higher)).toBe(q.dimensions.shown === 'name')
+      expect(q.ask.startsWith('Play this chord')).toBe(!!q.sheet)
+    }
   })
 
   it('know every key signature', () => {

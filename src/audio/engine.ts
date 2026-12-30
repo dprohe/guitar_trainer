@@ -144,6 +144,22 @@ export class AudioEngine {
     this.drum({ drum, gain }, this.context.currentTime, this.master)
   }
 
+  /** Plays a piano key at once, over anything else, until the returned function is called */
+  press(midi: number, gain = 1): () => void {
+    if (this.context.state !== 'running') void this.context.resume()
+    const now = this.context.currentTime
+    const { source, gain: level } = this.start(this.pianoBuffer(midi), NOTE_GAIN * gain, now, this.master)
+    return () => {
+      level.gain.setTargetAtTime(0, this.context.currentTime, FADE / 2)
+      source.stop(this.context.currentTime + FADE * 4)
+    }
+  }
+
+  private pianoBuffer(midi: number): AudioBuffer {
+    // Whole notes are held for longer than a string rings.
+    return this.buffer(`piano/${midi}`, (rate) => renderNote('piano', midi, rate, 5))
+  }
+
   /** Makes sounds in advance, so that the first stroke is not late */
   async prepareDrums(kinds: readonly DrumKind[]): Promise<void> {
     for (const kind of kinds) this.usedDrums.add(kind)
@@ -209,8 +225,8 @@ export class AudioEngine {
   private noteBuffer({ midi, muted, part }: Pick<NoteEvent, 'midi' | 'muted' | 'part'>): AudioBuffer {
     if (part === 'bass') return this.buffer(`bass/${midi}`, (rate) => renderBass(midi, rate))
     if (muted) return this.buffer(`muted/${midi}`, (rate) => renderMuted(midi, rate))
-    // Whole notes on a piano are held for longer than a string rings.
-    return this.buffer(`${this.tone}/${midi}`, (rate) => renderNote(this.tone, midi, rate, this.tone === 'piano' ? 5 : undefined))
+    if (this.tone === 'piano') return this.pianoBuffer(midi)
+    return this.buffer(`${this.tone}/${midi}`, (rate) => renderNote(this.tone, midi, rate))
   }
 
   private start(buffer: AudioBuffer, level: number, when: number, output: AudioNode) {

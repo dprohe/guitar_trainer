@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PassInfo } from '../../audio/scheduler'
 import type { DrumKind } from '../../core/events'
 import { DRUM_KINDS, inKit } from '../../core/technique/drumKey'
 import { habits, type Habits } from '../../core/technique/drumHabits'
 import { DrumJudge, type PassScore } from '../../core/technique/drumJudge'
+import type { Timing } from '../../core/technique/timingJudge'
 import { drumsOf, targetOf } from '../../core/technique/midiKit'
 import type { Pattern } from '../../core/technique/patterns'
 import { useKeyboard } from '../../ui/device'
@@ -13,21 +14,36 @@ import { Panel } from '../../ui/Panel'
 import { audio, repository } from '../../ui/services'
 import { DRUM_OF, PAD_KEYS } from './drumPadKeys'
 import { KitStatus } from './KitStatus'
+import { usePasses } from './usePasses'
 import { useKit } from './useKit'
 
 /** Within this many milliseconds a stroke counts as on time */
 const ON_TIME = 20
-/** Seconds that the last note may come late before a time through is judged */
-const PATIENCE = 0.15
 
-const inWords = (ms: number) => (Math.abs(ms) <= ON_TIME ? 'on time' : `${Math.abs(Math.round(ms))} ms ${ms < 0 ? 'early' : 'late'}`)
-const summary = ({ hit, total, extra, average, spread }: PassScore) => [
+export const inWords = (ms: number) => (Math.abs(ms) <= ON_TIME ? 'on time' : `${Math.abs(Math.round(ms))} ms ${ms < 0 ? 'early' : 'late'}`)
+export const summary = ({ hit, total, extra, average, spread }: Timing) => [
   `${hit} of ${total} notes`, ...(extra > 0 ? [`${extra} extra`] : []),
   ...(average !== null ? [`on average ${Math.abs(average) < 1 ? 'exactly on time' : `${Math.abs(Math.round(average))} ms ${average < 0 ? 'early' : 'late'}`}`, `steady to ±${Math.round(spread!)} ms`] : []),
 ].join(' · ')
 /** Habits are looked for in the latest times through, so that they change as the playing does. */
-const LATEST = 8
+export const LATEST = 8
 const FORCES = [['accent', 'accents'], ['normal', 'other notes'], ['ghost', 'ghost notes']] as const
+
+export function HabitTable({ found, first, note }: { found: Habits; first: string; note: string }) {
+  return (
+    <div data-testid="habits">
+      <h4>What stands out</h4>
+      {found.findings.length > 0 ? <ul>{found.findings.map((f) => <li key={f}>{f}</li>)}</ul> : <p>Nothing yet: no clear differences.</p>}
+      <table>
+        <thead><tr><th>{first}</th><th>Timing</th><th>Steady to</th>{found.groups.some((g) => g.force !== null) && <th>Force</th>}</tr></thead>
+        <tbody>{found.groups.map((g) => (
+          <tr key={g.name}><td>{g.name}</td><td>{inWords(g.average)}</td><td>±{Math.round(g.spread)} ms</td>{g.force !== null && <td>{g.force}</td>}</tr>
+        ))}</tbody>
+      </table>
+      <p className="hint">From the last {LATEST} times through at most. {note}</p>
+    </div>
+  )
+}
 
 /**
  * Lets a drum pattern be played on an electronic kit, with keys or by tapping, and tells how close that was.
@@ -57,33 +73,15 @@ export function useDrumPads(pattern: Pattern, playing: boolean, position: () => 
     if (sounds) void audio().prepareDrums(DRUM_KINDS.filter((d) => inKit(key, d.id)).map((d) => d.id))
   }, [sounds, key])
 
-  const passed = useRef(onPass)
-  useEffect(() => { passed.current = onPass })
-  const auto = useRef(scoring)
-  useEffect(() => { auto.current = scoring }, [scoring])
-  const patience = useRef(PATIENCE)
-  useEffect(() => { patience.current = PATIENCE + Math.max(0, kit.on ? kit.delay : 0, on ? padDelay : 0) / 1000 }, [kit, on, padDelay])
-
-  // A new start counts from the first repeat again.
-  useEffect(() => {
-    if (!listening || !playing || !drums) return
-    judge.current = new DrumJudge(drums, pattern.bars * pattern.beatsPerBar)
-    const tempos = new Map<number, number>()
-    let shown = 0
-    const timer = setInterval(() => {
-      const now = position()
-      if (!now) return
-      tempos.set(now.number, now.tempo)
-      if (now.number - 1 <= shown || (now.beat * 60) / now.tempo < patience.current) return
-      shown = now.number - 1
-      const result = judge.current!.score(shown)
-      if (result.hit === 0) return
-      setScore(result)
-      setFound(habits(Array.from({ length: Math.min(LATEST, shown) }, (_, i) => judge.current!.played(shown - i)).flat()))
-      if (auto.current) passed.current(result, tempos.get(shown) ?? 0)
-    }, 50)
-    return () => clearInterval(timer)
-  }, [listening, playing, drums, pattern, position, judge])
+  usePasses(listening && playing && !!drums, pattern, position, Math.max(kit.on ? kit.delay : 0, on ? padDelay : 0), () => {
+    judge.current = new DrumJudge(drums!, pattern.bars * pattern.beatsPerBar)
+  }, (pass, tempo) => {
+    const result = judge.current!.score(pass)
+    if (result.hit === 0) return
+    setScore(result)
+    setFound(habits(Array.from({ length: Math.min(LATEST, pass) }, (_, i) => judge.current!.played(pass - i)).flat()))
+    if (scoring) onPass(result, tempo)
+  })
 
   const strike = useCallback((can: readonly DrumKind[], at: number, delay: number, force?: number) => {
     const now = playing ? position() : null
@@ -145,19 +143,8 @@ export function useDrumPads(pattern: Pattern, playing: boolean, position: () => 
           <p data-testid="stroke">{last?.text ? <>{DRUM_KINDS.find((d) => d.id === last.drum)!.name}: <strong>{last.text}</strong></> : playing ? 'Play along.' : 'Press Play to have your timing checked.'}</p>
           {score && <p data-testid="pad-score">Last time through: <strong>{summary(score)}</strong></p>}
           {forces.length > 1 && <p data-testid="force">Force: {forces.map(([touch, name]) => `${name} ${score!.force[touch]}`).join(', ')}</p>}
-          {found && (
-            <div data-testid="habits">
-              <h4>What stands out</h4>
-              {found.findings.length > 0 ? <ul>{found.findings.map((f) => <li key={f}>{f}</li>)}</ul> : <p>Nothing yet: no clear differences.</p>}
-              <table>
-                <thead><tr><th>{found.groups[0]!.name.endsWith('hand') ? 'As written' : 'Drum'}</th><th>Timing</th><th>Steady to</th>{found.groups.some((g) => g.force !== null) && <th>Force</th>}</tr></thead>
-                <tbody>{found.groups.map((g) => (
-                  <tr key={g.name}><td>{g.name}</td><td>{inWords(g.average)}</td><td>±{Math.round(g.spread)} ms</td>{g.force !== null && <td>{g.force}</td>}</tr>
-                ))}</tbody>
-              </table>
-              <p className="hint">From the last {LATEST} times through at most.{found.groups[0]!.name.endsWith('hand') && ' A kit cannot tell your hands apart, so this only holds if you use the written sticking.'}</p>
-            </div>
-          )}
+          {found && <HabitTable found={found} first={found.groups[0]!.name.endsWith('hand') ? 'As written' : 'Drum'}
+            note={found.groups[0]!.name.endsWith('hand') ? 'A kit cannot tell your hands apart, so this only holds if you use the written sticking.' : ''} />}
           <label><input type="checkbox" checked={scoring} onChange={(e) => {
             setScoring(e.target.checked)
             repository.saveLocalSetting('drumScoring', e.target.checked).catch(console.error)

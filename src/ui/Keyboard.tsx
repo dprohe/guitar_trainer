@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 
+/** Names with sharps */
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+export const keyName = (midi: number) => `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`
 const isBlack = (midi: number) => NAMES[midi % 12]!.length > 1
 const WIDTH = 24
 const HEIGHT = 104
@@ -8,7 +10,9 @@ const BLACK = { width: 15, height: 64 }
 
 export interface KeyMark {
   text: ReactNode
-  look: 'right' | 'left' | 'strong' | 'plain'
+  look: 'right' | 'left' | 'strong' | 'plain' | 'good' | 'bad'
+  /** Pressed on a real keyboard right now */
+  held?: boolean
   /** For screen readers, such as "right hand, finger 3" */
   says: string
 }
@@ -22,7 +26,11 @@ export function keyRange(lowest: number, highest: number): [number, number] {
 }
 
 /** Piano keys with marks on some of them. Every C has its name. */
-export function Keyboard({ range: [from, to], label, mark }: { range: readonly [number, number]; label: string; mark: (midi: number) => KeyMark | undefined }) {
+export function Keyboard({ range: [from, to], label, mark, onPress }: {
+  range: readonly [number, number]; label: string; mark: (midi: number) => KeyMark | undefined
+  /** Lets the keys be clicked */
+  onPress?: ((midi: number) => void) | undefined
+}) {
   const keys = Array.from({ length: to - from + 1 }, (_, i) => from + i)
   const whites = keys.filter((k) => !isBlack(k))
   const xOf = (k: number) => (isBlack(k) ? whites.indexOf(k - 1) * WIDTH + WIDTH - BLACK.width / 2 : whites.indexOf(k) * WIDTH)
@@ -33,9 +41,12 @@ export function Keyboard({ range: [from, to], label, mark }: { range: readonly [
         const black = isBlack(k)
         const marked = mark(k)
         const [w, h] = black ? [BLACK.width, BLACK.height] : [WIDTH, HEIGHT]
-        const name = `${NAMES[k % 12]}${Math.floor(k / 12) - 1}`
+        const name = keyName(k)
         return (
-          <g key={k} role={marked && 'img'} aria-label={marked && `${name}: ${marked.says}`} className={`${black ? 'black' : 'white'} ${marked?.look ?? ''}`}>
+          <g key={k} className={`${black ? 'black' : 'white'} ${marked?.look ?? ''} ${marked?.held ? 'held' : ''}`} {...(onPress ? {
+            role: 'button', tabIndex: 0, 'aria-label': name, 'aria-pressed': !!marked, onClick: () => onPress(k),
+            onKeyDown: (e: KeyboardEvent) => { if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPress(k) } },
+          } : marked && { role: 'img', 'aria-label': `${name}: ${marked.says}` })}>
             <rect x={xOf(k)} y={0} width={w} height={h} rx={2} />
             {marked && <text x={xOf(k) + w / 2} y={h - (black ? 8 : 24)} textAnchor="middle" className="key-mark">{marked.text}</text>}
             {k % 12 === 0 && <text x={xOf(k) + w / 2} y={h - 7} textAnchor="middle" className="key-name">{name}</text>}

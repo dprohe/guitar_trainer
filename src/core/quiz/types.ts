@@ -43,9 +43,9 @@ export interface Question {
   itemId: string
   /**
    * choice: pick one option. notes: pick exactly the right set of options.
-   * board: click any one of the right positions. shape: mark a whole chord on the board.
+   * board: click any one of the right positions. shape: mark a whole chord on the board. keys: press a whole chord on a piano.
    */
-  response: 'choice' | 'notes' | 'board' | 'shape'
+  response: 'choice' | 'notes' | 'board' | 'shape' | 'keys'
   options: Option[]
   /** Ids of the right option(s) or position(s) */
   answers: string[]
@@ -58,6 +58,8 @@ export interface Question {
   /** Notes to read, shown large */
   notes?: string[]
   board?: BoardView
+  /** The lowest and highest piano key that can be pressed on the screen */
+  keys?: readonly [number, number]
   /** A chord or only a key signature on the staff of one hand */
   sheet?: { hand: Hand; fifths: number; notes: readonly Note[] }
   /** A rhythm to read */

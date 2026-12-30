@@ -7,6 +7,7 @@ import { TECHNIQUE_EXERCISES } from './exercises'
 import { parsePickId, PICK_EXERCISES, pickPattern } from './fingerpicking'
 import type { Pattern } from './patterns'
 import { parsePianoChordId, pianoChordPattern } from './pianoChords'
+import { parsePianoProgressionId, pianoProgressionPattern } from './pianoProgressions'
 import { exerciseKey, inKey, PIANO_EXERCISES } from './pianoExercises'
 import { parsePianoScaleId, pianoScalePattern } from './pianoScales'
 import { parseScalePatternId, scalePattern } from './scalePatterns'
@@ -31,7 +32,7 @@ const DRUM_SECTIONS: typeof PATTERN_SECTIONS = [
   ...DRUM_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
 ]
 const PIANO_SECTIONS: typeof PATTERN_SECTIONS = [
-  { id: 'scales', title: 'Scales' }, { id: 'chords', title: 'Chords and arpeggios' }, ...PIANO_EXERCISES.map((g) => ({ id: g.title, title: g.title })),
+  { id: 'scales', title: 'Scales' }, { id: 'chords', title: 'Chords and arpeggios' }, { id: 'progressions', title: 'Chord progressions' }, ...PIANO_EXERCISES.map((g) => ({ id: g.title, title: g.title })),
 ]
 const BY_INSTRUMENT = {
   guitar: { sections: PATTERN_SECTIONS, all: TECHNIQUE_EXERCISES, plain: PLAIN_EXERCISES },
@@ -51,6 +52,7 @@ const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES, ...
 export function sectionOf(id: string): string | undefined {
   if (parseScalePatternId(id) || parsePianoScaleId(id)) return 'scales'
   if (parseChordChangeId(id) || parsePianoChordId(id)) return 'chords'
+  if (parsePianoProgressionId(id)) return 'progressions'
   if (parseStrumId(id)) return 'strumming'
   if (parsePickId(id)) return 'picking'
   if (id.startsWith('custom|')) return 'custom'
@@ -66,6 +68,8 @@ export function findPattern(id: string, custom: readonly CustomPattern[]): Patte
   if (pianoScale) return pianoScalePattern(pianoScale)
   const pianoChord = parsePianoChordId(id)
   if (pianoChord) return pianoChordPattern(pianoChord)
+  const progression = parsePianoProgressionId(id)
+  if (progression) return pianoProgressionPattern(progression)
   const inOther = exerciseKey(id)
   if (inOther) return inKey(inOther.base, inOther.root)
   const changes = parseChordChangeId(id)

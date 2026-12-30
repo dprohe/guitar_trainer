@@ -31,7 +31,7 @@ export const named = (list: readonly { id: string; name: string }[]): Option[] =
 
 export function judge(question: Question, response: readonly string[]): boolean {
   if (question.accepts) return question.accepts(response)
-  if (question.response === 'notes') {
+  if (question.response === 'notes' || question.response === 'keys') {
     return response.length === question.answers.length && response.every((r) => question.answers.includes(r))
   }
   return response.length === 1 && question.answers.includes(response[0]!)

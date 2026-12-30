@@ -3,7 +3,7 @@ import { parseNote, pitchName, spell, toMidi, transpose, type Note } from '../th
 import { fifthsOf, stepOf, type Hand } from '../technique/piano'
 import { SCALES } from '../theory/scales'
 import { chordChoices, chosen, inOrder, named, pick, readableRoot, together } from './common'
-import type { Dimension, ExerciseDefinition, Option, Rng } from './types'
+import type { Dimension, ExerciseDefinition, Option, Question, QuizSettings, Rng } from './types'
 
 const CLEFS: readonly { id: string; name: string; hand: Hand }[] = [
   { id: 'treble', name: 'Treble clef', hand: 'R' }, { id: 'bass', name: 'Bass clef', hand: 'L' },
@@ -114,4 +114,44 @@ const nameKey: ExerciseDefinition = {
   },
 }
 
-export const READING_EXERCISES: readonly ExerciseDefinition[] = [staffChord, nameKey]
+const PLAY_STYLES: readonly Option[] = [
+  { id: 'treble', label: 'From the treble clef' }, { id: 'bass', label: 'From the bass clef' }, { id: 'name', label: 'From its name' },
+]
+/** Keys to show, always the same ones so that they give nothing away */
+const KEYS: Record<string, readonly [number, number]> = { treble: [53, 83], bass: [36, 64], name: [60, 83] }
+
+const playChord: ExerciseDefinition = {
+  ...staffChord, id: 'reading-play', title: 'Play the chord', stylesTitle: 'How chords are shown', styles: PLAY_STYLES,
+  dimensions: [{ id: 'shown', title: 'Shown', label: (v) => PLAY_STYLES.find((s) => s.id === v)?.label ?? v }, staffChord.dimensions[1]!],
+  defaults: { items: ['maj', 'min'], styles: PLAY_STYLES.map((s) => s.id), tempo: 100 }, showConfusions: false,
+  generate(settings: QuizSettings, rng: Rng = Math.random): Question {
+    const types = chosen(named(STAFF_CHORDS), settings.items, 1).map((o) => chordType(o.id))
+    const styles = PLAY_STYLES.filter((s) => settings.styles.includes(s.id))
+    if (styles.length === 0) throw new Error('Choose at least one way to show chords.')
+    const shown = pick(styles, rng).id
+    const type = pick(types, rng)
+    const root = readableRoot(type.degrees, rng)
+    const name = `${pitchName(root)} ${type.name.toLowerCase()}`
+    const common = { itemId: type.id, response: 'keys' as const, options: [], keys: KEYS[shown]!, listen: false, tempo: settings.tempo }
+    if (shown === 'name') {
+      const notes = spell({ ...root, octave: 4 }, type.degrees)
+      const pitches = new Set(notes.map((n) => toMidi(n) % 12))
+      const fits = (id: string) => pitches.has(Number(id) % 12)
+      return {
+        ...common, ask: `Play ${name}`, hint: 'Any inversion, in any octave.', answers: notes.map((n) => String(toMidi(n))), fits,
+        accepts: (response) => response.every(fits) && new Set(response.map((id) => Number(id) % 12)).size === pitches.size,
+        events: together(notes.map(toMidi)), dimensions: { shown }, reveal: `${name}: ${notes.map(pitchName).join(' ')}`,
+      }
+    }
+    const inversion = Math.floor(rng() * type.degrees.length)
+    const hand = shown === 'treble' ? 'R' as const : 'L' as const
+    const notes = placeChord(root, type, inversion, hand, rng)
+    return {
+      ...common, ask: 'Play this chord', answers: notes.map((n) => String(toMidi(n))), sheet: { hand, fifths: 0, notes },
+      events: together(notes.map(toMidi)), dimensions: { shown, inversion: String(inversion) },
+      reveal: `${name}, ${INVERSIONS[inversion]!.toLowerCase()}: ${notes.map(pitchName).join(' ')}`,
+    }
+  },
+}
+
+export const READING_EXERCISES: readonly ExerciseDefinition[] = [staffChord, playChord, nameKey]

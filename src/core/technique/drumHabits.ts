@@ -2,7 +2,7 @@ import { drumKind } from './drumKey'
 import type { PlayedNote } from './drumJudge'
 
 /** Fewer notes than this say nothing about a habit */
-const ENOUGH = 12
+export const ENOUGH = 12
 /** Differences that are too small to hear or to work on, in milliseconds */
 const SMALL = 8
 const UNSTEADY = 6
@@ -23,18 +23,18 @@ const spreadOf = (all: readonly number[]) => {
   const middle = mean(all)
   return Math.sqrt(mean(all.map((v) => (v - middle) ** 2)))
 }
-function group(name: string, notes: readonly PlayedNote[]): Group {
+export function group(name: string, notes: readonly { late: number; force?: number }[]): Group {
   const late = notes.map((n) => n.late)
   const forces = notes.flatMap((n) => n.force ?? [])
   return { name, count: notes.length, average: mean(late), spread: spreadOf(late), force: forces.length > 0 ? Math.round(mean(forces)) : null }
 }
 
 /** Whether two averages differ by more than chance would explain, and by enough to matter */
-function apart(a: Group, b: Group): boolean {
+export function apart(a: Group, b: Group): boolean {
   const chance = Math.sqrt(a.spread ** 2 / a.count + b.spread ** 2 / b.count)
   return Math.abs(a.average - b.average) > Math.max(SMALL, 2.5 * chance)
 }
-const lessEven = (a: Group, b: Group) => a.spread > b.spread * 1.4 && a.spread - b.spread > UNSTEADY
+export const lessEven = (a: Group, b: Group) => a.spread > b.spread * 1.4 && a.spread - b.spread > UNSTEADY
 
 /** How hard the left hand hits compared with the right, on the same drum with notes that are meant to be equally loud */
 function leftForce(notes: readonly PlayedNote[]): number | null {
