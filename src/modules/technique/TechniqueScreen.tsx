@@ -13,6 +13,7 @@ import { useInstrument } from '../../ui/instrument'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { Tuner } from '../tuner/Tuner'
 import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
+import { KitScreen } from './KitScreen'
 import { DrumKeyEditor } from './DrumKeyEditor'
 import { Metronome } from './Metronome'
 import { PatternEditor } from './PatternEditor'
@@ -35,7 +36,7 @@ const CONTINUE = { id: 'continue', title: 'Continue' }
 const allSections = (instrument: InstrumentId) => [
   ...sectionsFor(instrument),
   { id: 'metronome', title: 'Metronome' },
-  hasStrings(instrument) ? { id: 'tuner', title: 'Tuner' } : { id: 'drumkey', title: 'Drum key' },
+  ...(hasStrings(instrument) ? [{ id: 'tuner', title: 'Tuner' }] : [{ id: 'drumkey', title: 'Drum key' }, { id: 'kit', title: 'Electronic kit' }]),
 ]
 
 async function loadLibrary(profileId: string, instrument: InstrumentId) {
@@ -138,7 +139,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   const sections = library.rated.length > 0 ? [CONTINUE, ...allSections(instrument)] : allSections(instrument)
   // Continue goes away when the last score is deleted.
   const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
-  const hasProgress = !['continue', 'metronome', 'tuner', 'drumkey'].includes(current)
+  const hasProgress = !['continue', 'metronome', 'tuner', 'drumkey', 'kit'].includes(current)
   /** The section whose patterns are there to choose from */
   const choosing = hasProgress && view === 'progress' ? undefined : current
   const exercises = plainExercisesFor(instrument).find((g) => g.title === choosing)
@@ -164,6 +165,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       )}
       {current === 'metronome' && <Metronome profileId={profileId} />}
       {current === 'tuner' && <Tuner profileId={profileId} />}
+      {current === 'kit' && <section><KitScreen /></section>}
       {current === 'drumkey' && <section><DrumKeyEditor /></section>}
       {current === 'continue' && (
         <section>

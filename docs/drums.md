@@ -18,7 +18,8 @@ profile on each device.
 
 ## Exercises
 
-Each exercise repeats while you play along, and you score yourself as on the other instruments. The signs under the staff show the
+Each exercise repeats while you play along. You score yourself as on the other instruments, or let the app
+[score you](#drum-scores). The signs under the staff show the
 drums that are used.
 
 | Sign | Meaning |
@@ -45,9 +46,25 @@ Books and bands do not agree on which line belongs to which drum. To write them 
 The drum key belongs to your profile and is synced. In tab files, only the drums that you have moved change place; the rest stay as
 they are in the file.
 
+(electronic-kit)=
+## Electronic kit
+
+Connect the kit to the computer with a USB cable and switch it on. Then open **Electronic kit** in Technique and tick **Listen to my
+electronic kit**. This is set for each device.
+
+- **Pads:** hit a pad to see which drum the app takes it for. The usual signals are those of the Alesis Nitro Max; many other kits use
+  the same. If some are wrong, choose the right drum there, or press **Set up the pads one by one**: the app asks for each drum in your
+  [drum key](#drum-key) and remembers what it hears.
+- **Timing:** press **Measure the delay** and hit the snare on every click. The app then allows for the time a stroke takes to
+  arrive. If you tend to play a little early or late, that is measured too, so play as exactly as you can.
+- **Sound:** you normally hear the kit itself. Tick **Let the app make its sounds** to hear the app instead.
+- **What the kit has sent** shows the latest messages, which helps to find out why something does not work.
+
+On an Alesis module, leave **GM** off, or some toms are mixed up. Android phones may not be able to listen to a kit.
+
 ## Playing without a kit
 
-Open **Play without a kit** under an exercise and tick the box. Then play by tapping or clicking the pads, or with these keys:
+Open **Check my timing** under an exercise and tick **Play the drums with keys**. Then play by tapping or clicking the pads, or with these keys:
 
 | Drum | Keys |
 |---|---|
@@ -62,12 +79,32 @@ Open **Play without a kit** under an exercise and tick the box. Then play by tap
 | Crash, second crash | Q, W |
 | Splash, China | O, P |
 
-While the exercise plays, the app tells you how early or late each stroke was. After each time through it shows how many notes you hit
-and how steady you were. Keys and screens add a delay of their own, so being a little late every time is normal. Turn off **Play the
-drums** to hear only yourself.
+Keys and screens add a delay of their own. You can measure it under **Electronic kit**, also without a kit. Turn off **Play the drums**
+to hear only yourself. While the box is ticked, the letters above play drums even if you use them as [rating keys](technique.md).
 
-These results are not saved. While the box is ticked, the letters above play drums even if you use them as
-[rating keys](technique.md).
+(drum-scores)=
+## Timing and scores
+
+While an exercise plays, **Check my timing** shows how early or late each stroke was. After each time through it shows how many notes you
+hit, how late you were on average, and how steady you were.
+
+**What stands out** looks for habits in the last eight times through, such as a left hand that is late, uneven or softer. A kit cannot
+tell your hands apart, so this only holds if you use the written sticking. Where no hands are written, it compares the drums with each
+other.
+
+Tick **Score me automatically** to get a score each time through. It is saved like one of your own, so it also changes the tempo by
+itself and counts in your progress and sessions. If you give a score yourself, yours counts instead. Some examples for 16 notes:
+
+| Score | What you played |
+|---|---|
+| 10 | Every note, within about 20 ms |
+| 9 | Every note, within about 30 ms |
+| 8 | One missed or extra note, with good timing. More than 8 needs all notes and no extra ones |
+| 5 | About a third of the notes missed, or a few missed and about 40 ms off |
+| 1 | Three quarters of the notes missed |
+
+How hard you play is shown, but does not change the score. Times through in which you play nothing are not scored. The measurements
+themselves are not saved, only the score.
 
 ## Rhythm
 

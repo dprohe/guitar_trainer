@@ -9,7 +9,9 @@
 - **Drums:** choose **Drums** under **Instrument**. Rudiments, grooves, fills and independence exercises are written on a staff, and
   **Rhythm** has quizzes about reading and hearing rhythms. Scores, tempos, goals and sessions are kept apart.
 - **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
-- **Drums without a kit:** play drum exercises with the keyboard or by tapping pads, and see how early or late you are.
+- **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro
+  Max, can learn those of other kits, and measures the delay. It can score you, and points out habits such as a late left hand.
+- **Drums without a kit:** do the same with the keyboard or by tapping pads.
 - **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass and drums. Lists and sessions show those for the instrument
   you play. Choose **All instruments** in a list to sort by instrument or change the marks.
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.

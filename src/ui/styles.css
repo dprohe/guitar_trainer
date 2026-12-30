@@ -272,6 +272,9 @@ svg.drum-sign { flex: none; width: 31px; height: 62px; }
 .pads .struck1 { animation: struck1 180ms; }
 @keyframes struck0 { from { background: #2370cd; } }
 @keyframes struck1 { from { background: #2370cd; } }
+.ask { font-size: 1.5rem; font-weight: 600; margin: 8px 0; }
+.tap { min-width: 140px; min-height: 64px; touch-action: none; user-select: none; }
+textarea { width: 100%; font: 0.8rem monospace; color: inherit; background: var(--surface); }
 .drum-step { width: 34px; height: 30px; min-height: 0; padding: 0; border-radius: 3px; font-size: 0.8rem; }
 .drum-step.on { background: #2370cd; color: #fff; }
 

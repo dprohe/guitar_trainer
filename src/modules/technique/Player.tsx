@@ -4,6 +4,7 @@ import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { parsePickId } from '../../core/technique/fingerpicking'
+import { rate as rateDrums, type PassScore } from '../../core/technique/drumJudge'
 import { neckOf, patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { parseStrumId } from '../../core/technique/strumming'
@@ -175,15 +176,27 @@ export function Player({ profileId, pattern, start, session }: Props) {
     setMessage(playing ? `Changing to ${next} BPM on the next repeat` : '')
   }
 
+  /** This time through has a score from the user, which counts instead of the automatic one. */
+  const byHand = useRef(false)
   const rate = useCallback((score: number) => {
     if (!hasPlayed) return
+    byHand.current = playing
     setMessage('')
     coach.rate(score)
     if (playing) setPending(score)
     else record(coach.settle())
   }, [coach, hasPlayed, playing, record])
 
-  const pads = useDrumPads(pattern, playing, position)
+  const scorePass = useCallback((passScore: PassScore, playedAt: number) => {
+    // The first time through after a change of tempo was begun at the old one, and does not count for the new.
+    const scored = byHand.current
+    byHand.current = false
+    if (scored || coach.pending !== null || playedAt !== coach.tempo) return
+    setMessage('')
+    coach.rate(rateDrums(passScore))
+    record(coach.settle())
+  }, [coach, record])
+  const pads = useDrumPads(pattern, playing, position, scorePass)
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
     if (pads.onKey(e)) return

@@ -124,9 +124,9 @@ export class AudioEngine {
   }
 
   /** Plays a drum at once, over anything else. It is heard even when the drums of a pattern are off. */
-  hit(drum: DrumKind): void {
+  hit(drum: DrumKind, gain = 1): void {
     if (this.context.state !== 'running') void this.context.resume()
-    this.drum({ drum, gain: 1 }, this.context.currentTime, this.master)
+    this.drum({ drum, gain }, this.context.currentTime, this.master)
   }
 
   /** Makes sounds in advance, so that the first stroke is not late */
