@@ -108,6 +108,19 @@ Without headphones, leave **Play the notes while I sing** off, or the microphone
 Score yourself as in the [other exercises](technique.md), or tick **Score me automatically**. A round with every note in tune gets a 9 or 10,
 and anything less at most an 8. The tempo then goes up by itself after enough good rounds. A whole round in another octave is fine.
 
+(voice-recordings)=
+## Hear and see what you sang
+
+Press **Record** next to Play to [record yourself](recording.md). When you listen back, a blue line shows your pitch.
+
+- **In warm-ups and patterns** it is drawn over the notes you were to sing, for one round at a time. Under **Listen to**, press a note that was
+  off to hear it, from just before it begins. At 50% speed you can hear a slide or a late start better.
+- **In songs, licks and improv** the app does not know the melody, so you see only what you sang, with the names of the notes at the side.
+  Use headphones, or the music gets mixed up with your voice.
+
+If your line comes later than the notes, use **Move repeat points**. In recordings, notes count as in tune within the limit that you chose
+for the patterns.
+
 ## Your progress
 
 **Progress** shows which notes or intervals are hardest for you. **What stands out** tells if a part of your range is often flat or sharp, or if an
@@ -127,4 +140,4 @@ The app does not listen while it plays the note. A quiet room helps, and so does
 
 ## What is not there yet
 
-Seeing your pitch in a recording, and patterns of your own.
+Patterns of your own, and recordings in the exercises that ask questions, such as **Sing the harmony**.

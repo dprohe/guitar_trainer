@@ -14,6 +14,13 @@ export function voicePitch(samples: Float32Array, rate: number): number | null {
   return hz === null ? null : 69 + 12 * Math.log2(hz / 440)
 }
 
+/** The pitch at a moment of a recording, in seconds */
+export function pitchAt(samples: Float32Array, rate: number, at: number): number | null {
+  const end = Math.round((at + PIECE / 2) * rate)
+  const from = end - Math.round(PIECE * rate)
+  return from < 0 || end > samples.length ? null : voicePitch(samples.subarray(from, end), rate)
+}
+
 /** What was sung, in half steps as MIDI numbers with decimals */
 export interface Held {
   midi: number

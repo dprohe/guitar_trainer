@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatTime } from '../../core/library/media'
 import { listeningGain, PEAKS_PER_SECOND, repeatAt, repeatsOf, type Take } from '../../core/recording/take'
+import { playedOn } from '../../core/instrument'
+import type { VoicePart } from '../../core/voice/patterns'
 import { dayKey } from '../../core/stats/stats'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { saveFile } from '../../ui/syncDevice'
+import { TakePitchLine } from './TakePitchLine'
 
 interface Props {
   take: Take
@@ -12,6 +15,8 @@ interface Props {
   name: string
   /** The song or exercise itself is playing */
   blocked: boolean
+  /** What was to be sung */
+  voice?: VoicePart | undefined
   onChanged: () => Promise<void>
   onError: (text: string) => void
 }
@@ -22,11 +27,12 @@ const HEIGHT = 60
 
 let context: AudioContext | undefined
 
-export function TakePlayer({ take, name, blocked, onChanged, onError }: Props) {
+export function TakePlayer({ take, name, blocked, voice, onChanged, onError }: Props) {
   const element = useRef<HTMLAudioElement>(null)
   const [url, setUrl] = useState<string>()
   const [playing, setPlaying] = useState(false)
-  const [now, setNow] = useState(0)
+  // The first time through a pattern to sing is only listened to.
+  const [now, setNow] = useState(() => repeatsOf(take).find((r) => r.key !== undefined)?.from ?? 0)
   const [shift, setShift] = useState(take.shift)
   const [over, setOver] = useState(false)
   const [rate, setRate] = useState(1)
@@ -130,7 +136,7 @@ export function TakePlayer({ take, name, blocked, onChanged, onError }: Props) {
 
   return (
     <div role="group" aria-label="Recording">
-      <audio ref={element} src={url} preload="auto" onPlaying={() => setPlaying(true)}
+      <audio ref={element} src={url} preload="auto" onLoadedMetadata={() => { if (now > 0) element.current!.currentTime = now }} onPlaying={() => setPlaying(true)}
         onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setNow(take.seconds) }}
         onError={() => { if (url) onError('This recording could not be played.') }} />
       <div className="wave">
@@ -143,6 +149,7 @@ export function TakePlayer({ take, name, blocked, onChanged, onError }: Props) {
         <input type="range" aria-label="Place in the recording" min={0} max={take.seconds} step={0.05} value={now}
           aria-valuetext={formatTime(now, 1)} onChange={(e) => goTo(Number(e.target.value))} />
       </div>
+      {playedOn(take.itemId) === 'voice' && <TakePitchLine takeId={take.id} part={voice} repeat={current} now={now} disabled={blocked || !url} onListen={(at) => goTo(at, true)} />}
       <div className="row">
         <button className="primary" disabled={blocked || !url} onClick={() => {
           if (playing) element.current!.pause()

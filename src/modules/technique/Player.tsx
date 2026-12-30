@@ -176,12 +176,13 @@ export function Player({ profileId, pattern, start, session }: Props) {
       const now = position()
       if (now && now.number > marked && now.beat >= now.lead) {
         marked = now.number
-        recorder.mark(now.tempo, performance.now() - ((now.beat - now.lead) * 60_000) / now.tempo)
+        const key = pattern.voice && !isDemo(now.number) ? keyOf(roundKeys(pattern.voice, start.voice.range, moves), now.number) : undefined
+        recorder.mark(now.tempo, performance.now() - ((now.beat - now.lead) * 60_000) / now.tempo, key)
       }
       setCountdown(now && now.beat < now.lead ? Math.floor(now.beat) + 1 : 0)
     }, 40)
     return () => { clearInterval(timer); setCountdown(0) }
-  }, [playing])
+  }, [playing, pattern, start, moves])
 
   const changeTempo = (value: number) => {
     const next = clampTempo(value)
@@ -245,7 +246,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         record={recording.button}
         rating={{ keys, disabled: !hasPlayed, pending, coach, onRate: rate }}
         info={<span role="status">{countdown > 0 ? <strong className="count">{countdown}</strong> : message}</span>} />
-      <RecordingPanel recording={recording} name={pattern.name} playing={playing} />
+      <RecordingPanel recording={recording} name={pattern.name} playing={playing} voice={pattern.voice} />
       <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
         <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : twoHands ? 'Play the right hand' : pattern.voice ? 'Play the notes while I sing' : 'Play the notes'}</label>

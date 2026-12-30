@@ -82,7 +82,8 @@ export function useRecording(what: What) {
     setInput: (input: AudioInput) => change({ on: true, input }),
     button: {
       on, busy: !settings || (on && !ready),
-      onToggle: () => { if (settings) change({ ...settings, on: !on }) },
+      // The input may have been changed elsewhere on the screen.
+      onToggle: () => { recordingSettings().then(({ input }) => change({ on: !on, input }), (e: unknown) => setError(errorText(e))) },
     },
   }
 }
