@@ -38,7 +38,7 @@ export function PartChart({ part, readings, beat, results, showVoice }: Props) {
       {part.melody.map((n, i) => <rect key={i} x={x(n.beat) + 1} width={x(n.duration) - 2} y={y(n.midi) - 3} height={6} rx={3} className="melody" />)}
       {part.own.map((n, i) => (
         <rect key={i} x={x(n.beat) + 1} width={x(n.duration) - 2} y={y(n.midi) - tall / 2} height={tall} rx={3}
-          className={!results ? 'goal' : results[i]?.right ? 'goal right' : 'goal wrong'} />
+          className={!results?.[i] ? 'goal' : results[i].right ? 'goal right' : 'goal wrong'} />
       ))}
       {showVoice && lines.filter((l) => l.length > 1).map((l, i) => <polyline key={i} points={l.join(' ')} />)}
       {beat !== undefined && beat >= 0 && beat <= total && <line x1={x(beat)} x2={x(beat)} y1={0} y2={HEIGHT} className="note" />}

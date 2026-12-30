@@ -5,7 +5,7 @@ import type { Rng } from '../quiz/types'
 import type { Scored } from '../stats/stats'
 import type { CustomPattern } from '../technique/customPattern'
 import type { Rated } from '../technique/history'
-import { exercisesFor, findPattern, hasTechnique, sectionOf, sectionsFor } from '../technique/library'
+import { exercisesFor, findPattern, sectionOf, sectionsFor } from '../technique/library'
 import { CAGED_SHAPES, hasSevenNotes, scaleMark, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
 import { FIRST_PROGRESSION, pianoProgressionId } from '../technique/pianoProgressions'
 import { BACKING_PROGRESSIONS } from '../backing/backing'
@@ -26,7 +26,7 @@ const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'singi
 export const isQuiz = (id: SessionModule) => QUIZZES.includes(id)
 /** Those that there is something in for an instrument */
 export const modulesFor = (instrument: InstrumentId) =>
-  SESSION_MODULES.filter((m) => (m.id === 'technique' ? hasTechnique(instrument) : !isQuiz(m.id) || quizModules(instrument).some((q) => q.id === m.id)))
+  SESSION_MODULES.filter((m) => (!isQuiz(m.id) || quizModules(instrument).some((q) => q.id === m.id)))
 
 /** The kinds of things in a module that a block can leave out: quizzes, or sections of Technique. Songs, licks and improv have none. */
 export function partsOf(module: SessionModule, instrument: InstrumentId = 'guitar'): { id: string; title: string }[] {

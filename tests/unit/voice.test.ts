@@ -129,11 +129,12 @@ describe('singing', () => {
       expect.stringMatching(/^Going down, your perfect 4ths are about 1[78] cents too small/),
     ])
   })
-  it('has sessions without technique', () => {
+  it('has sessions with singing and technique', () => {
     expect(quizModules('voice').map((m) => m.id)).toEqual(['ear', 'singing', 'theory'])
     expect(findExercise('voice-match')).toBe(match)
     const activities = buildActivities({ instrument: 'voice', attempts: new Map(), ratings: [], plays: [], media: [], custom: [], speeds: new Map(), sessions: [] }, () => 0.4)
-    expect(activities.some((a) => a.module === 'technique')).toBe(false)
+    expect(activities.filter((a) => a.module === 'technique').every((a) => a.itemId.startsWith('voice|'))).toBe(true)
+    expect(activities.some((a) => a.module === 'technique')).toBe(true)
     const own = modulesFor('voice').map((m) => m.id)
     for (const t of withStarters([], 'voice')) for (const b of t.blocks) {
       if (b.source.type === 'modules') { expect(b.source.modules.length).toBeGreaterThan(0); for (const m of b.source.modules) expect(own).toContain(m) }

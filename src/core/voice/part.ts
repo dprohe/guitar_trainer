@@ -1,5 +1,6 @@
 import type { NoteEvent } from '../events'
-import { centsOff } from './voice'
+import type { PianoPart } from '../technique/piano'
+import { centsOff, sungName } from './voice'
 
 /** A note to be sung or played in time */
 export interface PartNote { beat: number; duration: number; midi: number }
@@ -18,6 +19,12 @@ export interface SungPart {
   /** Plays the part to be sung softly as well */
   guide: boolean
   playChords: boolean
+  /** For singing at sight: the notes as they are written, without another part, but with clicks */
+  sheet?: PianoPart
+  /** Heard at the start of the count-in */
+  startNote?: number
+  /** The key note, if it may be sung in any other key too */
+  anyKey?: number
 }
 /** Where in the music a pitch was sung */
 export interface PartReading { beat: number; midi: number | null }
@@ -36,6 +43,31 @@ export const chordEvents = ({ chords, playChords }: SungPart): NoteEvent[] => (!
   notes.map((midi, i) => ({ beat, duration, midi, gain: i === 0 ? 2 * CHORD_GAIN : CHORD_GAIN, ...(i === 0 && { part: 'bass' as const }) }))))
 
 export const beatsOf = (notes: readonly PartNote[]) => Math.max(0, ...notes.map((n) => n.beat + n.duration))
+
+/** How many half steps higher everything was sung than written, on the whole */
+function higher(own: readonly PartNote[], readings: readonly PartReading[]): number {
+  const off = readings.flatMap((r) => {
+    const note = own.find((n) => r.beat >= n.beat && r.beat < n.beat + n.duration)
+    return note && r.midi !== null ? [r.midi - note.midi] : []
+  })
+  return off.length === 0 ? 0 : middle(off)
+}
+/** The same in whole octaves. Voices differ, so everything may be in another octave, but not single notes. */
+export const octavesOff = (own: readonly PartNote[], readings: readonly PartReading[]) => Math.round(higher(own, readings) / 12) || 0
+export const lower = (readings: readonly PartReading[], halfSteps: number): PartReading[] =>
+  readings.map((r) => (r.midi === null ? r : { ...r, midi: r.midi - halfSteps }))
+/** How far to move what was sung before it is compared */
+export function ownKey(part: SungPart, readings: readonly PartReading[]): number {
+  if (part.anyKey !== undefined) return higher(part.own, readings)
+  return part.sheet ? 12 * octavesOff(part.own, readings) : 0
+}
+/** Tells the key that it was sung in, if it was another one than written */
+export function describeKey(part: SungPart, moved: number): string | undefined {
+  if (part.anyKey === undefined) return undefined
+  const name = (midi: number) => sungName(midi).replace(/-?\d+$/, '')
+  const [written, sung] = [name(part.anyKey), name(part.anyKey + moved)]
+  return written === sung ? `You found the written key, ${written}, by yourself.` : `You sang it in about ${sung}. It is written in ${written}, but any key is right.`
+}
 
 /** The first part of a note is for getting there, and at the end the next one may begin early. */
 const [SETTLE, LEAVE] = [0.3, 0.1]

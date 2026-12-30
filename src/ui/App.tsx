@@ -3,7 +3,6 @@ import { instrumentName, INSTRUMENTS, type InstrumentId } from '../core/instrume
 import type { MediaItem, MediaKind } from '../core/library/media'
 import { quizModules } from '../core/quiz/modules'
 import { USUAL_KEY, type DrumKey } from '../core/technique/drumKey'
-import { hasTechnique } from '../core/technique/library'
 import type { Profile } from '../data/db'
 import { Guide } from '../modules/help/Help'
 import { LibraryScreen } from '../modules/library/LibraryScreen'
@@ -26,7 +25,7 @@ const LIBRARIES: readonly { id: MediaKind; title: string }[] = [
 ]
 const placesFor = (instrument: InstrumentId) => [
   { id: 'session', title: 'Sessions' },
-  ...quizModules(instrument).map(({ id, title }) => ({ id, title })), ...(hasTechnique(instrument) ? [{ id: 'technique', title: 'Technique' }] : []), ...LIBRARIES,
+  ...quizModules(instrument).map(({ id, title }) => ({ id, title })), { id: 'technique', title: 'Technique' }, ...LIBRARIES,
 ]
 
 /** Remembered on this device only: the drums may be at the computer and the guitar with the phone. */

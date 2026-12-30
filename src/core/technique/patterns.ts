@@ -2,6 +2,7 @@ import { GUITAR, pitchAt, type Neck } from '../theory/fretboard'
 import type { LoopPass, SoundEvent } from '../events'
 import { drumEvents, type DrumPart } from './drums'
 import { pianoEvents, type PianoPart } from './piano'
+import type { VoicePart } from '../voice/patterns'
 
 export interface TabNote {
   beat: number
@@ -35,6 +36,8 @@ export interface Pattern {
   drums?: DrumPart
   /** For piano, in place of the notes */
   piano?: PianoPart
+  /** For a voice, in place of the notes */
+  voice?: VoicePart
   /** A tip for playing it */
   about?: string
   /** Names to show above the tab */
