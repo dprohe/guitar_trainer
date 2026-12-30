@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { GUITAR, MAX_FRET } from '../../core/theory/fretboard'
+import { CLEAN_MOVES } from '../../core/voice/move'
 import { sungName, TOLERANCES, USUAL_RANGE } from '../../core/voice/voice'
 import { Toggles } from '../../ui/Toggles'
 import { COMMON_ROOTS } from '../../core/theory/notes'
@@ -171,8 +172,14 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
               </select>
             </label>
             {settings.anyOctave !== undefined && <label><input type="checkbox" checked={settings.anyOctave} onChange={(e) => onChange({ ...settings, anyOctave: e.target.checked })} /> In any octave</label>}
+            {settings.cleanMove !== undefined && <label>Move to the second note in{' '}
+              <select value={settings.cleanMove} onChange={(e) => onChange({ ...settings, cleanMove: Number(e.target.value) })}>
+                {CLEAN_MOVES.map((ms) => <option key={ms} value={ms}>{ms} ms or less</option>)}
+              </select>
+            </label>}
           </div>
-          <p className="hint">A half step has 100 cents. 25 is a good start, and fewer is stricter.</p>
+          <p className="hint">A half step has 100 cents. 25 is a good start, and fewer is stricter.
+            {settings.cleanMove !== undefined && ' For the move, 200 ms (a fifth of a second) is a good start.'}</p>
         </fieldset>
       )}
       {exercise.adjustableTempo && (

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { noise, RATE, sing } from './singer'
 import { findExercise, quizModules } from '../../src/core/quiz/modules'
 import { judge } from '../../src/core/quiz/common'
 import { responseFor, SINGING_EXERCISES } from '../../src/core/quiz/singing'
@@ -7,29 +8,6 @@ import { buildActivities, modulesFor } from '../../src/core/session/activities'
 import { withStarters } from '../../src/core/session/template'
 import { centsOff, describeHeld, HoldFinder, intervalHabits, offBy, sungInterval, sungName, voiceHabits, voicePitch, type Held } from '../../src/core/voice/voice'
 
-const RATE = 48000
-let seed = 7
-const noise = () => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647) * 2 - 1 }
-/** The strength of each overtone in two vowels, from the resonances of the mouth */
-const VOWELS = { ah: [[700, 130], [1100, 160], [2500, 250]], oo: [[320, 80], [800, 120], [2300, 250]] } as const
-const colour = (hz: number, vowel: keyof typeof VOWELS) => VOWELS[vowel].reduce((sum, [at, wide], i) => sum + 1 / (1 + ((hz - at) / wide) ** 2) / (i + 1), 0.05)
-
-interface Voice { seconds: number; vowel?: keyof typeof VOWELS; breath?: number; pitch: (t: number) => number }
-/** A generated voice: many overtones, shaped by the mouth, with breath and small irregularities */
-function sing({ seconds, vowel = 'ah', breath = 0.05, pitch }: Voice): Float32Array {
-  let phase = 0
-  let wobble = 0
-  const out = new Float32Array(Math.round(seconds * RATE))
-  for (let i = 0; i < out.length; i++) {
-    wobble = 0.9995 * wobble + 0.0004 * noise()
-    const hz = 440 * 2 ** ((pitch(i / RATE) + wobble - 69) / 12)
-    phase += hz / RATE
-    let v = breath * noise()
-    for (let n = 1; n * hz < 4000; n++) v += (colour(n * hz, vowel) / n) * Math.sin(2 * Math.PI * n * phase)
-    out[i] = 0.15 * v
-  }
-  return out
-}
 /** Listens the way the app does, every 40 ms */
 function listen(sound: Float32Array, finder = new HoldFinder()): Held | null {
   for (let end = 4096; end < sound.length; end += RATE * 0.04) {

@@ -14,6 +14,7 @@ import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
 import { Rhythm } from '../technique/DrumStaff'
 import { Sheet } from '../technique/GrandStaff'
+import { MoveAnswer } from '../voice/MoveAnswer'
 import { SingAnswer } from '../voice/SingAnswer'
 import { QuestionKeys } from './QuestionKeys'
 import { QuestionBoard } from './QuestionBoard'
@@ -223,6 +224,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     </div>
   )
 
+  const Singing = question.sing?.move === undefined ? SingAnswer : MoveAnswer
+
   return (
     <section>
       <div className="row spread">
@@ -236,7 +239,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       )}
       {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
       {question.sheet && <Sheet sheet={question.sheet} />}
-      {question.sing && <SingAnswer question={question} sing={question.sing} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
+      {question.sing && <Singing question={question} sing={question.sing} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
       {question.keys && <QuestionKeys question={question} response={response} picked={picked} onChoose={choose} onPlayed={submit} onNext={next} />}
       {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
       <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>

@@ -116,13 +116,17 @@ export function offBy(cents: number): string {
   if (Math.abs(n) > 90) return `About ${steps(n)} too ${n < 0 ? 'low' : 'high'}`
   return n === 0 ? 'Exactly on the note' : `${Math.abs(n)} cents ${n < 0 ? 'flat' : 'sharp'}`
 }
+export function slideInto(held: Held): string | undefined {
+  const slide = 100 * (held.start - held.midi)
+  return Math.abs(slide) > SLIDE ? `You slid ${slide < 0 ? 'up' : 'down'} to it from ${steps(slide)} ${slide < 0 ? 'below' : 'above'}.` : undefined
+}
 /** What to say about a note, the most important first */
 export function describeHeld(held: Held, target: number, anyOctave: boolean): string[] {
   const octaves = anyOctave ? Math.round((held.midi - target) / 12) : 0
-  const slide = 100 * (held.start - held.midi)
+  const slide = slideInto(held)
   return [
     `${offBy(centsOff(held.midi, target, anyOctave))}${octaves === 0 ? '' : `, ${Math.abs(octaves) === 1 ? 'an octave' : `${Math.abs(octaves)} octaves`} ${octaves < 0 ? 'lower' : 'higher'}`}.`,
-    ...(Math.abs(slide) > SLIDE ? [`You slid ${slide < 0 ? 'up' : 'down'} to it from ${steps(slide)} ${slide < 0 ? 'below' : 'above'}.`] : []),
+    ...(slide ? [slide] : []),
     ...(Math.abs(100 * held.drift) > DRIFT ? [`It ${held.drift < 0 ? 'sank' : 'rose'} by ${Math.round(Math.abs(100 * held.drift))} cents while you held it.`] : []),
   ]
 }

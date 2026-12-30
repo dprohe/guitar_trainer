@@ -25,6 +25,8 @@ export interface QuizSettings {
   range?: readonly [number, number]
   tolerance?: number
   anyOctave?: boolean
+  /** How many milliseconds a clean move from one note to another may take */
+  cleanMove?: number
   /** Chord shape exercises only: names of the roots that may be asked */
   roots?: string[]
 }
@@ -72,6 +74,8 @@ export interface Question {
     target: number; tolerance: number; anyOctave: boolean
     /** The note that was played, if another one is to be sung */
     from?: number
+    /** Both notes are to be sung, and the way from one to the other may take this many milliseconds. */
+    move?: number
   }
   /** Heard after a wrong answer, and with Play again from then on, in place of the question */
   after?: NoteEvent[]

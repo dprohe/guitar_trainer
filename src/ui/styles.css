@@ -230,6 +230,7 @@ dialog::backdrop { background: #0008; }
 .pitch-line .step { stroke: var(--axis); stroke-width: 0.5; }
 .pitch-line .note { stroke: var(--text); stroke-width: 1; }
 .pitch-line polyline { fill: none; stroke: #256fcf; stroke-width: 3; stroke-linejoin: round; }
+.pitch-line .slide { stroke: #d9730d; stroke-width: 5; }
 .strings { justify-content: center; }
 .strings .heard { border-color: var(--text); }
 

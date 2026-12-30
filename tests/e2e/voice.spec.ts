@@ -1,28 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { launch } from './launch'
-
-declare global { interface Window { voice: (midi: number | null) => void } }
+import { addSinger } from './singer'
 
 test('a voice has a range, and is compared with the note that was heard', async ({}, info) => {
   const { app, page } = await launch(info.outputPath('data'))
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  // Stands in for the singer. Real microphones are never opened.
-  await page.context().addInitScript(() => {
-    const context = new AudioContext()
-    const [voice, volume, out] = [context.createOscillator(), context.createGain(), context.createMediaStreamDestination()]
-    voice.type = 'sawtooth'
-    volume.gain.value = 0
-    voice.connect(volume).connect(out)
-    voice.start()
-    window.voice = (midi) => {
-      if (midi !== null) voice.frequency.value = 440 * 2 ** ((midi - 69) / 12)
-      volume.gain.value = midi === null ? 0 : 0.2
-    }
-    navigator.mediaDevices.getUserMedia = async () => { await context.resume(); return out.stream.clone() }
-    navigator.mediaDevices.enumerateDevices = () => Promise.resolve([{ deviceId: 'default', label: 'Default - Mic', kind: 'audioinput', groupId: '' } as MediaDeviceInfo])
-  })
-  await page.reload()
+  await addSinger(page)
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
   const sing = (midi: number | null) => page.evaluate((m) => window.voice(m), midi)
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: true })

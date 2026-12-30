@@ -6,7 +6,7 @@ import { errorText, repository } from '../../ui/services'
 import { PitchLine, SPAN, type PitchPoint } from './PitchLine'
 import { usePitch } from './usePitch'
 
-interface Props {
+export interface SingProps {
   question: Question
   sing: NonNullable<Question['sing']>
   answered: boolean
@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** Listens until a note is held, and shows how close it is. After the answer it goes on, to try again without counting. */
-export function SingAnswer({ question, sing, answered, isQuiet, onSung, onError }: Props) {
+export function SingAnswer({ question, sing, answered, isQuiet, onSung, onError }: SingProps) {
   const { target, tolerance, anyOctave, from } = sing
   /** With an interval, the line would show where to go. */
   const showKey = from === undefined ? 'showPitch' : 'showPitchInterval'

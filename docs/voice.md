@@ -33,10 +33,23 @@ up, and whether they go up, down or both. Both notes are always in your range, s
 Here the line stays hidden until you have answered, because it would show you where to go. After a wrong answer you hear both notes, and the
 app says which interval you sang instead. Another octave does not count as right.
 
+## Move between notes
+
+This is for getting from one note to the next without scooping, that is, without sliding into it.
+
+1. Listen to both notes.
+2. Sing the first and hold it until it says **Now go to the second note**.
+3. Go straight to the second note and hold it. You can stay on one breath or breathe in between.
+
+It is right if both notes are in tune and the move was clean. **Your move** shows the way from one note to the other, with a slide in orange.
+Below it you see how long the move took, and whether you landed short of the note or went past it.
+
+A move of 200 ms, a fifth of a second, or less counts as clean. You can make this stricter or easier in the setup.
+
 ## Your progress
 
 **Progress** shows which notes or intervals are hardest for you. **What stands out** tells if a part of your range is often flat or sharp, or if an
-interval often comes out too small or too large.
+interval often comes out too small or too large. For moves it also tells which ones you often slide into.
 
 The app does not listen while it plays the note. A quiet room helps, and so does being close to the microphone.
 
