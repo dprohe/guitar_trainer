@@ -8,13 +8,13 @@ import type { Dimension, ExerciseDefinition, Option, Question, QuizSettings, Rng
 const CLEFS: readonly { id: string; name: string; hand: Hand }[] = [
   { id: 'treble', name: 'Treble clef', hand: 'R' }, { id: 'bass', name: 'Bass clef', hand: 'L' },
 ]
-const BY_CLEF: Dimension = { id: 'clef', title: 'Clef', label: (v) => CLEFS.find((c) => c.id === v)?.name ?? v }
+export const BY_CLEF: Dimension = { id: 'clef', title: 'Clef', label: (v) => CLEFS.find((c) => c.id === v)?.name ?? v }
 const INVERSIONS = ['Root position', '1st inversion', '2nd inversion', '3rd inversion']
 
 /** Every clef with each of two choices, since a quiz has one list of these */
-const withClefs = (choices: readonly Option[]): Option[] =>
+export const withClefs = (choices: readonly Option[]): Option[] =>
   CLEFS.flatMap((c) => choices.map((o) => ({ id: `${c.id}-${o.id}`, label: `${c.name}, ${o.label}` })))
-function pickStyle(styles: readonly Option[], settings: readonly string[], rng: Rng) {
+export function pickStyle(styles: readonly Option[], settings: readonly string[], rng: Rng) {
   const open = styles.filter((s) => settings.includes(s.id))
   if (open.length === 0) throw new Error('Choose at least one clef.')
   const [clef, choice] = pick(open, rng).id.split('-') as [string, string]
@@ -25,7 +25,7 @@ const STAFF_CHORDS = CHORDS.filter((c) => ['maj', 'min', 'dim', 'aug', 'sus2', '
 const CHORD_STYLES = withClefs([{ id: 'root', label: 'root position' }, { id: 'inversions', label: 'inversions' }])
 const OCTAVE = { steps: 7, semitones: 12 }
 /** The bottom and top lines of the staff, as places counted in letter names */
-const LINES: Record<Hand, readonly [number, number]> = { R: [30, 38], L: [18, 26] }
+export const LINES: Record<Hand, readonly [number, number]> = { R: [30, 38], L: [18, 26] }
 
 /** Puts a chord on the staff, with at most one ledger line on either side where that is possible */
 export function placeChord(root: Note, type: ChordType, inversion: number, hand: Hand, rng: Rng): Note[] {

@@ -3,7 +3,12 @@ import { centsOff, checkRange, intervalHabits, sungName, USUAL_RANGE, voiceHabit
 import { CLEAN_MOVE, moveHabits, moveIsRight } from '../voice/move'
 import { chordSteps, halfSteps, harmonize, MELODIES, type Melody, type MelodyKind, type Voicing } from '../voice/melodies'
 import { chordEvents, partHabits, partIsRight, type SungPart } from '../voice/part'
+import { fifthsOf, stepOf } from '../technique/piano'
+import { COMMON_ROOTS, parseNote, pitchName, toMidi, transpose, type Note } from '../theory/notes'
+import { rootName } from '../technique/pianoScales'
+import { sightMelody, type SightKind } from '../voice/sight'
 import { chosen, named, pick } from './common'
+import { BY_CLEF, LINES, pickStyle, withClefs } from './reading'
 import type { ExerciseDefinition, Option, QuizSettings, Rng } from './types'
 
 const PARTS: readonly Option[] = [{ id: 'low', label: 'Low notes' }, { id: 'middle', label: 'Middle notes' }, { id: 'high', label: 'High notes' }]
@@ -183,4 +188,67 @@ const harmony: ExerciseDefinition = {
   },
 }
 
-export const SINGING_EXERCISES: readonly ExerciseDefinition[] = [matchNote, singInterval, moveBetween, harmony]
+const SIGHT_KINDS: readonly (Option & { id: SightKind })[] = [
+  { id: 'steps', label: 'Steps only' }, { id: 'thirds', label: 'Steps and 3rds' }, { id: 'leaps', label: 'Leaps up to an octave' },
+]
+const MODES: readonly Option[] = [{ id: 'major', label: 'major' }, { id: 'minor', label: 'minor' }]
+const SIGHT_STYLES = withClefs(MODES)
+/** Lowest and highest step of a melody, the first ones that fit are used */
+const WINDOWS = [[-2, 6], [0, 8], [1, 8], [1, 6], [1, 5]] as const
+const MOST_SHARPS = 4
+
+/** A step of the scale as a note, spelled so that it needs no sharp or flat of its own */
+function stepNote(tonic: Note, step: number, minor: boolean): Note {
+  const octaves = Math.floor((step - 1) / 7)
+  const up = transpose(tonic, { steps: step - 1 - 7 * octaves, semitones: halfSteps(step - 7 * octaves, minor) })
+  return { ...up, octave: up.octave + octaves }
+}
+
+const sight: ExerciseDefinition = {
+  module: 'singing', id: 'voice-sight', title: 'Sight-singing',
+  itemsTitle: 'Melodies', stylesTitle: 'Clefs and keys', styles: SIGHT_STYLES,
+  dimensions: [BY_CLEF, { id: 'mode', title: 'Key', label: (v) => (v === 'minor' ? 'Minor' : 'Major') }],
+  presets: [{ name: 'First steps', items: ['steps'] }, { name: 'All', items: SIGHT_KINDS.map((k) => k.id) }],
+  defaults: { items: ['steps'], styles: ['treble-major'], tempo: 70, tolerance: 40, startNote: true, bars: 2, eighths: false },
+  adjustableTempo: true, showConfusions: false,
+  habits: (answers) => partHabits(answers.map((a) => ({ name: SIGHT_KINDS.find((k) => k.id === a.itemId)?.label ?? a.itemId, response: a.answerId }))),
+  catalogue: () => SIGHT_KINDS.map(({ id, label }) => ({ id, label })),
+  generate(settings, rng = Math.random) {
+    const { range = USUAL_RANGE, tolerance = 40, startNote = true, bars = 2, eighths = false, tempo } = settings
+    checkRange(range)
+    const kind = pick(chosen(SIGHT_KINDS, settings.items, 1), rng).id as SightKind
+    const { clef, choice } = pickStyle(SIGHT_STYLES, settings.styles, rng)
+    const minor = choice === 'minor'
+    const fitting = WINDOWS.filter(([low, high]) => halfSteps(high, minor) - halfSteps(low, minor) <= range[1] - range[0]).slice(0, 3)
+    const melody = sightMelody(kind, bars, eighths, pick(fitting, rng), rng)
+    const steps = melody.map((n) => halfSteps(n.step, minor))
+    const [low, high] = [range[0] - Math.min(...steps), range[1] - Math.max(...steps)]
+    const roots = COMMON_ROOTS.map((r) => parseNote(rootName(r, minor))).filter((n) => Math.abs(fifthsOf(n, minor)) <= MOST_SHARPS)
+    const tonics = roots.flatMap((n) => [2, 3, 4, 5, 6].map((octave) => ({ ...n, octave }))).filter((n) => toMidi(n) >= low && toMidi(n) <= high)
+    if (tonics.length === 0) throw new Error('No key fits your range. Make your range a little wider.')
+    const tonic = pick(tonics, rng)
+    const sung = melody.map((n) => stepNote(tonic, n.step, minor))
+    // It is written in the octave that suits the clef best, as in choir music.
+    const [bottom, top] = LINES[clef.hand]
+    const outside = (by: number) => sung.reduce((n, note) => n + Math.max(0, bottom - stepOf(note) - 7 * by, stepOf(note) + 7 * by - top), 0)
+    const by = [0, -1, 1, -2, 2].reduce((best, x) => (outside(x) < outside(best) ? x : best))
+    const own = melody.map(({ beat, duration }, i) => ({ beat, duration, midi: toMidi(sung[i]!) }))
+    const first = own[0]!.midi
+    const tune = own.map((n) => ({ ...n }))
+    const part: SungPart = {
+      melody: [], own, chords: [], lead: 4, beatsPerBar: 4, tolerance, anyOctave: false, guide: false, playChords: false,
+      sheet: { fifths: fifthsOf(tonic, minor), notes: sung.map((note, i) => ({ hand: clef.hand, beat: melody[i]!.beat, duration: melody[i]!.duration, note: { ...note, octave: note.octave + by } })) },
+      ...(startNote ? { startNote: first } : { anyKey: toMidi(tonic) }),
+    }
+    return {
+      ask: 'Sing this melody at sight',
+      hint: startNote ? 'You hear the first note. Read ahead, then press Sing and wait for the count-in. Another octave is fine too.'
+        : 'Read ahead, choose a first note, then press Sing and wait for the count-in. Any key is right.',
+      itemId: kind, response: 'sing', options: [], answers: ['all'], part, accepts: partIsRight,
+      ...(startNote ? { events: [{ beat: 0, duration: 2, midi: first }], after: tune, listen: true } : { events: tune, listen: false }),
+      tempo, dimensions: { clef: clef.id, mode: choice }, reveal: `In ${pitchName(tonic)} ${choice}.`,
+    }
+  },
+}
+
+export const SINGING_EXERCISES: readonly ExerciseDefinition[] = [matchNote, singInterval, moveBetween, harmony, sight]

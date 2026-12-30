@@ -63,6 +63,35 @@ The chords are played softly along with the melody. Switch off **Play the chords
 It is right if at least 8 of 10 notes are in tune. The app also tells you on how many notes you slipped to the melody. If you lose your part,
 tick **Play my part softly while I sing** in the setup, or lower the tempo.
 
+## Sight-singing
+
+You see a short melody on the staff and sing it without having heard it.
+
+1. Listen to the first note, as a choir does before it begins. Then read ahead as long as you like.
+2. Press **Sing**. You hear the note once more with the count-in, and the metronome keeps the beat while you sing.
+3. Afterwards you see your voice over the notes. If it was not right, you also hear the melody.
+
+Choose steps only, 3rds or larger leaps, the treble or bass clef, major or minor, two or four bars, and whether there are eighth notes.
+Melodies begin on a note of the home chord and end on the key note. They fit your range, but may be written an octave away from where you
+sing, as in choir music. So another octave is right too.
+
+Switch off **Play the first note** to begin on a note of your own. Then any key is right, as long as the notes fit together. The app tells you
+which key you sang in, so you can also test whether you find the written one by yourself.
+
+## Technique: warm-ups and patterns
+
+**Technique** has warm-ups, scales, arpeggios and leaps to sing in time.
+
+1. Choose a pattern and press **Play**. The first time you only listen.
+2. Then it is your turn. Each round begins with a bar of the chord, which gives you the key and time to breathe.
+3. The key goes up a half step each round, to the top of your range and down again. You can also stay in the middle of your range.
+
+Notes turn green or orange as you sing them. Below, you see how the last round went, and how your low, middle and high notes are doing.
+Without headphones, leave **Play the notes while I sing** off, or the microphone hears them too.
+
+Score yourself as in the [other exercises](technique.md), or tick **Score me automatically**. A round with every note in tune gets a 9 or 10,
+and anything less at most an 8. The tempo then goes up by itself after enough good rounds. A whole round in another octave is fine.
+
 ## Your progress
 
 **Progress** shows which notes or intervals are hardest for you. **What stands out** tells if a part of your range is often flat or sharp, or if an
@@ -76,9 +105,10 @@ The app does not listen while it plays the note. A quiet room helps, and so does
 | Module | For voice |
 |---|---|
 | Ear training, Theory | The same as on guitar, without the quizzes about chord shapes. Results are shared. |
-| Singing | In place of Fretboard and Technique |
+| Singing | In place of Fretboard |
+| Technique | Warm-ups and patterns to sing, and the metronome |
 | Songs, Licks, Improv | What you have [marked for voice](songs.md#instruments), with scores and speeds of their own. You rate yourself. |
 
 ## What is not there yet
 
-Singing scales and warm-ups in time, and seeing your pitch in a recording.
+Seeing your pitch in a recording, and patterns of your own.

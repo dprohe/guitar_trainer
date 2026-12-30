@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ClickEvent, SoundEvent } from '../../core/events'
 import type { Question } from '../../core/quiz/types'
-import { beatsOf, chordEvents, describePart, hearsApp, judgePart, partResponse, type NoteResult, type PartReading, type SungPart } from '../../core/voice/part'
+import type { PassInfo } from '../../audio/scheduler'
+import { pianoPattern } from '../../core/technique/piano'
+import { beatsOf, chordEvents, describeKey, describePart, hearsApp, judgePart, lower, ownKey, partResponse, type NoteResult, type PartReading, type SungPart } from '../../core/voice/part'
 import { audio, errorText, repository } from '../../ui/services'
 import { Shortcut } from '../../ui/Shortcut'
 import { useKeyDown } from '../../ui/useKeyDown'
 import { helpIsOpen } from '../help/Help'
+import { TabView } from '../technique/TabView'
 import { PartChart } from './PartChart'
+import { DELAY, EVERY } from './timing'
 import { usePitch } from './usePitch'
 
 interface Props {
@@ -18,19 +22,16 @@ interface Props {
   onError: (text: string) => void
 }
 
-/** From singing to a reading: the way through the microphone, and half of the piece of sound that is looked at. In milliseconds */
-const DELAY = 50
-/** Milliseconds between two readings, with some room for a busy computer */
-const EVERY = 30
 /** How loud the part to be sung is, as a help */
 const GUIDE = 0.35
 
 /** What is played while someone sings: a count-in, and the other part */
 function accompaniment(part: SungPart): SoundEvent[] {
-  const { melody, own, lead, beatsPerBar, guide } = part
-  const clicks = Array.from({ length: lead }, (_, beat): ClickEvent => ({ beat, click: beat % beatsPerBar === 0 ? 'accent' : 'beat', countIn: true }))
+  const { melody, own, lead, beatsPerBar, guide, sheet, startNote } = part
+  // At sight there is no other part to keep the time.
+  const clicks = Array.from({ length: lead + (sheet ? beatsOf(own) : 0) }, (_, beat): ClickEvent => ({ beat, click: beat % beatsPerBar === 0 ? 'accent' : 'beat', countIn: true }))
   const later = (notes: SungPart['own'], gain: number) => notes.map((n) => ({ ...n, beat: n.beat + lead, gain }))
-  return [...clicks, ...later(melody, 1), ...(guide ? later(own, GUIDE) : []), ...chordEvents(part).map((n) => ({ ...n, beat: n.beat + lead }))]
+  return [...clicks, ...(startNote === undefined ? [] : [{ beat: 0, duration: 2, midi: startNote }]), ...later(melody, 1), ...(guide ? later(own, GUIDE) : []), ...chordEvents(part).map((n) => ({ ...n, beat: n.beat + lead }))]
 }
 
 /** Plays the melody and listens to the harmony that is sung to it. After the answer it can be tried again without counting. */
@@ -42,7 +43,14 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
   const readings = useRef<PartReading[]>([])
   const [view, setView] = useState<{ quiet: boolean; beat?: number; readings: PartReading[] }>()
   const [results, setResults] = useState<NoteResult[]>()
+  const [moved, setMoved] = useState(0)
   const [singing, setSinging] = useState(false)
+  const written = useMemo(() => part.sheet && pianoPattern('sight', '', part.sheet.notes, { fifths: part.sheet.fifths, beatsPerBar: part.beatsPerBar }), [part])
+  /** For the line on the staff */
+  const position = useCallback((): PassInfo | null => {
+    const start = take.current?.start
+    return start === undefined || start === null ? null : { number: 1, beat: (performance.now() - start) / msPerBeat, lead: 0, tempo: question.tempo }
+  }, [msPerBeat, question])
   const [echo, setEcho] = useState(false)
   const [live, setLive] = useState(true)
   useEffect(() => { void repository.localSetting('showPitch', true).then(setLive, console.error) }, [])
@@ -73,7 +81,9 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     setView({ quiet, beat, readings: readings.current })
     if (beat < total) return
     take.current = undefined
-    const found = judgePart(part, readings.current, EVERY / msPerBeat)
+    const by = ownKey(part, readings.current)
+    const found = judgePart(part, lower(readings.current, by), EVERY / msPerBeat)
+    setMoved(by)
     setResults(found)
     setSinging(false)
     setEcho(hearsApp(readings.current, part.melody) && found.filter((r) => r.slipped).length > found.length / 2)
@@ -102,8 +112,10 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
   return (
     <div className="sing">
       {microphone}
-      <PartChart part={part} readings={view?.readings ?? []} beat={singing ? view?.beat : undefined} results={results} showVoice={live || results !== undefined} />
-      <p className="hint">Green is your part, and gray is the melody. The chords are at the top.</p>
+      {written && <TabView pattern={written} position={position} />}
+      {/* It would show how high the notes are. */}
+      {(!written || results) && <PartChart part={part} readings={lower(view?.readings ?? [], results ? moved : 0)} beat={singing ? view?.beat : undefined} results={results} showVoice={live || results !== undefined} />}
+      {!written && <p className="hint">Green is your part, and gray is the melody. The chords are at the top.</p>}
       {ready && view && (
         <p data-testid="sing-status">
           {singing ? (count === undefined ? 'Sing!' : <>Get ready: <strong>{count}</strong></>)
@@ -111,12 +123,12 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
         </p>
       )}
       <div className="row"><button className="primary" disabled={!canStart} onClick={start}>{answered ? 'Sing it again' : <>Sing<Shortcut k="Enter" /></>}</button></div>
-      {results && <ul data-testid="sung">{describePart(results).map((line) => <li key={line}>{line}</li>)}</ul>}
+      {results && <ul data-testid="sung">{[...describePart(results), describeKey(part, moved)].filter((line) => line !== undefined).map((line) => <li key={line}>{line}</li>)}</ul>}
       {echo && <p role="alert">Most of what the microphone heard was the melody. If you did sing your part, use headphones, so that it does not hear the app.</p>}
-      <label><input type="checkbox" checked={live} onChange={(e) => {
+      {!written && <label><input type="checkbox" checked={live} onChange={(e) => {
         setLive(e.target.checked)
         repository.saveLocalSetting('showPitch', e.target.checked).catch((error: unknown) => onError(errorText(error)))
-      }} /> Show my pitch while I sing</label>
+      }} /> Show my pitch while I sing</label>}
     </div>
   )
 }

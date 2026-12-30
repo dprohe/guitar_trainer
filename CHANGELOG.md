@@ -14,7 +14,8 @@
 - **Piano keyboards:** connect one by USB to see wrong keys and how early or late you are, get scores by themselves, and answer
   **Play the chord** by playing it.
 - **Voice:** choose **Voice** under **Instrument** to practice singing. Find your range, then match notes, sing intervals, move from one note to
-  another without sliding, and sing a harmony while the melody plays: the app hears your voice and shows how flat or sharp you are.
+  another without sliding, sing a harmony while the melody plays, and sing at sight: the app hears your voice and shows how flat or sharp you are.
+  **Technique** has warm-ups, scales and arpeggios that move up through your range.
 - **Recorded drums:** drums are now recordings of real ones, also in backing tracks. Choose between Unruly Drums and the drums of MuseScore.
 - **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
 - **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro

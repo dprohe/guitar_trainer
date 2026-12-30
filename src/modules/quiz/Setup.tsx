@@ -162,6 +162,21 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
           </div>
         </fieldset>
       )}
+      {settings.startNote !== undefined && (
+        <fieldset>
+          <legend>How it goes</legend>
+          <div className="row">
+            <label><input type="checkbox" checked={settings.startNote} onChange={(e) => onChange({ ...settings, startNote: e.target.checked })} /> Play the first note</label>
+            <label><input type="checkbox" checked={settings.eighths ?? false} onChange={(e) => onChange({ ...settings, eighths: e.target.checked })} /> With eighth notes</label>
+            <label>Length{' '}
+              <select value={settings.bars} onChange={(e) => onChange({ ...settings, bars: Number(e.target.value) })}>
+                {[2, 4].map((n) => <option key={n} value={n}>{n} bars</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="hint">Without the first note you choose your own, and it is right in any key, as long as the notes fit together.</p>
+        </fieldset>
+      )}
       {settings.tolerance !== undefined && (
         <fieldset>
           <legend>What counts as right</legend>
@@ -182,7 +197,7 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
           </div>
           <p className="hint">A half step has 100 cents. {exercise.defaults.tolerance} is a good start, and fewer is stricter.
             {settings.cleanMove !== undefined && ' For the move, 200 ms (a fifth of a second) is a good start.'}
-            {settings.guide !== undefined && ' At least 8 of 10 notes have to be right.'}</p>
+            {(settings.guide ?? settings.startNote) !== undefined && ' At least 8 of 10 notes have to be right.'}</p>
         </fieldset>
       )}
       {exercise.adjustableTempo && (

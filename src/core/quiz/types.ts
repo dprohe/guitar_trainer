@@ -29,6 +29,10 @@ export interface QuizSettings {
   /** Plays the part to be sung softly as well */
   guide?: boolean
   playChords?: boolean
+  /** Singing at sight only: whether the first note is given, the length, and whether there are eighth notes */
+  startNote?: boolean
+  bars?: number
+  eighths?: boolean
   /** How many milliseconds a clean move from one note to another may take */
   cleanMove?: number
   /** Chord shape exercises only: names of the roots that may be asked */
