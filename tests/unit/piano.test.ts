@@ -220,7 +220,32 @@ describe('piano exercises in other keys', () => {
 describe('reading quizzes', () => {
   let seed = 7
   const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-  const [chord, play, interval, key] = READING_EXERCISES as [ExerciseDefinition, ExerciseDefinition, ExerciseDefinition, ExerciseDefinition]
+  const [chord, play, interval, key, chordNote] = READING_EXERCISES as [ExerciseDefinition, ExerciseDefinition, ExerciseDefinition, ExerciseDefinition, ExerciseDefinition]
+
+  it('ask what a note is in a chord, or whether it fits at all', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 2000; i++) {
+      const q = chordNote.generate({ ...chordNote.defaults, items: chordNote.presets.at(-1)!.items }, rng)
+      const [note] = q.sheet!.notes as [Note]
+      const [answer] = q.answers as [string]
+      const root = parseNote(/in ([A-G][#b]?) /.exec(q.ask)![1]!)
+      const type = chordType(q.itemId)
+      const own = spell(root, type.degrees).map((n, k) => ({ name: pitchName(n), pitch: toMidi(n) % 12, part: type.degrees[k]!.replace(/[b#]/g, '') }))
+      if (answer === 'none') expect(own.map((n) => n.pitch)).not.toContain(toMidi(note) % 12)
+      else expect(own.find((n) => n.name === pitchName(note))!.part).toBe(answer)
+      expect(Math.abs(note.accidental)).toBeLessThanOrEqual(1)
+      expect(q.options.map((o) => o.id)).toEqual(['1', '2', '3', '4', '5', '7', 'none'])
+      const bottom = q.sheet!.hand === 'R' ? 30 : 18
+      expect(stepOf(note)).toBeGreaterThanOrEqual(bottom - 2)
+      expect(stepOf(note)).toBeLessThanOrEqual(bottom + 10)
+      seen.add(`${q.dimensions.clef}${answer}`)
+    }
+    expect(seen.size).toBe(14)
+    const simple = chordNote.generate({ ...chordNote.defaults, styles: ['bass'] }, rng)
+    expect(simple.options.map((o) => o.label)).toEqual(['Root', '3rd', '5th'])
+    expect(simple.sheet!.hand).toBe('L')
+    expect(() => chordNote.generate({ ...chordNote.defaults, styles: ['outside'] }, rng)).toThrow('clef')
+  })
 
   it('write intervals with the right letters, close to the staff', () => {
     const seen = new Set<string>()

@@ -10,7 +10,7 @@
   **Rhythm** has quizzes about reading and hearing rhythms. Scores, tempos, goals and sessions are kept apart.
 - **Piano:** choose **Piano** under **Instrument**. Scales, chords, arpeggios and exercises for two hands are written on treble and bass staves with
   fingerings, and keys on the screen show what to press. The exercises can be played in every key, and so can **chord progressions**, common ones or your
-  own. **Reading** has quizzes about chords, intervals and key signatures in the treble and bass clef. Scores, tempos, goals and sessions are kept apart.
+  own. **Reading** has quizzes about chords and their notes, intervals and key signatures in the treble and bass clef. Scores, tempos, goals and sessions are kept apart.
 - **Piano keyboards:** connect one by USB to see wrong keys and how early or late you are, get scores by themselves, and answer
   **Play the chord** by playing it.
 - **Voice:** choose **Voice** under **Instrument** to practice singing. Find your range, then match notes, sing intervals, move from one note to

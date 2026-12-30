@@ -22,6 +22,8 @@ The app also works for piano or keyboard. Open the menu at the top right (**☰ 
 - **Play the chord:** see a chord on the staff, or its name, and press its keys on the screen or on a [connected keyboard](#piano-keyboard).
   From the staff, play exactly the written keys. From the name, any inversion in any octave is right. On a keyboard, hold the whole chord
   to answer. After a mistake, press any key for the next question.
+- **Name the chord note:** see the name of a chord and one note, and choose whether it is the root, 3rd, 5th or 7th, or does not fit. Afterwards
+  you hear the note over the chord. Switch off **Also notes that do not fit** to make it easier.
 - **Name the interval:** see two notes, together or one after the other, and choose the distance between them.
 - **Name the key:** see a key signature in the treble or bass clef and choose its major or minor key. Choose which signatures come up, such as
   only sharps.

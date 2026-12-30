@@ -248,7 +248,7 @@ export function Sheet({ sheet: { hand, fifths, notes, apart } }: { sheet: NonNul
   const [high, low] = [Math.min(-5, ...lines.map((l) => l - 3)), Math.max(13, ...lines.map((l) => l + 3))]
   const y = (line: number) => (line - high) * STEP
   const width = 130 + 56 * Math.max(0, drawn.length - 1)
-  const what = notes.length === 0 ? 'A key signature' : notes.length === 2 ? 'Two notes' : 'A chord'
+  const what = notes.length === 0 ? 'A key signature' : notes.length === 1 ? 'A note' : notes.length === 2 ? 'Two notes' : 'A chord'
   return (
     <svg viewBox={`0 0 ${width} ${y(low)}`} className="staff sheet" role="img" aria-label={`${what} in the ${hand === 'R' ? 'treble' : 'bass'} clef`} data-testid="sheet">
       {[0, 2, 4, 6, 8].map((l) => <line key={l} x1={0} x2={width} y1={y(l)} y2={y(l)} className="axis" />)}

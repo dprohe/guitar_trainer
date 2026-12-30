@@ -197,6 +197,54 @@ const playChord: ExerciseDefinition = {
   },
 }
 
-export const READING_EXERCISES: readonly ExerciseDefinition[] = [staffChord, playChord, nameInterval, nameKey]
+const OUTSIDE = 'none'
+const CHORD_NOTES: readonly Option[] = [
+  { id: '1', label: 'Root' }, { id: '2', label: '2nd' }, { id: '3', label: '3rd' }, { id: '4', label: '4th' }, { id: '5', label: '5th' }, { id: '7', label: '7th' },
+  { id: OUTSIDE, label: 'Not in the chord' },
+]
+const numberOf = (degree: string) => degree.replace(/[b#]/g, '')
+/** Notes that may not fit: neighbors, and the 3rd, 5th or 7th of another kind of chord */
+const TEMPTING = ['2', 'b3', '3', '4', 'b5', '5', '6', 'b7', '7']
+const NOTE_STYLES: readonly Option[] = [...CLEFS.map((c) => ({ id: c.id, label: c.name })), { id: 'outside', label: 'Also notes that do not fit' }]
+/** How often a note does not fit, if that may happen */
+const SHARE_OUTSIDE = 0.3
+
+const chordNote: ExerciseDefinition = {
+  ...staffChord, id: 'reading-chord-note', title: 'Name the chord note', stylesTitle: 'Clefs and notes', styles: NOTE_STYLES,
+  dimensions: [BY_CLEF, { id: 'part', title: 'Note', label: (v) => CHORD_NOTES.find((o) => o.id === v)?.label ?? v }],
+  defaults: { items: ['maj', 'min'], styles: NOTE_STYLES.map((s) => s.id), tempo: 80 }, showConfusions: false,
+  generate(settings: QuizSettings, rng: Rng = Math.random): Question {
+    const types = chosen(named(STAFF_CHORDS), settings.items, 1).map((o) => chordType(o.id))
+    const clefs = CLEFS.filter((c) => settings.styles.includes(c.id))
+    if (clefs.length === 0) throw new Error('Choose at least one clef.')
+    const mayMiss = settings.styles.includes('outside')
+    const clef = pick(clefs, rng)
+    const type = pick(types, rng)
+    const root = readableRoot(type.degrees, rng)
+    const chord = spell(root, type.degrees)
+    const pitches = chord.map((n) => toMidi(n) % 12)
+    const misses = spell(root, TEMPTING).filter((n) => Math.abs(n.accidental) <= 1 && !pitches.includes(toMidi(n) % 12))
+    const index = Math.floor(rng() * chord.length)
+    const outside = mayMiss && rng() < SHARE_OUTSIDE
+    const part = outside ? OUTSIDE : numberOf(type.degrees[index]!)
+    const [bottom, top] = LINES[clef.hand]
+    const from = outside ? pick(misses, rng) : chord[index]!
+    const note = pick([1, 2, 3, 4, 5, 6].map((octave) => ({ ...from, octave })).filter((n) => stepOf(n) >= bottom - 2 && stepOf(n) <= top + 2), rng)
+    // Every chord that may come up counts, so that the choices give nothing away.
+    const parts = new Set(types.flatMap((t) => t.degrees.map(numberOf)))
+    const name = `${pitchName(root)} ${type.name.toLowerCase()}`
+    return {
+      ask: `What is this note in ${name}?`, itemId: type.id, response: 'choice',
+      options: CHORD_NOTES.filter((o) => (o.id === OUTSIDE ? mayMiss : parts.has(o.id))), answers: [part],
+      sheet: { hand: clef.hand, fifths: 0, notes: [note] },
+      // The chord first, then the note over it, to hear how well it fits
+      events: [...chord.map((n) => ({ beat: 0, duration: 4, midi: toMidi(n), gain: 0.6 })), { beat: 1, duration: 3, midi: toMidi(note) }],
+      listen: false, tempo: settings.tempo, dimensions: { clef: clef.id, part },
+      reveal: `${pitchName(note)} is ${outside ? 'not in' : `the ${CHORD_NOTES.find((o) => o.id === part)!.label.toLowerCase()} of`} ${name}: ${chord.map(pitchName).join(' ')}`,
+    }
+  },
+}
+
+export const READING_EXERCISES: readonly ExerciseDefinition[] = [staffChord, playChord, nameInterval, nameKey, chordNote]
 /** What a singer reads. Pressing keys is for piano. */
-export const VOICE_READING_EXERCISES: readonly ExerciseDefinition[] = [nameInterval, nameKey, staffChord]
+export const VOICE_READING_EXERCISES: readonly ExerciseDefinition[] = [nameInterval, nameKey, staffChord, chordNote]

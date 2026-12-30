@@ -12,7 +12,9 @@ These quizzes need no singing, so you can do them anywhere.
 - **Name the interval:** see two notes in the treble or bass clef and choose the distance between them. This is the first half of
   [singing at sight](#sight-singing). They are written one after the other, as in a melody, or together, as in two parts of a choir.
 - **Name the key:** see a key signature and choose its major or minor key.
-- **Name the chord:** see a chord and choose its name. It helps to find the notes that fit when you sing with others.
+- **Name the chord:** see a chord and choose its name. Useful for reading the other parts of a choir.
+- **Name the chord note:** see the name of a chord and one note, and choose whether it is the root, 3rd, 5th or 7th, or does not fit. Afterwards
+  you hear the note over the chord. Switch off **Also notes that do not fit** to make it easier.
 
 Their results are shared with [piano](piano.md).
 

@@ -16,7 +16,7 @@ test('two notes in a row are checked for sliding', async ({}, info) => {
   await page.getByLabel('Instrument').selectOption('Voice')
   // Reading needs no voice.
   await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Reading' }).click()
-  await expect(page.getByRole('navigation', { name: 'Exercises' }).getByRole('button')).toHaveText(['Name the interval', 'Name the key', 'Name the chord'])
+  await expect(page.getByRole('navigation', { name: 'Exercises' }).getByRole('button')).toHaveText(['Name the interval', 'Name the key', 'Name the chord', 'Name the chord note'])
   await button('Start').click()
   await expect(page.getByRole('img', { name: /^Two notes in the (treble|bass) clef$/ })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -26,6 +26,16 @@ test('two notes in a row are checked for sliding', async ({}, info) => {
     await expect(page.getByTestId('score')).toContainText(`of ${i + 1} correct`)
     await page.keyboard.press('Enter')
   }
+  await button(/^End/).click()
+  await button('Name the chord note').click()
+  await button('Sevenths').click()
+  await button('Start').click()
+  await expect(page.getByRole('heading', { name: /^What is this note in / })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^A note in the (treble|bass) clef$/ })).toBeVisible()
+  await page.getByLabel('Continue when correct').uncheck()
+  await page.getByRole('button', { name: 'Not in the chord' }).click()
+  await expect(page.getByRole('status').filter({ hasText: / of | not in / })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('chord-note.png') })
   await button(/^End/).click()
 
   await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Technique' }).click()
