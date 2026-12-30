@@ -25,7 +25,18 @@ evened out. Keep singing to try the same note again; that is not counted.
 **How far off** is measured in cents. A half step has 100. You choose how many still count as right, normally 25, and whether another
 octave is right too. Leave that on if the notes are written for a higher or lower voice than yours.
 
-**Progress** shows which notes are hardest for you, and **What stands out** tells if a part of your range is often flat or sharp.
+## Sing the interval
+
+The app plays a note and asks for another one, such as a perfect 5th above it. Sing only the new note and hold it. Choose which intervals come
+up, and whether they go up, down or both. Both notes are always in your range, so find that first.
+
+Here the line stays hidden until you have answered, because it would show you where to go. After a wrong answer you hear both notes, and the
+app says which interval you sang instead. Another octave does not count as right.
+
+## Your progress
+
+**Progress** shows which notes or intervals are hardest for you. **What stands out** tells if a part of your range is often flat or sharp, or if an
+interval often comes out too small or too large.
 
 The app does not listen while it plays the note. A quiet room helps, and so does being close to the microphone.
 
@@ -39,4 +50,4 @@ The app does not listen while it plays the note. A quiet room helps, and so does
 
 ## What is not there yet
 
-Singing intervals, scales and warm-ups in time, and seeing your pitch in a recording.
+Singing scales and warm-ups in time, and seeing your pitch in a recording.

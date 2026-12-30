@@ -76,6 +76,17 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     return stopAudio
   }, [question])
 
+  // The right answer, to compare with what was sung
+  const wrongAfter = answered && !correct ? question.after : undefined
+  useEffect(() => {
+    if (!wrongAfter) return
+    soundEnd.current = Infinity
+    audio().play(wrongAfter, question.tempo).then(
+      (playback) => { if (playback) soundEnd.current = playback.end },
+      (e: unknown) => { soundEnd.current = 0; setError(errorText(e)) },
+    )
+  }, [wrongAfter, question])
+
   // Plays a listening question when it appears, and again when the sound changes so
   // it can be compared. Other questions are played once answered, to tie them to the ear.
   const playNow = question.listen || answered
@@ -111,7 +122,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     if (!answered) replays.current++
     // Nothing is listened to from now on, not only from when it is heard.
     if (question.sing) soundEnd.current = Infinity
-    audio().play(question.sounds ?? question.events, question.tempo).then(
+    audio().play((answered ? question.after : undefined) ?? question.sounds ?? question.events, question.tempo).then(
       (playback) => { if (playback) soundEnd.current = playback.end },
       (e: unknown) => { soundEnd.current = 0; setError(errorText(e)) },
     )

@@ -103,6 +103,25 @@ test('a voice has a range, and is compared with the note that was heard', async 
   await expect(page.getByTestId('overall')).toContainText('2 answers')
   await expect(page.getByTestId('voice-habits')).toContainText('Nothing yet')
   await shot('progress')
+
+  // From the note that is played to another one. The line would show where that is.
+  await button('Sing the interval').click()
+  await expect(page.getByLabel('In any octave')).toHaveCount(0)
+  await button('Start').click()
+  await expect(page.getByRole('heading', { name: /^Sing a perfect (4th|5th) above this note$/ })).toBeVisible()
+  await expect(status).toHaveText('Now sing.', { timeout: 8000 })
+  await expect(page.getByRole('img', { name: 'Your pitch around the note' })).toHaveCount(0)
+  await sing(47)
+  await expect(page.getByTestId('score')).toHaveText('0 of 1 correct')
+  await sing(null)
+  // Then the right one is heard, and can be tried.
+  await expect(status).toHaveText('Listen…')
+  const [, to, at] = /up to ([A-G][#b]?)(\d)\./.exec(await page.getByRole('status').filter({ hasText: 'From' }).innerText())!
+  await expect(status).toContainText('Sing it again', { timeout: 8000 })
+  await sing(['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'].indexOf(to!) + 12 * (Number(at) + 1))
+  await expect(page.getByTestId('sung')).toContainText(/Exactly on the note|[1-3] cents/)
+  await shot('interval')
+  await sing(null)
   expect(errors).toEqual([])
   await app.close()
 })

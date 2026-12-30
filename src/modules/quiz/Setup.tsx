@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { GUITAR, MAX_FRET } from '../../core/theory/fretboard'
-import { sungName, TOLERANCES } from '../../core/voice/voice'
+import { sungName, TOLERANCES, USUAL_RANGE } from '../../core/voice/voice'
 import { Toggles } from '../../ui/Toggles'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { DeleteButton } from '../../ui/DeleteButton'
@@ -170,7 +170,7 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
                 {TOLERANCES.map((t) => <option key={t} value={t}>{t} cents off</option>)}
               </select>
             </label>
-            <label><input type="checkbox" checked={settings.anyOctave ?? true} onChange={(e) => onChange({ ...settings, anyOctave: e.target.checked })} /> In any octave</label>
+            {settings.anyOctave !== undefined && <label><input type="checkbox" checked={settings.anyOctave} onChange={(e) => onChange({ ...settings, anyOctave: e.target.checked })} /> In any octave</label>}
           </div>
           <p className="hint">A half step has 100 cents. 25 is a good start, and fewer is stricter.</p>
         </fieldset>
@@ -185,7 +185,9 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
         <button className="primary" disabled={problem !== ''} onClick={onStart}>Start</button>
         {problem && <span role="alert">{problem}</span>}
       </div>
-      {settings.range && <p className="hint">Your range is {sungName(settings.range[0])} to {sungName(settings.range[1])}. Change it under <strong>Your range</strong>.</p>}
+      {settings.range && (settings.range.join() === USUAL_RANGE.join()
+        ? <p>These notes may be too high or low for you. Open <strong>Your range</strong> first to fit them to your voice.</p>
+        : <p className="hint">Your range is {sungName(settings.range[0])} to {sungName(settings.range[1])}. Change it under <strong>Your range</strong>.</p>)}
     </section>
   )
 }

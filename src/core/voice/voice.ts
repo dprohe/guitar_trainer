@@ -1,3 +1,4 @@
+import { INTERVALS } from '../theory/intervals'
 import { detectPitch } from '../tuner/pitch'
 
 /** Lowest and highest pitch that is looked for, in Hz */
@@ -110,6 +111,8 @@ const steps = (cents: number) => {
 }
 export function offBy(cents: number): string {
   const n = Math.round(cents)
+  const octaves = Math.round(n / 1200)
+  if (octaves !== 0 && Math.abs(n - 1200 * octaves) <= 50) return `${Math.abs(octaves) === 1 ? 'An octave' : `${Math.abs(octaves)} octaves`} too ${n < 0 ? 'low' : 'high'}`
   if (Math.abs(n) > 90) return `About ${steps(n)} too ${n < 0 ? 'low' : 'high'}`
   return n === 0 ? 'Exactly on the note' : `${Math.abs(n)} cents ${n < 0 ? 'flat' : 'sharp'}`
 }
@@ -124,20 +127,42 @@ export function describeHeld(held: Held, target: number, anyOctave: boolean): st
   ]
 }
 
+/** Which interval was sung from a note, if it was another one than asked for */
+export function sungInterval(midi: number, from: number, target: number): string | undefined {
+  const [sung, asked] = [Math.round(midi - from), target - from]
+  if (Math.abs(100 * (midi - target)) <= 50) return undefined
+  if (sung === 0) return 'You sang the note that was played.'
+  const found = INTERVALS.find((i) => i.semitones === Math.abs(sung))
+  if (!found || sung === asked) return undefined
+  return `That was a ${found.name.toLowerCase()} ${sung > 0 ? 'up' : 'down'}.`.replace('a octave', 'an octave')
+}
+
 /** Fewer notes than this say nothing about a habit */
 const ENOUGH = 8
 const SMALL = 6
 /** Further off is another note, not one that is out of tune. */
 const OTHER_NOTE = 100
+const inTuneEnough = <T extends { cents: number }>(notes: readonly T[]) => notes.filter((n) => Math.abs(n.cents) <= OTHER_NOTE)
+/** How flat or sharp these are on average, or null if that is little, or may be chance */
+function lean(some: readonly { cents: number }[]): number | null {
+  if (some.length < ENOUGH) return null
+  const average = mean(some.map((n) => n.cents))
+  const chance = Math.sqrt(mean(some.map((n) => (n.cents - average) ** 2)) / some.length)
+  return Math.abs(average) > Math.max(SMALL, 2.5 * chance) ? Math.round(average) : null
+}
+/** Looks for intervals that come out too small or too large again and again. `cents` is negative if the note was flat. */
+export function intervalHabits(notes: readonly { interval: string; up: boolean; cents: number }[]): string[] {
+  const own = inTuneEnough(notes)
+  return [true, false].flatMap((up) => INTERVALS.flatMap(({ id, name }) => {
+    const cents = lean(own.filter((n) => n.interval === id && n.up === up))
+    if (cents === null) return []
+    return [`Going ${up ? 'up' : 'down'}, your ${name.toLowerCase()}s are about ${Math.abs(cents)} cents too ${cents > 0 === up ? 'large' : 'small'} on average.`]
+  }))
+}
+
 /** Looks for notes that are flat or sharp again and again. `part` is a part of the range, such as "low". */
 export function voiceHabits(notes: readonly { part: string; cents: number }[]): string[] {
-  const own = notes.filter((n) => Math.abs(n.cents) <= OTHER_NOTE)
-  const lean = (some: readonly { cents: number }[]) => {
-    if (some.length < ENOUGH) return null
-    const average = mean(some.map((n) => n.cents))
-    const chance = Math.sqrt(mean(some.map((n) => (n.cents - average) ** 2)) / some.length)
-    return Math.abs(average) > Math.max(SMALL, 2.5 * chance) ? Math.round(average) : null
-  }
+  const own = inTuneEnough(notes)
   const words = (cents: number) => `about ${Math.abs(cents)} cents ${cents < 0 ? 'flat' : 'sharp'} on average`
   const parts = ['low', 'middle', 'high'].map((part) => ({ part, cents: lean(own.filter((n) => n.part === part)) }))
   const all = lean(own)

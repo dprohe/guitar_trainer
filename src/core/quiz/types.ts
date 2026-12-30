@@ -68,7 +68,13 @@ export interface Question {
   /** A chord or only a key signature on the staff of one hand */
   sheet?: { hand: Hand; fifths: number; notes: readonly Note[] }
   /** A note to sing */
-  sing?: { target: number; tolerance: number; anyOctave: boolean }
+  sing?: {
+    target: number; tolerance: number; anyOctave: boolean
+    /** The note that was played, if another one is to be sung */
+    from?: number
+  }
+  /** Heard after a wrong answer, and with Play again from then on, in place of the question */
+  after?: NoteEvent[]
   /** A rhythm to read */
   rhythm?: DrumPart
   events: NoteEvent[]
@@ -111,6 +117,8 @@ export interface ExerciseDefinition {
   neck?: Neck
   /** Whether "played X, answered Y" is meaningful for this exercise */
   showConfusions: boolean
+  /** Looks for habits in answers of the past */
+  habits?: (answers: readonly { itemId: string; answerId: string; dimensions: Record<string, string> }[]) => string[]
   /** Which explanations belong to the items and styles, if there are any */
   itemHelp?: TopicKind
   styleHelp?: TopicKind

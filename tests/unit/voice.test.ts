@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { findExercise, quizModules } from '../../src/core/quiz/modules'
 import { judge } from '../../src/core/quiz/common'
 import { responseFor, SINGING_EXERCISES } from '../../src/core/quiz/singing'
+import { INTERVALS } from '../../src/core/theory/intervals'
 import { buildActivities, modulesFor } from '../../src/core/session/activities'
 import { withStarters } from '../../src/core/session/template'
-import { centsOff, describeHeld, HoldFinder, sungName, voiceHabits, voicePitch, type Held } from '../../src/core/voice/voice'
+import { centsOff, describeHeld, HoldFinder, intervalHabits, offBy, sungInterval, sungName, voiceHabits, voicePitch, type Held } from '../../src/core/voice/voice'
 
 const RATE = 48000
 let seed = 7
@@ -93,7 +94,7 @@ describe('a held note', () => {
 })
 
 describe('singing', () => {
-  const [match] = SINGING_EXERCISES as [(typeof SINGING_EXERCISES)[number]]
+  const [match, interval] = SINGING_EXERCISES as [(typeof SINGING_EXERCISES)[number], (typeof SINGING_EXERCISES)[number]]
   it('stays in the range, and in the chosen parts of it', () => {
     for (const [part, low, high] of [['low', 45, 50], ['middle', 51, 56], ['high', 57, 62]] as const) for (let i = 0; i < 60; i++) {
       const q = match.generate({ ...match.defaults, items: [part], range: [45, 62] })
@@ -115,6 +116,40 @@ describe('singing', () => {
     expect(voiceHabits([...notes('low', 15), ...notes('high', 15)])).toEqual(['You sing about 15 cents sharp on average.'])
     expect(voiceHabits([...notes('low', 0), { part: 'low', cents: -500 }])).toEqual([])
     expect(voiceHabits(notes('low', -20).slice(0, 5))).toEqual([])
+  })
+  it('asks for intervals with both notes in the range', () => {
+    const settings = { ...interval.defaults, items: INTERVALS.map((i) => i.id), styles: ['ascending', 'descending'], range: [50, 60] as const }
+    const seen = new Set<string>()
+    for (let i = 0; i < 600; i++) {
+      const q = interval.generate(settings)
+      const { from, target, anyOctave } = q.sing!
+      const half = INTERVALS.find((x) => x.id === q.itemId)!.semitones
+      expect(target - from!).toBe(q.dimensions.direction === 'ascending' ? half : -half)
+      for (const n of [from!, target]) { expect(n).toBeGreaterThanOrEqual(50); expect(n).toBeLessThanOrEqual(60) }
+      expect(anyOctave).toBe(false)
+      expect(q.events[0]!.midi).toBe(from)
+      expect(q.after!.map((e) => e.midi)).toEqual([from, target])
+      seen.add(q.itemId)
+    }
+    // Wider ones than the range are left out.
+    expect(seen.size).toBe(10)
+    expect(() => interval.generate({ ...settings, items: ['P8'] })).toThrow(/wider than your range/)
+    expect(() => interval.generate({ ...settings, styles: [] })).toThrow(/up, down or both/)
+  })
+  it('says which interval was sung instead', () => {
+    expect(sungInterval(65.1, 60, 67)).toBe('That was a perfect 4th up.')
+    expect(sungInterval(53, 60, 67)).toBe('That was a perfect 5th down.')
+    expect(sungInterval(60.2, 60, 67)).toBe('You sang the note that was played.')
+    expect(sungInterval(66.7, 60, 67)).toBeUndefined()
+    expect(offBy(-1190)).toBe('An octave too low')
+  })
+  it('points out intervals that are too small or too large', () => {
+    const some = (id: string, up: boolean, cents: number) => Array.from({ length: 10 }, (_, i) => ({ interval: id, up, cents: cents + (i % 3) * 4 - 4 }))
+    expect(intervalHabits([...some('P5', true, 0), ...some('P4', false, 18), ...some('M3', true, 14), ...some('m2', false, -12)])).toEqual([
+      expect.stringMatching(/^Going up, your major 3rds are about 1[34] cents too large/),
+      expect.stringMatching(/^Going down, your minor 2nds are about 1[23] cents too large/),
+      expect.stringMatching(/^Going down, your perfect 4ths are about 1[78] cents too small/),
+    ])
   })
   it('has sessions without technique', () => {
     expect(quizModules('voice').map((m) => m.id)).toEqual(['ear', 'singing', 'theory'])
