@@ -231,6 +231,10 @@ dialog::backdrop { background: #0008; }
 .pitch-line .note { stroke: var(--text); stroke-width: 1; }
 .pitch-line polyline { fill: none; stroke: #256fcf; stroke-width: 3; stroke-linejoin: round; }
 .pitch-line .slide { stroke: #d9730d; stroke-width: 5; }
+.pitch-line .melody { fill: var(--axis); }
+.pitch-line text { fill: var(--text); font-size: 15px; font-weight: 600; }
+.pitch-line .goal.right { opacity: 0.7; }
+.pitch-line .goal.wrong { fill: #d9730d; opacity: 0.5; }
 .strings { justify-content: center; }
 .strings .heard { border-color: var(--text); }
 

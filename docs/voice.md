@@ -46,10 +46,28 @@ Below it you see how long the move took, and whether you landed short of the not
 
 A move of 200 ms, a fifth of a second, or less counts as clean. You can make this stricter or easier in the setup.
 
+## Sing the harmony
+
+You hear a short melody together with a second part. Then you sing the second part while only the melody plays.
+
+1. Put on headphones. Without them the microphone also hears the melody.
+2. Listen to both parts. **Play again** repeats them as often as you like.
+3. Press **Sing** and wait for the count-in. Then sing the green notes. The gray ones are the melody, and the chords are at the top.
+
+Choose which **Harmonies** come up. The part that moves little is the easiest. The others follow the melody, mostly a 3rd or a 6th above or
+below it. They always fit the chords: where a 3rd would clash, the part takes the next note of the chord instead, as a singer would. Choose
+the **Melodies** too, from a few steps to well-known tunes. The key always fits your range.
+
+The chords are played softly along with the melody. Switch off **Play the chords** to find your part from the melody alone.
+
+It is right if at least 8 of 10 notes are in tune. The app also tells you on how many notes you slipped to the melody. If you lose your part,
+tick **Play my part softly while I sing** in the setup, or lower the tempo.
+
 ## Your progress
 
 **Progress** shows which notes or intervals are hardest for you. **What stands out** tells if a part of your range is often flat or sharp, or if an
-interval often comes out too small or too large. For moves it also tells which ones you often slide into.
+interval often comes out too small or too large. For moves it also tells which ones you often slide into,
+and for harmonies which ones you often lose to the melody.
 
 The app does not listen while it plays the note. A quiet room helps, and so does being close to the microphone.
 

@@ -15,6 +15,7 @@ import type { SessionControl } from '../practice/session'
 import { Rhythm } from '../technique/DrumStaff'
 import { Sheet } from '../technique/GrandStaff'
 import { MoveAnswer } from '../voice/MoveAnswer'
+import { PartAnswer } from '../voice/PartAnswer'
 import { SingAnswer } from '../voice/SingAnswer'
 import { QuestionKeys } from './QuestionKeys'
 import { QuestionBoard } from './QuestionBoard'
@@ -122,7 +123,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     if (!canPlay || readyAt.current === null) return
     if (!answered) replays.current++
     // Nothing is listened to from now on, not only from when it is heard.
-    if (question.sing) soundEnd.current = Infinity
+    if (question.response === 'sing') soundEnd.current = Infinity
     audio().play((answered ? question.after : undefined) ?? question.sounds ?? question.events, question.tempo).then(
       (playback) => { if (playback) soundEnd.current = playback.end },
       (e: unknown) => { soundEnd.current = 0; setError(errorText(e)) },
@@ -206,7 +207,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       {builds && !answered && (
         <button className="primary" disabled={picked.length === 0} onClick={() => submit(picked)}>Check<Shortcut k="Enter" /></button>
       )}
-      <button className={question.listen ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
+      <button className={question.listen && !question.part ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
       <button disabled={!answered} onClick={next}>Next<Shortcut k="Enter" /></button>
     </div>
   )
@@ -240,6 +241,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
       {question.sheet && <Sheet sheet={question.sheet} />}
       {question.sing && <Singing question={question} sing={question.sing} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
+      {question.part && <PartAnswer question={question} part={question.part} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
       {question.keys && <QuestionKeys question={question} response={response} picked={picked} onChoose={choose} onPlayed={submit} onNext={next} />}
       {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
       <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>

@@ -172,14 +172,17 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
               </select>
             </label>
             {settings.anyOctave !== undefined && <label><input type="checkbox" checked={settings.anyOctave} onChange={(e) => onChange({ ...settings, anyOctave: e.target.checked })} /> In any octave</label>}
+            {settings.guide !== undefined && <label><input type="checkbox" checked={settings.guide} onChange={(e) => onChange({ ...settings, guide: e.target.checked })} /> Play my part softly while I sing</label>}
+            {settings.playChords !== undefined && <label><input type="checkbox" checked={settings.playChords} onChange={(e) => onChange({ ...settings, playChords: e.target.checked })} /> Play the chords</label>}
             {settings.cleanMove !== undefined && <label>Move to the second note in{' '}
               <select value={settings.cleanMove} onChange={(e) => onChange({ ...settings, cleanMove: Number(e.target.value) })}>
                 {CLEAN_MOVES.map((ms) => <option key={ms} value={ms}>{ms} ms or less</option>)}
               </select>
             </label>}
           </div>
-          <p className="hint">A half step has 100 cents. 25 is a good start, and fewer is stricter.
-            {settings.cleanMove !== undefined && ' For the move, 200 ms (a fifth of a second) is a good start.'}</p>
+          <p className="hint">A half step has 100 cents. {exercise.defaults.tolerance} is a good start, and fewer is stricter.
+            {settings.cleanMove !== undefined && ' For the move, 200 ms (a fifth of a second) is a good start.'}
+            {settings.guide !== undefined && ' At least 8 of 10 notes have to be right.'}</p>
         </fieldset>
       )}
       {exercise.adjustableTempo && (

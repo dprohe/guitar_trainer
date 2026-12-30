@@ -1,6 +1,8 @@
 import { INTERVALS } from '../theory/intervals'
 import { centsOff, checkRange, intervalHabits, sungName, USUAL_RANGE, voiceHabits } from '../voice/voice'
 import { CLEAN_MOVE, moveHabits, moveIsRight } from '../voice/move'
+import { chordSteps, halfSteps, harmonize, MELODIES, type Melody, type MelodyKind, type Voicing } from '../voice/melodies'
+import { chordEvents, partHabits, partIsRight, type SungPart } from '../voice/part'
 import { chosen, named, pick } from './common'
 import type { ExerciseDefinition, Option, QuizSettings, Rng } from './types'
 
@@ -108,4 +110,77 @@ const moveBetween: ExerciseDefinition = {
   },
 }
 
-export const SINGING_EXERCISES: readonly ExerciseDefinition[] = [matchNote, singInterval, moveBetween]
+/** All of them fit the chords, so the distance changes where it has to. */
+const HARMONIES: readonly (Option & { voicing: Voicing; ask: string })[] = [
+  { id: 'still', label: 'Below, moving little', voicing: { likes: -4, near: -2, far: -8, moving: 3 }, ask: 'Sing the lower part, which moves little' },
+  { id: '3up', label: 'Above, mostly 3rds', voicing: { likes: 2, near: 2, far: 4, moving: 0 }, ask: 'Sing the part just above the melody' },
+  { id: '3down', label: 'Below, mostly 3rds', voicing: { likes: -2, near: -2, far: -4, moving: 0 }, ask: 'Sing the part just below the melody' },
+  { id: '6up', label: 'Above, mostly 6ths', voicing: { likes: 5, near: 4, far: 7, moving: 0 }, ask: 'Sing the part a 6th or so above the melody' },
+  { id: '6down', label: 'Below, mostly 6ths', voicing: { likes: -5, near: -4, far: -7, moving: 0 }, ask: 'Sing the part a 6th or so below the melody' },
+]
+/** The lowest note that a chord is built on */
+const CHORD_ROOTS = 43
+/** The name of a chord on a step of the scale */
+function chordName(root: number, notes: readonly number[]): string {
+  const [third, fifth, seventh] = notes.map((n) => n - root)
+  return `${sungName(root).replace(/\d+$/, '')}${fifth === 6 ? 'dim' : third === 3 ? 'm' : ''}${seventh === undefined ? '' : '7'}`
+}
+const MELODY_KINDS: readonly (Option & { id: MelodyKind })[] = [
+  { id: 'steps', label: 'Short, in steps' }, { id: 'leaps', label: 'Short, with leaps' }, { id: 'minor', label: 'In minor' }, { id: 'tunes', label: 'Well-known tunes' },
+]
+
+const harmony: ExerciseDefinition = {
+  module: 'singing', id: 'voice-harmony', title: 'Sing the harmony',
+  itemsTitle: 'Harmonies', stylesTitle: 'Melodies', styles: MELODY_KINDS,
+  dimensions: [{ id: 'melody', title: 'Melody', label: (v) => MELODY_KINDS.find((k) => k.id === v)?.label ?? v }],
+  presets: [{ name: 'First steps', items: ['still', '3up'] }, { name: '3rds', items: ['3up', '3down'] }, { name: 'All', items: HARMONIES.map((h) => h.id) }],
+  defaults: { items: ['still', '3up'], styles: ['steps'], tempo: 80, tolerance: 40, anyOctave: false, guide: false, playChords: true },
+  adjustableTempo: true, showConfusions: false,
+  habits: (answers) => partHabits(answers.map((a) => ({ name: HARMONIES.find((h) => h.id === a.itemId)?.label ?? a.itemId, response: a.answerId }))),
+  catalogue: () => HARMONIES.map(({ id, label }) => ({ id, label })),
+  generate(settings, rng = Math.random) {
+    const { range = USUAL_RANGE, tolerance = 40, anyOctave = false, guide = false, playChords = true, tempo } = settings
+    checkRange(range)
+    const { id } = pick(chosen(HARMONIES, settings.items, 1), rng)
+    const kind = HARMONIES.find((h) => h.id === id)!
+    const kinds = MELODY_KINDS.filter((k) => settings.styles.includes(k.id))
+    if (kinds.length === 0) throw new Error('Choose at least one kind of melody.')
+    const own = (m: Melody) => harmonize(m, kind.voicing).map((step) => halfSteps(step, m.minor))
+    const fits = (m: Melody) => Math.max(...own(m)) - Math.min(...own(m)) <= range[1] - range[0]
+    const open = kinds.map((k) => ({ id: k.id, melodies: MELODIES[k.id].filter(fits) })).filter((k) => k.melodies.length > 0)
+    if (open.length === 0) throw new Error('These melodies are wider than your range. Choose others.')
+    const { id: melodyKind, melodies } = pick(open, rng)
+    const melody = pick(melodies, rng)
+    const [low, high] = [Math.min(...own(melody)), Math.max(...own(melody))]
+    const tonics = Array.from({ length: range[1] - high - (range[0] - low) + 1 }, (_, i) => range[0] - low + i)
+    const tonic = pick(tonics, rng)
+    let beat = 0
+    const beats = melody.notes.map((n) => { const at = beat; beat += n.beats; return { beat: at, duration: n.beats } })
+    const place = (steps: readonly number[]) => beats.map((b, i) => ({ ...b, midi: tonic + steps[i]! }))
+    let chordBeat = 0
+    const chords = melody.chords.map((c) => {
+      const [first, ...others] = chordSteps(c).map((s) => tonic + halfSteps(s, melody.minor))
+      const down = 12 * Math.floor((first! - CHORD_ROOTS) / 12)
+      const at = chordBeat
+      chordBeat += c.beats
+      const [root, ...upper] = [first!, ...others].map((n) => n - down)
+      return { beat: at, duration: c.beats, name: chordName(root!, upper), notes: [root!, ...upper] }
+    })
+    const part: SungPart = {
+      chords, playChords,
+      melody: place(melody.notes.map((n) => halfSteps(n.step, melody.minor))), own: place(own(melody)),
+      // A whole bar is counted, and then up to the first note.
+      lead: melody.beatsPerBar + (melody.pickup > 0 ? melody.beatsPerBar - melody.pickup : 0), beatsPerBar: melody.beatsPerBar,
+      tolerance, anyOctave, guide,
+    }
+    const key = sungName(tonic).replace(/-?\d+$/, '')
+    return {
+      ask: kind.ask, hint: 'Listen to both parts. Then sing yours while only the melody plays. Use headphones, or the app hears itself.',
+      itemId: kind.id, response: 'sing', options: [], answers: ['all'], part,
+      accepts: partIsRight, events: [...part.melody, ...part.own, ...chordEvents(part)], listen: true, tempo,
+      dimensions: { melody: melodyKind }, reveal: `${melody.name ? `${melody.name}, in` : 'In'} ${key} ${melody.minor ? 'minor' : 'major'}.`,
+    }
+  },
+}
+
+export const SINGING_EXERCISES: readonly ExerciseDefinition[] = [matchNote, singInterval, moveBetween, harmony]

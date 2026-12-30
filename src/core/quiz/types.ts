@@ -1,3 +1,4 @@
+import type { SungPart } from '../voice/part'
 import type { NoteEvent, SoundEvent } from '../events'
 import type { TopicKind } from '../help/topics'
 import type { DrumPart } from '../technique/drums'
@@ -25,6 +26,9 @@ export interface QuizSettings {
   range?: readonly [number, number]
   tolerance?: number
   anyOctave?: boolean
+  /** Plays the part to be sung softly as well */
+  guide?: boolean
+  playChords?: boolean
   /** How many milliseconds a clean move from one note to another may take */
   cleanMove?: number
   /** Chord shape exercises only: names of the roots that may be asked */
@@ -77,6 +81,8 @@ export interface Question {
     /** Both notes are to be sung, and the way from one to the other may take this many milliseconds. */
     move?: number
   }
+  /** A part to sing in time, while another one plays */
+  part?: SungPart
   /** Heard after a wrong answer, and with Play again from then on, in place of the question */
   after?: NoteEvent[]
   /** A rhythm to read */

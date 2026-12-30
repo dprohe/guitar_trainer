@@ -13,8 +13,8 @@
   own. **Reading** has quizzes about chords and key signatures in the treble and bass clef. Scores, tempos, goals and sessions are kept apart.
 - **Piano keyboards:** connect one by USB to see wrong keys and how early or late you are, get scores by themselves, and answer
   **Play the chord** by playing it.
-- **Voice:** choose **Voice** under **Instrument** to practice singing. Find your range, then match notes, sing intervals, and move from one note to
-  another without sliding: the app hears your voice and shows how flat or sharp you are.
+- **Voice:** choose **Voice** under **Instrument** to practice singing. Find your range, then match notes, sing intervals, move from one note to
+  another without sliding, and sing a harmony while the melody plays: the app hears your voice and shows how flat or sharp you are.
 - **Recorded drums:** drums are now recordings of real ones, also in backing tracks. Choose between Unruly Drums and the drums of MuseScore.
 - **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
 - **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro
