@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useKeyDown } from '../../ui/useKeyDown'
 import { TONES, type Tone } from '../../audio/tones'
 import type { Focus } from '../../core/quiz/focus'
 import { judge } from '../../core/quiz/common'
@@ -11,6 +12,7 @@ import { audio, errorText, repository, stopAudio } from '../../ui/services'
 import { Shortcut } from '../../ui/Shortcut'
 import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
+import { Rhythm } from '../technique/DrumStaff'
 import { QuestionBoard } from './QuestionBoard'
 
 interface Props {
@@ -73,9 +75,9 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   // it can be compared. Other questions are played once answered, to tie them to the ear.
   const playNow = question.listen || answered
   useEffect(() => {
-    audio().setTone(tone)
+    audio().setTone(exercise.neck ? 'bass' : tone)
     if (!playNow) return
-    audio().play(question.events, question.tempo).then(
+    audio().play(question.sounds ?? question.events, question.tempo).then(
       (playback) => {
         if (!playback) return
         readyAt.current ??= playback.lastOnset
@@ -83,7 +85,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       },
       (e: unknown) => setError(errorText(e)),
     )
-  }, [question, tone, playNow])
+  }, [question, tone, playNow, exercise])
 
   useEffect(() => audio().setVolume(volume), [volume])
 
@@ -102,7 +104,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   const replay = useCallback(() => {
     if (!canPlay || readyAt.current === null) return
     if (!answered) replays.current++
-    audio().play(question.events, question.tempo).then(
+    audio().play(question.sounds ?? question.events, question.tempo).then(
       (playback) => { if (playback) soundEnd.current = playback.end },
       (e: unknown) => setError(errorText(e)),
     )
@@ -147,32 +149,28 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     return () => clearTimeout(timer)
   }, [correct, autoAdvance, next])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLSelectElement || helpIsOpen()) return
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
-      const isPress = e.key === ' ' || e.key === 'Enter'
-      // Lets the fretboard be used with Tab and Enter. While drawing, Space marks and Enter checks.
-      const presses = question.response === 'shape' ? e.key === ' ' : isPress
-      if (presses && !answered && e.target instanceof HTMLElement && e.target.classList.contains('spot')) return
-      if (e.key === ' ') replay()
-      else if (e.key === 'Enter') {
-        if (answered) next()
-        else if (builds) submit(picked)
-        else return
-      } else if (e.key === 'Escape') onExit?.()
-      else {
-        const index = HOTKEYS.indexOf(e.key.toLowerCase())
-        const option = e.key.length === 1 && index >= 0 ? question.options[index] : undefined
-        if (!option) return
-        choose(option.id)
-      }
-      // Otherwise Space and Enter would also press the focused button.
-      e.preventDefault()
+  useKeyDown((e) => {
+    if (e.target instanceof HTMLSelectElement || helpIsOpen()) return
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
+    const isPress = e.key === ' ' || e.key === 'Enter'
+    // Lets the fretboard be used with Tab and Enter. While drawing, Space marks and Enter checks.
+    const presses = question.response === 'shape' ? e.key === ' ' : isPress
+    if (presses && !answered && e.target instanceof HTMLElement && e.target.classList.contains('spot')) return
+    if (e.key === ' ') replay()
+    else if (e.key === 'Enter') {
+      if (answered) next()
+      else if (builds) submit(picked)
+      else return
+    } else if (e.key === 'Escape') onExit?.()
+    else {
+      const index = HOTKEYS.indexOf(e.key.toLowerCase())
+      const option = e.key.length === 1 && index >= 0 ? question.options[index] : undefined
+      if (!option) return
+      choose(option.id)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [replay, next, choose, submit, picked, onExit, answered, question, builds])
+    // Otherwise Space and Enter would also press the focused button.
+    e.preventDefault()
+  })
 
   const mark = (id: string) =>
     !answered ? '' : question.answers.includes(id) ? 'right' : response.includes(id) ? 'wrong' : ''
@@ -216,12 +214,13 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       {question.notes && (
         <p className="notes" data-testid="notes">{question.notes.map((n, i) => <span key={i}>{n}</span>)}</p>
       )}
-      {question.board && <QuestionBoard question={question} response={response} picked={picked} onChoose={choose} />}
-      <div className="answers">
+      {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
+      {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
+      <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>
         {question.options.map((o, i) => (
           <button key={o.id} className={mark(o.id)} disabled={answered} onClick={() => choose(o.id)}
             aria-pressed={question.response === 'notes' ? (response ?? picked).includes(o.id) : undefined}>
-            {keyboard && <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd>} {o.label}
+            {keyboard && <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd>} {o.rhythm ? <span role="img" aria-label={o.label}><Rhythm part={o.rhythm} /></span> : o.label}
           </button>
         ))}
       </div>
@@ -233,14 +232,14 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
           onChange={(e) => onFocusChange(e.target.checked)} /> Ask more about weak spots</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        <label>Sound{' '}
+        {!exercise.neck && !question.sounds && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             onToneChange(e.target.value as Tone)
             e.target.blur() // gives the answer keys back to the quiz
           }}>
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-        </label>
+        </label>}
       </div></Panel>
       {error && <p role="alert" className="error">{error}</p>}
     </section>

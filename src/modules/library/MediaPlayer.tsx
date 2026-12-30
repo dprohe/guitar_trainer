@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkSection, formatTime, parseTime, type MediaItem } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { Panel } from '../../ui/Panel'
+import { useInstrument } from '../../ui/instrument'
 import { errorText, recorder, repository } from '../../ui/services'
 import { PlayerControls } from '../practice/PlayerControls'
 import { useSession, type SessionControl } from '../practice/session'
@@ -33,6 +34,7 @@ const TICK_MS = 25
 /** Moving further than this between two looks at the clock means that the player was moved by hand */
 const JUMP = 1
 export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFinished, onLickMade, session }: PlayerProps) {
+  const instrument = useInstrument()
   const practice = usePractice(profileId, item, start, onStarted)
   const { coach, speed, hasPlayed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [realRate, setRealRate] = useState<number>()
@@ -43,7 +45,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
   const [startText, setStartText] = useState(item.start === null ? '' : formatTime(item.start))
   const [endText, setEndText] = useState(item.end === null ? '' : formatTime(item.end))
   const [now, setNow] = useState(0)
-  const recording = useRecording({ profileId, module: item.kind, itemId: item.id, unit: '%', tempo: speed, playing })
+  const recording = useRecording({ profileId, module: item.kind, itemId: practice.itemId, unit: '%', tempo: speed, playing })
   const passes = useRef(0)
 
   /** Things the timer reads; they change without needing a new timer. */
@@ -220,7 +222,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
     const at = Date.now()
     repository.saveMedia({
       ...item, id: crypto.randomUUID(), kind: 'lick', title: `${item.title || 'Lick'} (${range})`,
-      start: section.from, end: section.to, parentId: item.id, createdAt: at, updatedAt: at,
+      start: section.from, end: section.to, parentId: item.id, instruments: [instrument], createdAt: at, updatedAt: at,
     }).then((lick) => onLickMade?.(lick), report)
   }
   const timesChanged = section.from !== item.start || section.to !== item.end

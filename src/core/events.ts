@@ -12,7 +12,8 @@ export interface NoteEvent {
   part?: 'bass'
 }
 
-export type DrumKind = 'kick' | 'snare' | 'hat' | 'rim'
+export type DrumKind =
+  | 'kick' | 'snare' | 'rim' | 'hat' | 'open' | 'pedal' | 'ride' | 'bell' | 'crash' | 'crash2' | 'splash' | 'china' | 'tom1' | 'tom2' | 'tom3' | 'tom4'
 
 export interface DrumEvent {
   beat: number

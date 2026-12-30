@@ -243,7 +243,7 @@ describe('activities', () => {
 
 describe('templates', () => {
   it('describes blocks', () => {
-    expect(STARTERS.find((s) => s.id === 'starter-60')!.blocks.map(describeBlock)).toEqual(['Technique: 15 min', 'Improv: 15 min', 'Songs: 30 min'])
+    expect(STARTERS.find((s) => s.id === 'starter-60')!.blocks.map((b) => describeBlock(b))).toEqual(['Technique: 15 min', 'Improv: 15 min', 'Songs: 30 min'])
     expect(describeBlock({ ...newBlock('a'), unit: 'activities', amount: 1 })).toBe('Anything: 1 activity')
     const quizzes = newBlock('a', ['ear', 'theory'])
     expect(describeBlock({ ...quizzes, skip: ['ear/pitch', 'technique/scales'] })).toBe('Ear training, Theory without Single notes: 15 min')

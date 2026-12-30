@@ -1,7 +1,8 @@
 import { memo, useEffect, useState } from 'react'
 import type { MediaItem } from '../../core/library/media'
-import { MODULES } from '../../core/quiz/modules'
-import type { Activity } from '../../core/session/activities'
+import { songIdOf } from '../../core/instrument'
+import { findExercise } from '../../core/quiz/modules'
+import { isQuiz, type Activity } from '../../core/session/activities'
 import { findPattern } from '../../core/technique/library'
 import type { Pattern } from '../../core/technique/patterns'
 import { errorText, repository } from '../../ui/services'
@@ -21,7 +22,7 @@ export const ActivityView = memo(function ActivityView({ profileId, activity, se
   const { module, itemId } = activity
   const [found, setFound] = useState<{ pattern?: Pattern; media?: MediaItem }>()
   const [error, setError] = useState('')
-  const exercise = MODULES.find((m) => m.id === module)?.exercises.find((e) => e.id === itemId)
+  const exercise = isQuiz(module) ? findExercise(itemId) : undefined
   const needsLoading = !exercise
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export const ActivityView = memo(function ActivityView({ profileId, activity, se
     let current = true
     const load = async () => {
       const next = module === 'song' || module === 'lick' || module === 'improv'
-        ? { media: (await repository.media(module)).find((m) => m.id === itemId) }
+        ? { media: (await repository.media(module)).find((m) => m.id === songIdOf(itemId)) }
         : { pattern: findPattern(itemId, await repository.customPatterns()) }
       if (!current) return
       if (Object.values(next)[0]) setFound(next as typeof found)

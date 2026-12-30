@@ -17,6 +17,8 @@ project:
         - file: theory.md
         - file: technique.md
         - file: songs.md
+        - file: bass.md
+        - file: drums.md
     - title: Everywhere
       children:
         - file: guide.md

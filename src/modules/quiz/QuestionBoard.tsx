@@ -1,10 +1,11 @@
 import { judge } from '../../core/quiz/common'
 import type { Question } from '../../core/quiz/types'
-import { midiAt, parsePosition, positionId, STRING_NAMES } from '../../core/theory/fretboard'
+import { GUITAR, parsePosition, pitchAt, positionId, type Neck } from '../../core/theory/fretboard'
 import { pitchOf } from '../../core/theory/pitches'
 import { Fretboard } from '../../ui/Fretboard'
 
 interface Props {
+  neck?: Neck | undefined
   question: Question
   response: readonly string[] | undefined
   /** What has been marked so far, when a whole chord is drawn */
@@ -12,7 +13,7 @@ interface Props {
   onChoose: (positionId: string) => void
 }
 
-export function QuestionBoard({ question, response, picked, onChoose }: Props) {
+export function QuestionBoard({ neck = GUITAR, question, response, picked, onChoose }: Props) {
   const board = question.board!
   const drawing = question.response === 'shape'
   const drawn = response ?? picked
@@ -25,11 +26,11 @@ export function QuestionBoard({ question, response, picked, onChoose }: Props) {
     return !correct && !covered && question.answers.includes(id) ? 'plain' : undefined
   }
   return (
-    <Fretboard strings={board.strings} frets={board.frets} label="Fretboard" cell={(string, fret) => {
+    <Fretboard neck={neck} strings={board.strings} frets={board.frets} label="Fretboard" cell={(string, fret) => {
       const id = positionId({ string, fret })
-      const pitch = pitchOf(midiAt({ string, fret }))
+      const pitch = pitchOf(pitchAt({ string, fret }, neck))
       const name = board.names?.[pitch.id] ?? pitch.label
-      const place = `${STRING_NAMES[string]} string, fret ${fret}`
+      const place = `${neck.names[string]} string, fret ${fret}`
       const right = response && question.response === 'board' && question.answers.includes(id)
       const wrong = response && question.response === 'board' && response.includes(id) && !right
       if (drawing) {

@@ -1,4 +1,5 @@
-import { midiAt, STRINGS } from '../theory/fretboard'
+import { GUITAR, NECKS, pitchAt, type Neck, type StringedId } from '../theory/fretboard'
+import { fingerstyle } from './fingerstyle'
 import { COMMON_ROOTS, parseDegree, parseNote, toMidi } from '../theory/notes'
 import { SCALES, type ScaleType } from '../theory/scales'
 import { buildPattern, legato, type Fingering, type Pattern } from './patterns'
@@ -7,6 +8,8 @@ export type System = 'caged' | '3nps' | '7pos'
 export type Sequence = 'straight' | 'thirds' | 'threes' | 'fours'
 
 export interface ScaleSpec {
+  /** Missing for a guitar */
+  instrument?: 'bass'
   system: System
   /** CAGED: index into CAGED_SHAPES. Others: the scale degree it starts on, from 0. */
   position: number
@@ -47,7 +50,9 @@ const PARENT_MAJOR: Record<string, number> = {
 }
 
 const mod = (n: number, m: number) => ((n % m) + m) % m
-const LOW_E = midiAt({ string: 6, fret: 0 })
+export const neckFor = (spec: Pick<ScaleSpec, 'instrument'>): Neck => NECKS[spec.instrument ?? 'guitar']
+/** Marks a scale for an instrument with strings */
+export const scaleMark = (id: StringedId): Pick<ScaleSpec, 'instrument'> => (id === 'bass' ? { instrument: id } : {})
 
 export function scaleOf(id: string): ScaleType {
   const found = SCALES.find((s) => s.id === id)
@@ -64,38 +69,42 @@ export function positionNames(system: System, scale: string): string[] {
 
 /**
  * Every scale note in one hand position. Strings are five semitones apart (four from
- * G to B), so giving each string that many frets covers every pitch exactly once.
+ * G to B on a guitar), so giving each string that many frets covers every pitch exactly once.
  */
-function inPosition(pitches: ReadonlySet<number>, lowest: number): Fingering[] {
-  return STRINGS.flatMap((string) => {
-    const reach = string === 3 ? 4 : 5
+function inPosition(pitches: ReadonlySet<number>, lowest: number, neck: Neck): Fingering[] {
+  return neck.strings.flatMap((string) => {
+    const reach = (neck.open[string - 1] ?? neck.open[string]! + 5) - neck.open[string]!
     return Array.from({ length: reach }, (_, i) => ({ string, fret: lowest + i }))
-      .filter((p) => pitches.has(midiAt(p) % 12))
+      .filter((p) => pitches.has(pitchAt(p, neck) % 12))
   })
 }
 
+type ShapeSpec = Pick<ScaleSpec, 'system' | 'position' | 'root' | 'scale' | 'instrument'>
+
 /** The notes of a scale shape, from lowest to highest. */
-export function scaleShape(spec: Pick<ScaleSpec, 'system' | 'position' | 'root' | 'scale'>): Fingering[] {
+export function scaleShape(spec: ShapeSpec): Fingering[] {
+  const neck = neckFor(spec)
+  const lowE = neck.open[neck.strings[0]!]!
   const degrees = scaleOf(spec.scale).degrees.map((d) => parseDegree(d).semitones)
   const root = toMidi(parseNote(spec.root))
-  const rootFret = mod(root - LOW_E, 12)
+  const rootFret = mod(root - lowE, 12)
   const pitches = new Set(degrees.map((d) => (root + d) % 12))
   if (spec.system === 'caged') {
     const shape = CAGED_SHAPES[spec.position]
     if (!shape) throw new Error('Unknown CAGED shape')
-    return inPosition(pitches, mod(rootFret + (PARENT_MAJOR[spec.scale] ?? 0) + shape.offset, 12))
+    return inPosition(pitches, mod(rootFret + (PARENT_MAJOR[spec.scale] ?? 0) + shape.offset, 12), neck)
   }
   if (degrees.length !== 7) throw new Error('This system needs a seven-note scale.')
   const start = degrees[spec.position]
   if (start === undefined) throw new Error('Unknown position')
-  if (spec.system === '7pos') return inPosition(pitches, mod(rootFret + start, 12))
+  if (spec.system === '7pos') return inPosition(pitches, mod(rootFret + start, 12), neck)
 
-  const first = LOW_E + mod(rootFret + start, 12)
-  const shape = Array.from({ length: 18 }, (_, i) => {
+  const first = lowE + mod(rootFret + start, 12)
+  const shape = Array.from({ length: 3 * neck.strings.length }, (_, i) => {
     const step = spec.position + i
     const midi = first - start + degrees[step % 7]! + 12 * Math.floor(step / 7)
-    const string = 6 - Math.floor(i / 3)
-    return { string, fret: midi - midiAt({ string, fret: 0 }) }
+    const string = neck.strings[Math.floor(i / 3)]!
+    return { string, fret: midi - neck.open[string]! }
   })
   const shift = shape.some((p) => p.fret < 0) ? 12 : 0
   return shape.map((p) => ({ ...p, fret: p.fret + shift }))
@@ -113,25 +122,26 @@ function sequence<T>(shape: readonly T[], kind: Sequence, first: number): T[] {
 }
 
 /** Where the lowest root sits in a shape; 0 if the shape already starts on it. */
-export function rootIndex(spec: Pick<ScaleSpec, 'system' | 'position' | 'root' | 'scale'>): number {
+export function rootIndex(spec: ShapeSpec): number {
   const root = toMidi(parseNote(spec.root)) % 12
-  return scaleShape(spec).findIndex((p) => midiAt(p) % 12 === root)
+  return scaleShape(spec).findIndex((p) => pitchAt(p, neckFor(spec)) % 12 === root)
 }
 
 const startsOnRoot = (s: ScaleSpec) => s.start === 'root' && rootIndex(s) > 0
 
 export function scalePatternId(s: ScaleSpec): string {
-  const base = ['scale', s.system, s.position, s.root, s.scale, s.sequence, s.perBeat, s.articulation]
+  const base = [...(s.instrument ? [s.instrument] : []), 'scale', s.system, s.position, s.root, s.scale, s.sequence, s.perBeat, s.articulation]
   // Left out when it changes nothing, so that one way of playing never has two histories.
   return [...base, ...(startsOnRoot(s) ? ['root'] : [])].join('|')
 }
 
 export function parseScalePatternId(id: string): ScaleSpec | undefined {
-  const [kind, system, position, root, scale, seq, perBeat, articulation, start] = id.split('|')
+  const onBass = id.startsWith('bass|')
+  const [kind, system, position, root, scale, seq, perBeat, articulation, start] = id.split('|').slice(onBass ? 1 : 0)
   if (kind !== 'scale') return undefined
   const spec = {
     system, position: Number(position), root, scale, sequence: seq, perBeat: Number(perBeat), articulation,
-    start: start ?? 'lowest',
+    start: start ?? 'lowest', ...scaleMark(onBass ? 'bass' : 'guitar'),
   } as ScaleSpec
   const known = SYSTEMS.some((s) => s.id === system) && SEQUENCES.some((s) => s.id === seq)
     && SUBDIVISIONS.some((s) => s.id === spec.perBeat) && (COMMON_ROOTS as readonly string[]).includes(spec.root)
@@ -152,6 +162,8 @@ export function scalePattern(spec: ScaleSpec): Pattern {
     ...(startsOnRoot(spec) ? ['From the root'] : []),
     ...(spec.articulation === 'legato' ? ['Hammer-ons and pull-offs'] : []),
   ].join(' · ')
-  return buildPattern(
+  const pattern = buildPattern(
     scalePatternId(spec), name, spec.articulation === 'legato' ? legato(steps) : steps, spec.perBeat)
+  const neck = neckFor(spec)
+  return neck === GUITAR ? pattern : { ...pattern, neck, notes: fingerstyle(pattern.notes) }
 }

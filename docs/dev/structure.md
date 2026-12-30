@@ -34,6 +34,17 @@ What happens when you practice a scale is typical of the rest:
 4. `AudioEngine` plays it, while `TabView.tsx` asks it for the current position to move the line.
 5. Your score goes through `Repository`, filed under the id.
 
+## Instruments
+
+`src/core/instrument.ts` lists the instruments, and a `Neck` in `src/core/theory/fretboard.ts` holds the strings of each. Everything that
+was saved before there was a choice is for guitar, and its ids have not changed. Results for bass are filed under ids that begin with
+`bass`, such as `bass|scale|…` for a pattern and `bass:` plus the id of a song. Screens learn the instrument from `useInstrument`. Anything
+that several instruments share has to use `pitchAt` with a neck, since `midiAt` is for guitar.
+
+Drums have no neck: `hasStrings` tells them apart. Their patterns hold a `DrumPart` (`src/core/technique/drums.ts`) in place of notes, and
+`engrave` decides how it is written. Where each drum goes on the staff is the user's choice, kept in a `DrumKey`, so drawing always asks
+`placeOf`. `DrumJudge` compares strokes with a part. It only gets a drum and a time, so other kinds of input can use it too.
+
 ## Timing
 
 The audio hardware keeps the time, not the screen. `src/audio/scheduler.ts` hands over every note about a second before it is

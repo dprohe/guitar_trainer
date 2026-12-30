@@ -1,9 +1,10 @@
 import type { AlphaTabApi, model } from '@coderline/alphatab'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { parseBars, type BarRange } from '../../core/library/media'
+import { parseBars, trackOf, withTrack, type BarRange } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { useNarrow, useTouch } from '../../ui/device'
 import { Panel } from '../../ui/Panel'
+import { useInstrument } from '../../ui/instrument'
 import { errorText, recorder, repository } from '../../ui/services'
 import { useSession } from '../practice/session'
 import { PlayerControls } from '../practice/PlayerControls'
@@ -12,7 +13,8 @@ import { useRecording } from '../recording/useRecording'
 import { LinkedFile } from './LinkedFile'
 import type { PlayerProps } from './MediaPlayer'
 import { PracticePanel } from './PracticePanel'
-import { bestTrack, loadAlphaTab, loadScore, trackName } from './tabFile'
+import { useDrumKey } from '../../ui/drumKey'
+import { applyDrumKey, bestTrack, loadAlphaTab, loadScore, trackName } from './tabFile'
 import { ratingOf, usePractice, usePracticeKeys } from './usePractice'
 import { VolumeSlider } from './VolumeSlider'
 
@@ -38,15 +40,16 @@ export function TabPlayer(props: PlayerProps) {
 }
 
 function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted, onFinished, onLickMade, session }: PlayerProps & { path: string }) {
+  const instrument = useInstrument()
   const practice = usePractice(profileId, item, start, onStarted)
-  const { speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
+  const { itemId, speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const box = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const [api, setApi] = useState<AlphaTabApi>()
   const [score, setScore] = useState<model.Score>()
   const [ready, setReady] = useState(false)
   const [renders, setRenders] = useState(0)
-  const [track, setTrack] = useState(item.track)
+  const [track, setTrack] = useState(trackOf(item, instrument))
   const [notation, setNotation] = useState<Notation>()
   const [mix, setMix] = useState<Mix>({ mute: [], solo: [] })
   const [metronome, setMetronome] = useState(false)
@@ -62,7 +65,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const touch = useTouch()
   const scale = useNarrow() ? 0.85 : 1
   const passes = useRef(0)
-  const recording = useRecording({ profileId, module: item.kind, itemId: item.id, unit: '%', tempo: speed, playing })
+  const recording = useRecording({ profileId, module: item.kind, itemId: practice.itemId, unit: '%', tempo: speed, playing })
   /** The next sign of movement is where a time through begins, for the recording */
   const beginning = useRef(false)
   const pause = useCallback(() => api?.pause(), [api])
@@ -82,17 +85,19 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const to = section.bars?.to
 
   // Open the file.
-  const savedTrack = useRef(item.track)
+  const { key: drumKey } = useDrumKey()
+  const savedTrack = useRef(trackOf(item, instrument))
   useEffect(() => {
     let closed = false
     let created: AlphaTabApi | undefined
     const open = async () => {
       const [at, loaded, view, savedMix, click] = await Promise.all([
         loadAlphaTab(), loadScore(path), repository.preference<Notation>(profileId, 'tabNotation', 'tab'),
-        repository.preference<Mix>(profileId, `mix/${item.id}`, { mute: [], solo: [] }),
+        repository.preference<Mix>(profileId, `mix/${itemId}`, { mute: [], solo: [] }),
         repository.preference(profileId, 'tabMetronome', false),
       ])
       if (closed) return
+      applyDrumKey(at, loaded, drumKey)
       created = new at.AlphaTabApi(box.current!, {
         core: { fontDirectory: '/font/' },
         player: {
@@ -104,7 +109,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
       created.playerReady.on(() => { if (!closed) setReady(true) })
       created.postRenderFinished.on(() => { if (!closed) setRenders((n) => n + 1) })
       setScore(loaded)
-      setTrack(savedTrack.current !== undefined && loaded.tracks[savedTrack.current] ? savedTrack.current : bestTrack(loaded))
+      setTrack(savedTrack.current !== undefined && loaded.tracks[savedTrack.current] ? savedTrack.current : bestTrack(loaded, instrument))
       setNotation(view)
       setMix(savedMix)
       setMetronome(click)
@@ -116,7 +121,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
       closed = true
       created?.destroy()
     }
-  }, [path, profileId, item.id, setError])
+  }, [path, profileId, itemId, instrument, setError, drumKey])
 
   // Show the chosen part.
   useEffect(() => {
@@ -282,11 +287,11 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const changeMix = (part: keyof Mix, index: number, on: boolean) => {
     const next = { ...mix, [part]: on ? [...mix[part], index] : mix[part].filter((i) => i !== index) }
     setMix(next)
-    repository.savePreference(profileId, `mix/${item.id}`, next).catch(report)
+    repository.savePreference(profileId, `mix/${itemId}`, next).catch(report)
   }
   const changeTrack = (index: number) => {
     setTrack(index)
-    repository.saveMedia({ ...item, track: index }).then(onItemSaved, report)
+    repository.saveMedia(withTrack(item, instrument, index)).then(onItemSaved, report)
   }
   const changeNotation = (next: Notation) => {
     setNotation(next)
@@ -301,8 +306,8 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const makeLick = () => {
     const at = Date.now()
     repository.saveMedia({
-      ...item, id: crypto.randomUUID(), kind: 'lick', title: `${item.title} (${from === to ? `bar ${from}` : `bars ${from}–${to}`})`,
-      bars: section.bars, track: track!, parentId: item.id, createdAt: at, updatedAt: at,
+      ...withTrack(item, instrument, track!), instruments: [instrument], id: crypto.randomUUID(), kind: 'lick', title: `${item.title} (${from === to ? `bar ${from}` : `bars ${from}–${to}`})`,
+      bars: section.bars, parentId: item.id, createdAt: at, updatedAt: at,
     }).then((lick) => onLickMade?.(lick), report)
   }
   const barsChanged = from !== item.bars?.from || to !== item.bars?.to

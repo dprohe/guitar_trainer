@@ -33,18 +33,21 @@ function identifyToYouTube() {
   })
 }
 
-/** Only the app itself may listen to a microphone, not the video player inside it. */
+/** Only the app itself may listen to a microphone or a drum kit, not the video player inside it. */
+// Even for plain MIDI, Electron asks for midiSysex.
+const PRIVATE = ['media', 'midi', 'midiSysex']
 function limitPermissions() {
   const own = new URL(START_URL)
   const fromApp = (url) => { try { return new URL(url).host === own.host } catch { return false } }
   session.defaultSession.setPermissionRequestHandler((_contents, permission, answer, details) => {
-    if (permission !== 'media') return answer(true)
+    if (!PRIVATE.includes(permission)) return answer(true)
+    if (permission !== 'media') return answer(fromApp(details.requestingUrl))
     if (!fromApp(details.requestingUrl) || details.mediaTypes?.includes('video')) return answer(false)
     if (process.platform !== 'darwin') return answer(true)
     // A Mac asks the user once. Without this, a refused microphone would only record silence.
     systemPreferences.askForMediaAccess('microphone').then(answer, () => answer(false))
   })
-  session.defaultSession.setPermissionCheckHandler((_contents, permission, origin) => permission !== 'media' || fromApp(origin))
+  session.defaultSession.setPermissionCheckHandler((_contents, permission, origin) => !PRIVATE.includes(permission) || fromApp(origin))
 }
 
 function openOutside({ url }) {

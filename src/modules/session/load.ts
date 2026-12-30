@@ -1,12 +1,13 @@
-import { MODULES } from '../../core/quiz/modules'
+import { resultId, type InstrumentId } from '../../core/instrument'
+import { quizModules } from '../../core/quiz/modules'
 import { buildActivities, isQuiz, type Activity } from '../../core/session/activities'
 import { duringStep, type StepRecord } from '../../core/session/record'
 import { repository } from '../../ui/services'
 
 const RATED = ['technique', 'song', 'lick', 'improv'] as const
 
-export async function loadActivities(profileId: string): Promise<Activity[]> {
-  const exercises = MODULES.flatMap((m) => m.exercises)
+export async function loadActivities(profileId: string, instrument: InstrumentId): Promise<Activity[]> {
+  const exercises = quizModules(instrument).flatMap((m) => m.exercises)
   const [attempts, ratings, plays, media, custom, sessions, goals] = await Promise.all([
     Promise.all(exercises.map(async (e) => [e.id, await repository.attempts(profileId, e.module, e.id)] as const)),
     Promise.all(RATED.map((m) => repository.ratings(profileId, m))),
@@ -15,9 +16,10 @@ export async function loadActivities(profileId: string): Promise<Activity[]> {
     repository.customPatterns(), repository.sessions(profileId), repository.goals(profileId),
   ])
   const items = media.flat()
-  const speeds = await Promise.all(items.map(async (m) =>
-    [m.id, await repository.preference(profileId, `speed/${m.id}`, 100)] as const))
+  const speeds = await Promise.all(items.map((m) => resultId(instrument, m.id)).map(async (id) =>
+    [id, await repository.preference(profileId, `speed/${id}`, 100)] as const))
   return buildActivities({
+    instrument,
     attempts: new Map(attempts), ratings: ratings.flat(), plays, media: items, custom, speeds: new Map(speeds), sessions, goals,
   }, Math.random)
 }

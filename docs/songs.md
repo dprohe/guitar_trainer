@@ -31,6 +31,15 @@ they are. If a file has moved, the app asks you to find it.
 Under **Edit or delete** you can add tags and a folder. Use `/` for folders inside folders, such as `Rock/Seventies`. Click a
 column to sort; **Last played** shows what you have not touched in a while.
 
+(instruments)=
+### Songs for each instrument
+
+Songs, Licks and Improv show what you play on the instrument chosen in the menu, and practice sessions only choose from that. What you add
+is marked for that instrument, and everything from before there was a choice is marked for guitar.
+
+To change it, choose **All instruments** next to **Show**, and tick **Guitar**, **Bass** and **Drums** in the list as you like. Click the column
+**Instrument** to sort by it. The same boxes are under **Edit or delete**.
+
 ### Lyrics, chords and other pages
 
 Under **Edit or delete** you can also add a **link to lyrics or chords**, or any other web page. It then appears below the title,

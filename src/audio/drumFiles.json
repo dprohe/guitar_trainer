@@ -1,0 +1,710 @@
+{
+ "unruly": {
+  "kick": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "kick-1a",
+      "level": 1.389
+     },
+     {
+      "file": "kick-1b",
+      "level": 1.389
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "kick-2a",
+      "level": 1.389
+     },
+     {
+      "file": "kick-2b",
+      "level": 1.389
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "kick-3a",
+      "level": 1.389
+     },
+     {
+      "file": "kick-3b",
+      "level": 1.389
+     }
+    ]
+   }
+  ],
+  "snare": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "snare-1a",
+      "level": 0.628
+     },
+     {
+      "file": "snare-1b",
+      "level": 0.591
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "snare-2a",
+      "level": 0.735
+     },
+     {
+      "file": "snare-2b",
+      "level": 0.735
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "snare-3a",
+      "level": 0.763
+     },
+     {
+      "file": "snare-3b",
+      "level": 0.751
+     }
+    ]
+   }
+  ],
+  "rim": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "rim-1a",
+      "level": 0.862
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "rim-2a",
+      "level": 0.762
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "rim-3a",
+      "level": 0.874
+     }
+    ]
+   }
+  ],
+  "hat": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "hat-1a",
+      "level": 1.137
+     },
+     {
+      "file": "hat-1b",
+      "level": 0.988
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "hat-2a",
+      "level": 0.823
+     },
+     {
+      "file": "hat-2b",
+      "level": 0.964
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "hat-3a",
+      "level": 1.03
+     },
+     {
+      "file": "hat-3b",
+      "level": 1.14
+     }
+    ]
+   }
+  ],
+  "open": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "open-1a",
+      "level": 1.474
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "open-2a",
+      "level": 2.087
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "open-3a",
+      "level": 1.762
+     }
+    ]
+   }
+  ],
+  "pedal": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "pedal-1a",
+      "level": 0.831
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "pedal-2a",
+      "level": 0.75
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "pedal-3a",
+      "level": 0.862
+     }
+    ]
+   }
+  ],
+  "ride": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "ride-1a",
+      "level": 3.333
+     },
+     {
+      "file": "ride-1b",
+      "level": 3.333
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "ride-2a",
+      "level": 3.333
+     },
+     {
+      "file": "ride-2b",
+      "level": 3.333
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "ride-3a",
+      "level": 3.333
+     },
+     {
+      "file": "ride-3b",
+      "level": 3.333
+     }
+    ]
+   }
+  ],
+  "bell": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "bell-1a",
+      "level": 2.889
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "bell-2a",
+      "level": 2.961
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "bell-3a",
+      "level": 2.258
+     }
+    ]
+   }
+  ],
+  "crash": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "crash-1a",
+      "level": 1.118
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "crash-2a",
+      "level": 1.145
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "crash-3a",
+      "level": 1.125
+     }
+    ]
+   }
+  ],
+  "crash2": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "crash2-1a",
+      "level": 1.375
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "crash2-2a",
+      "level": 1.53
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "crash2-3a",
+      "level": 1.542
+     }
+    ]
+   }
+  ],
+  "splash": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "splash-1a",
+      "level": 1.224
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "splash-2a",
+      "level": 1.291
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "splash-3a",
+      "level": 1.29
+     }
+    ]
+   }
+  ],
+  "china": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "china-1a",
+      "level": 1.111
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "china-2a",
+      "level": 1.136
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "china-3a",
+      "level": 1.159
+     }
+    ]
+   }
+  ],
+  "tom1": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "tom1-1a",
+      "level": 1.141
+     },
+     {
+      "file": "tom1-1b",
+      "level": 1.08
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "tom1-2a",
+      "level": 1.251
+     },
+     {
+      "file": "tom1-2b",
+      "level": 1.248
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "tom1-3a",
+      "level": 1.515
+     },
+     {
+      "file": "tom1-3b",
+      "level": 1.324
+     }
+    ]
+   }
+  ],
+  "tom2": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "tom2-1a",
+      "level": 1.724
+     },
+     {
+      "file": "tom2-1b",
+      "level": 1.646
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "tom2-2a",
+      "level": 1.852
+     },
+     {
+      "file": "tom2-2b",
+      "level": 1.725
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "tom2-3a",
+      "level": 1.852
+     },
+     {
+      "file": "tom2-3b",
+      "level": 1.803
+     }
+    ]
+   }
+  ],
+  "tom3": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "tom3-1a",
+      "level": 1.667
+     },
+     {
+      "file": "tom3-1b",
+      "level": 1.667
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "tom3-2a",
+      "level": 1.667
+     },
+     {
+      "file": "tom3-2b",
+      "level": 1.667
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "tom3-3a",
+      "level": 1.667
+     },
+     {
+      "file": "tom3-3b",
+      "level": 1.667
+     }
+    ]
+   }
+  ],
+  "tom4": [
+   {
+    "upTo": 0.45,
+    "takes": [
+     {
+      "file": "tom4-1a",
+      "level": 1.667
+     },
+     {
+      "file": "tom4-1b",
+      "level": 1.667
+     }
+    ]
+   },
+   {
+    "upTo": 1,
+    "takes": [
+     {
+      "file": "tom4-2a",
+      "level": 1.667
+     },
+     {
+      "file": "tom4-2b",
+      "level": 1.667
+     }
+    ]
+   },
+   {
+    "takes": [
+     {
+      "file": "tom4-3a",
+      "level": 1.667
+     },
+     {
+      "file": "tom4-3b",
+      "level": 1.667
+     }
+    ]
+   }
+  ]
+ },
+ "musescore": {
+  "kick": [
+   {
+    "takes": [
+     {
+      "file": "kick",
+      "level": 0.838
+     }
+    ]
+   }
+  ],
+  "snare": [
+   {
+    "takes": [
+     {
+      "file": "snare",
+      "level": 0.951
+     }
+    ]
+   }
+  ],
+  "rim": [
+   {
+    "takes": [
+     {
+      "file": "rim",
+      "level": 1.408
+     }
+    ]
+   }
+  ],
+  "hat": [
+   {
+    "takes": [
+     {
+      "file": "hat",
+      "level": 0.941
+     }
+    ]
+   }
+  ],
+  "open": [
+   {
+    "takes": [
+     {
+      "file": "open",
+      "level": 2.322
+     }
+    ]
+   }
+  ],
+  "pedal": [
+   {
+    "takes": [
+     {
+      "file": "pedal",
+      "level": 1.068
+     }
+    ]
+   }
+  ],
+  "ride": [
+   {
+    "takes": [
+     {
+      "file": "ride",
+      "level": 1.539
+     }
+    ]
+   }
+  ],
+  "bell": [
+   {
+    "takes": [
+     {
+      "file": "bell",
+      "level": 2.508
+     }
+    ]
+   }
+  ],
+  "crash": [
+   {
+    "takes": [
+     {
+      "file": "crash",
+      "level": 1.175
+     }
+    ]
+   }
+  ],
+  "crash2": [
+   {
+    "takes": [
+     {
+      "file": "crash2",
+      "level": 1.164
+     }
+    ]
+   }
+  ],
+  "splash": [
+   {
+    "takes": [
+     {
+      "file": "splash",
+      "level": 1.296
+     }
+    ]
+   }
+  ],
+  "china": [
+   {
+    "takes": [
+     {
+      "file": "china",
+      "level": 1.344
+     }
+    ]
+   }
+  ],
+  "tom1": [
+   {
+    "takes": [
+     {
+      "file": "tom1",
+      "level": 1.984
+     }
+    ]
+   }
+  ],
+  "tom2": [
+   {
+    "takes": [
+     {
+      "file": "tom2",
+      "level": 1.852
+     }
+    ]
+   }
+  ],
+  "tom3": [
+   {
+    "takes": [
+     {
+      "file": "tom3",
+      "level": 1.667
+     }
+    ]
+   }
+  ],
+  "tom4": [
+   {
+    "takes": [
+     {
+      "file": "tom4",
+      "level": 1.667
+     }
+    ]
+   }
+  ]
+ }
+}

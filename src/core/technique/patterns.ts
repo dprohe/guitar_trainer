@@ -1,5 +1,6 @@
-import { midiAt } from '../theory/fretboard'
+import { GUITAR, pitchAt, type Neck } from '../theory/fretboard'
 import type { LoopPass, SoundEvent } from '../events'
+import { drumEvents, type DrumPart } from './drums'
 
 export interface TabNote {
   beat: number
@@ -9,8 +10,8 @@ export interface TabNote {
   /** Set when the note is hammered on or pulled off instead of picked */
   slur?: 'h' | 'p'
   stroke?: 'down' | 'up'
-  /** Of the picking hand: thumb, index, middle or ring finger */
-  finger?: 'p' | 'i' | 'm' | 'a'
+  /** Of the picking hand: thumb, index, middle or ring finger. On bass, T is a slap with the thumb and P a pop. */
+  finger?: 'p' | 'i' | 'm' | 'a' | 'T' | 'P'
   /** The string is hit but does not ring */
   muted?: boolean
   /** Seconds after the beat, for a pick that crosses the strings */
@@ -27,9 +28,17 @@ export interface Pattern {
   bars: number
   notes: readonly TabNote[]
   defaultTempo: number
+  /** What it is played on; missing for a guitar */
+  neck?: Neck
+  /** For drums, in place of the notes */
+  drums?: DrumPart
+  /** A tip for playing it */
+  about?: string
   /** Names to show above the tab */
   chords?: readonly { beat: number; name: string }[]
 }
+
+export const neckOf = (pattern: Pattern) => pattern.neck ?? GUITAR
 
 export type Fingering = { string: number; fret: number; slur?: 'h' | 'p' }
 
@@ -67,7 +76,8 @@ export function patternPass(pattern: Pattern, tempo: number, countIn: boolean): 
     beat, click: beat % pattern.beatsPerBar === 0 ? 'accent' : 'beat', ...(beat < lead ? { countIn: true } : {}),
   }))
   const notes = pattern.notes.map((n): SoundEvent => ({
-    beat: lead + n.beat + ((n.after ?? 0) * tempo) / 60, ...(n.muted ? { muted: true } : {}), duration: n.duration, midi: midiAt(n), ...(n.slur ? { gain: SLUR_GAIN } : n.gain ? { gain: n.gain } : {}),
+    beat: lead + n.beat + ((n.after ?? 0) * tempo) / 60, ...(n.muted ? { muted: true } : {}), duration: n.duration, midi: pitchAt(n, neckOf(pattern)), ...(n.slur ? { gain: SLUR_GAIN } : n.gain ? { gain: n.gain } : {}),
   }))
-  return { events: [...clicks, ...notes], beats, lead, tempo }
+  const drums = pattern.drums ? drumEvents(pattern.drums, tempo, beats - lead).map((e) => ({ ...e, beat: lead + e.beat })) : []
+  return { events: [...clicks, ...notes, ...drums], beats, lead, tempo }
 }

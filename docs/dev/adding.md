@@ -14,6 +14,8 @@ its explanation in `src/core/help/text.ts`; notes and sound are worked out from 
 
 - **A fixed exercise,** like the spiders: add it to a group in `src/core/technique/exercises.ts`. A new group gets its own
   section, with progress, and practice sessions can choose it.
+- **A drum exercise:** add it to `src/core/technique/drumExercises.ts`, with a line for each drum, such as `HH: 'xxxxxxxx', SD: '..x...x.'`.
+- **A bass exercise:** add a line to `src/core/technique/bass.ts`, written as strings and frets, such as `E3T hE5 D5P .`.
 - **A picking pattern or a strum:** add it to `PICKINGS` in `fingerpicking.ts`, or to `STRUMS_READY` in `strumming.ts`. Picking
   patterns also need an explanation in `text.ts`.
 - **Something with choices of its own:** `fingerpicking.ts` and `PickPicker.tsx` are a good example to follow. It needs an id that

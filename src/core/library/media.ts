@@ -1,4 +1,5 @@
 import type { Backing } from '../backing/backing'
+import { INSTRUMENTS, type ForInstrument, type InstrumentId } from '../instrument'
 
 export type MediaKind = 'song' | 'lick' | 'improv'
 
@@ -38,8 +39,12 @@ export interface MediaItem {
   end: number | null
   /** For tabs, the bars to play (first is 1) in place of times; null or missing means all */
   bars?: BarRange | null
-  /** For tabs, the part that is shown */
+  /** What the user plays it on. Missing on everything from before there was a choice, which is for guitar. */
+  instruments?: readonly InstrumentId[]
+  /** For tabs, the part that is shown on guitar */
   track?: number
+  /** The same for other instruments */
+  tracks?: Partial<Record<InstrumentId, number>>
   reference?: Reference | null
   /** The song a lick was taken from */
   parentId?: string
@@ -49,7 +54,19 @@ export interface MediaItem {
   deleted?: boolean
 }
 
-export interface Setlist {
+const instrumentsOf = (item: MediaItem) => item.instruments ?? ['guitar']
+export const isFor = (item: MediaItem, instrument: InstrumentId) => instrumentsOf(item).includes(instrument)
+/** At least one always stays. */
+export function setFor(item: MediaItem, instrument: InstrumentId, on: boolean): MediaItem {
+  const instruments = INSTRUMENTS.map((i) => i.id).filter((id) => (id === instrument ? on : isFor(item, id)))
+  return instruments.length > 0 ? { ...item, instruments } : item
+}
+
+export const trackOf = (item: MediaItem, instrument: InstrumentId) => (instrument === 'guitar' ? item.track : item.tracks?.[instrument])
+export const withTrack = (item: MediaItem, instrument: InstrumentId, track: number): MediaItem =>
+  (instrument === 'guitar' ? { ...item, track } : { ...item, tracks: { ...item.tracks, [instrument]: track } })
+
+export interface Setlist extends ForInstrument {
   id: string
   name: string
   itemIds: string[]
@@ -186,9 +203,11 @@ export interface MediaRow {
   score: number | null
 }
 
-export type SortKey = 'title' | 'artist' | 'genre' | 'bpm' | 'lastPlayed' | 'speed' | 'score'
+export type SortKey = 'instrument' | 'title' | 'artist' | 'genre' | 'bpm' | 'lastPlayed' | 'speed' | 'score'
 
 export interface View {
+  /** Everything if missing */
+  instrument?: InstrumentId | undefined
   folder: string
   search: string
   tag: string
@@ -200,6 +219,7 @@ export interface View {
 export function visibleRows(rows: readonly MediaRow[], view: View): MediaRow[] {
   const words = view.search.toLowerCase().split(/\s+/).filter(Boolean)
   const found = rows.filter(({ item }) => {
+    if (view.instrument && !isFor(item, view.instrument)) return false
     if (words.length === 0 && !view.tag) return item.folder === view.folder
     const text = [item.title, item.artist, item.genre, item.folder, ...item.tags].join(' ').toLowerCase()
     return isInside(item.folder, view.folder) && words.every((w) => text.includes(w))
@@ -208,6 +228,8 @@ export function visibleRows(rows: readonly MediaRow[], view: View): MediaRow[] {
   const value = (r: MediaRow): string | number | null => {
     switch (view.sort) {
       case 'title': case 'artist': case 'genre': return r.item[view.sort] || null
+      // In the order of the list of instruments, and what is for several of them in between
+      case 'instrument': return INSTRUMENTS.map((i) => (isFor(r.item, i.id) ? 'a' : 'b')).join('')
       case 'bpm': return r.item.bpm
       default: return r[view.sort]
     }

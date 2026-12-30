@@ -1,5 +1,7 @@
 import { EAR_EXERCISES } from './ear'
-import { FRETBOARD_EXERCISES } from './fretboard'
+import type { InstrumentId } from '../instrument'
+import { BASS_FRETBOARD_EXERCISES, FRETBOARD_EXERCISES } from './fretboard'
+import { RHYTHM_EXERCISES } from './rhythm'
 import { THEORY_EXERCISES } from './theory'
 import type { ExerciseDefinition } from './types'
 
@@ -14,3 +16,17 @@ export const MODULES: readonly ModuleDefinition[] = [
   { id: 'fretboard', title: 'Fretboard', exercises: FRETBOARD_EXERCISES },
   { id: 'theory', title: 'Theory', exercises: THEORY_EXERCISES },
 ]
+
+/** Chord shapes are for guitar. Ear training and the rest of theory are the same for everyone, and so are their results. */
+const GUITAR_ONLY = ['theory-name-shape', 'theory-draw-shape']
+const BASS_MODULES: readonly ModuleDefinition[] = MODULES.map((m) => ({
+  ...m, exercises: m.id === 'fretboard' ? BASS_FRETBOARD_EXERCISES : m.exercises.filter((e) => !GUITAR_ONLY.includes(e.id)),
+}))
+/** Drums have no notes to name, so they have only this. */
+const DRUM_MODULES: readonly ModuleDefinition[] = [{ id: 'rhythm', title: 'Rhythm', exercises: RHYTHM_EXERCISES }]
+const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guitar: MODULES, bass: BASS_MODULES, drums: DRUM_MODULES }
+export const quizModules = (instrument: InstrumentId) => BY_INSTRUMENT[instrument]
+
+/** Any exercise by its id, whatever it is for */
+export const findExercise = (id: string): ExerciseDefinition | undefined =>
+  Object.values(BY_INSTRUMENT).flat().flatMap((m) => m.exercises).find((e) => e.id === id)

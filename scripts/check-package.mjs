@@ -23,7 +23,7 @@ try {
   const facts = await app.evaluate(({ app }) => ({ name: app.getName(), version: app.getVersion(), packaged: app.isPackaged, arch: process.arch }))
   // Saved progress is found by this name: in %APPDATA%\guitar-trainer, or ~/Library/Application Support/guitar-trainer.
   if (facts.name !== name || facts.version !== version || !facts.packaged) throw new Error(`Unexpected app: ${JSON.stringify(facts)}`)
-  const sizes = await page.evaluate(() => Promise.all(['/licenses.txt', '/soundfont/sonivox.sf3', '/font/Bravura.woff2']
+  const sizes = await page.evaluate(() => Promise.all(['/licenses.txt', '/soundfont/sonivox.sf3', '/font/Bravura.woff2', '/drums/unruly/crash-2a.ogg', '/drums/musescore/crash.ogg']
     .map(async (url) => { const r = await fetch(url); return r.ok ? (await r.arrayBuffer()).byteLength : 0 })))
   if (sizes.some((s) => s < 5000)) throw new Error(`Files are missing: ${sizes.join(', ')}`)
   await page.getByRole('button', { name: /▾/ }).click()

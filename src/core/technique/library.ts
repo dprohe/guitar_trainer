@@ -1,3 +1,6 @@
+import type { InstrumentId } from '../instrument'
+import { BASS_EXERCISES } from './bass'
+import { DRUM_EXERCISES } from './drumExercises'
 import { chordChangePattern, COMMON_CHANGES, parseChordChangeId } from './chordChanges'
 import { customToPattern, type CustomPattern } from './customPattern'
 import { TECHNIQUE_EXERCISES } from './exercises'
@@ -7,10 +10,10 @@ import { parseScalePatternId, scalePattern } from './scalePatterns'
 import { parseStrumId, STRUM_EXERCISES, strumPattern } from './strumming'
 
 /** Groups of exercises without a picker of their own */
-export const PLAIN_EXERCISES = TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES && g !== PICK_EXERCISES)
+const PLAIN_EXERCISES = TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES && g !== PICK_EXERCISES)
 
 /** Every part of Technique that has patterns. Saved sessions refer to these ids, so they must not change. */
-export const PATTERN_SECTIONS: readonly { id: string; title: string }[] = [
+const PATTERN_SECTIONS: readonly { id: string; title: string }[] = [
   { id: 'scales', title: 'Scales' },
   { id: 'chords', title: 'Chord changes' },
   { id: 'strumming', title: STRUM_EXERCISES.title },
@@ -18,6 +21,24 @@ export const PATTERN_SECTIONS: readonly { id: string; title: string }[] = [
   ...PLAIN_EXERCISES.map((g) => ({ id: g.title, title: g.title })),
   { id: 'custom', title: 'Your patterns' },
 ]
+const BASS_SECTIONS: typeof PATTERN_SECTIONS = [
+  { id: 'scales', title: 'Scales' }, ...BASS_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
+]
+const DRUM_SECTIONS: typeof PATTERN_SECTIONS = [
+  ...DRUM_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
+]
+const BY_INSTRUMENT = {
+  guitar: { sections: PATTERN_SECTIONS, all: TECHNIQUE_EXERCISES, plain: PLAIN_EXERCISES },
+  bass: { sections: BASS_SECTIONS, all: BASS_EXERCISES, plain: BASS_EXERCISES },
+  drums: { sections: DRUM_SECTIONS, all: DRUM_EXERCISES, plain: DRUM_EXERCISES },
+}
+export const sectionsFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].sections
+/** Ready-made exercises, which practice sessions can choose from */
+export const exercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].all
+/** Those that are listed in a section of their own */
+export const plainExercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].plain
+
+const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES]
 
 /** The part of Technique that a pattern belongs to: one with a picker of its own, or the title of a group of exercises */
 export function sectionOf(id: string): string | undefined {
@@ -26,7 +47,7 @@ export function sectionOf(id: string): string | undefined {
   if (parseStrumId(id)) return 'strumming'
   if (parsePickId(id)) return 'picking'
   if (id.startsWith('custom|')) return 'custom'
-  return TECHNIQUE_EXERCISES.find((g) => g.patterns.some((p) => p.id === id))?.title
+  return READY.find((g) => g.patterns.some((p) => p.id === id))?.title
 }
 
 /** Finds the pattern behind a saved id, or undefined if it no longer exists. */
@@ -41,5 +62,5 @@ export function findPattern(id: string, custom: readonly CustomPattern[]): Patte
   if (picking) return pickPattern(picking)
   const own = custom.find((c) => `custom|${c.id}` === id && !c.deleted)
   if (own) return customToPattern(own)
-  return TECHNIQUE_EXERCISES.flatMap((g) => g.patterns).find((p) => p.id === id)
+  return READY.flatMap((g) => g.patterns).find((p) => p.id === id)
 }

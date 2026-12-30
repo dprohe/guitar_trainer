@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { CustomPattern } from '../../core/technique/customPattern'
+import { choiceKey, hasStrings, instrumentOf, playedOn, type InstrumentId } from '../../core/instrument'
+import { emptyPattern, type CustomPattern } from '../../core/technique/customPattern'
 import { COMMON_CHANGES } from '../../core/technique/chordChanges'
-import { findPattern, PATTERN_SECTIONS, PLAIN_EXERCISES, sectionOf } from '../../core/technique/library'
+import { findPattern, plainExercisesFor, sectionOf, sectionsFor } from '../../core/technique/library'
 import type { PickSpec } from '../../core/technique/fingerpicking'
 import type { Pattern } from '../../core/technique/patterns'
 import type { StrumSpec } from '../../core/technique/strumming'
-import type { ScaleSpec } from '../../core/technique/scalePatterns'
+import { scaleMark, type ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
 import { SectionPicker } from '../../ui/SectionPicker'
+import { useInstrument } from '../../ui/instrument'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { Tuner } from '../tuner/Tuner'
 import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
+import { KitScreen } from './KitScreen'
+import { DrumKeyEditor } from './DrumKeyEditor'
 import { Metronome } from './Metronome'
-import { emptyPattern, PatternEditor } from './PatternEditor'
+import { PatternEditor } from './PatternEditor'
 import { PatternScreen } from './PatternScreen'
 import { FIRST_PICK, PickPicker } from './PickPicker'
 import { FIRST_SCALE, ScalePicker } from './ScalePicker'
@@ -29,23 +33,25 @@ const RECENT = 8
 
 /** Only there once something was rated */
 const CONTINUE = { id: 'continue', title: 'Continue' }
-const SECTIONS = [
-  ...PATTERN_SECTIONS,
+const allSections = (instrument: InstrumentId) => [
+  ...sectionsFor(instrument),
   { id: 'metronome', title: 'Metronome' },
-  { id: 'tuner', title: 'Tuner' },
+  ...(hasStrings(instrument) ? [{ id: 'tuner', title: 'Tuner' }] : [{ id: 'drumkey', title: 'Drum key' }, { id: 'kit', title: 'Electronic kit' }]),
 ]
 
-async function loadLibrary(profileId: string) {
-  const [custom, ratings, scale, chords, strum, strums, picking] = await Promise.all([
+async function loadLibrary(profileId: string, instrument: InstrumentId) {
+  const [allCustom, ratings, scale, chords, strum, strums, picking] = await Promise.all([
     repository.customPatterns(), repository.ratings(profileId, 'technique'),
-    repository.preference<Partial<ScaleSpec>>(profileId, 'scalePicker', {}),
+    repository.preference<Partial<ScaleSpec>>(profileId, choiceKey(instrument, 'scalePicker'), {}),
     repository.preference<Partial<ChordChoice>>(profileId, 'chordPicker', {}),
     repository.preference<Partial<StrumSpec>>(profileId, 'strumPicker', {}), repository.strums(),
     repository.preference<Partial<PickSpec>>(profileId, 'pickPicker', {}),
   ])
+  const custom = allCustom.filter((c) => instrumentOf(c) === instrument)
   const scoresOf = new Map<string, typeof ratings>()
   for (const r of ratings) scoresOf.set(r.itemId, [...(scoresOf.get(r.itemId) ?? []).slice(-4), r])
   const rated = (await Promise.all([...scoresOf].map(async ([id, last]): Promise<Rated[]> => {
+    if (!id.startsWith('custom|') && playedOn(id) !== instrument) return []
     const pattern = findPattern(id, custom)
     if (!pattern) return []
     return [{
@@ -53,7 +59,7 @@ async function loadLibrary(profileId: string) {
       tempo: await repository.preference(profileId, `tempo/${id}`, pattern.defaultTempo),
     }]
   }))).flat().sort((a, b) => b.at - a.at)
-  return { custom, rated, scale: { ...FIRST_SCALE, ...scale }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums, picking: { ...FIRST_PICK, ...picking } }
+  return { custom, rated, scale: { ...FIRST_SCALE, ...scale, ...(hasStrings(instrument) ? scaleMark(instrument) : {}) }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums, picking: { ...FIRST_PICK, ...picking } }
 }
 
 function PatternTable({ rows, onOpen }: { rows: readonly Rated[]; onOpen: (pattern: Pattern) => void }) {
@@ -75,6 +81,7 @@ function PatternTable({ rows, onOpen }: { rows: readonly Rated[]; onOpen: (patte
 }
 
 export function TechniqueScreen({ profileId }: { profileId: string }) {
+  const instrument = useInstrument()
   const [section, setSection] = useState<string>()
   const [library, setLibrary] = useState<Awaited<ReturnType<typeof loadLibrary>>>()
   const [view, setView] = useState<'practice' | 'progress'>('practice')
@@ -83,12 +90,12 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   const [error, setError] = useState('')
 
   const reload = useCallback(() => {
-    loadLibrary(profileId).then((loaded) => {
+    loadLibrary(profileId, instrument).then((loaded) => {
       setLibrary(loaded)
       // Chosen once, so that the first score does not lead away from the section it was given in.
-      setSection((chosen) => chosen ?? (loaded.rated.length > 0 ? CONTINUE : SECTIONS[0]!).id)
+      setSection((chosen) => chosen ?? (loaded.rated.length > 0 ? CONTINUE : allSections(instrument)[0]!).id)
     }, (e: unknown) => setError(errorText(e)))
-  }, [profileId])
+  }, [profileId, instrument])
   useEffect(() => {
     reload()
     return stopAudio
@@ -103,7 +110,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
     }
   }
   const openScale = (id: string, spec: ScaleSpec) => {
-    repository.savePreference(profileId, 'scalePicker', spec).catch((e: unknown) => setError(errorText(e)))
+    repository.savePreference(profileId, choiceKey(instrument, 'scalePicker'), spec).catch((e: unknown) => setError(errorText(e)))
     show(id)
   }
   const openChords = (id: string, choice: ChordChoice) => {
@@ -129,13 +136,13 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   if (open) return <PatternScreen key={open.pattern.id} profileId={profileId} pattern={open.pattern} showProgress={open.progress} onBack={back} />
   if (editing) return <PatternEditor start={editing.pattern} isNew={editing.isNew} onDone={back} />
   if (!library) return <p>Loading…</p>
-  const sections = library.rated.length > 0 ? [CONTINUE, ...SECTIONS] : SECTIONS
+  const sections = library.rated.length > 0 ? [CONTINUE, ...allSections(instrument)] : allSections(instrument)
   // Continue goes away when the last score is deleted.
   const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
-  const hasProgress = !['continue', 'metronome', 'tuner'].includes(current)
+  const hasProgress = !['continue', 'metronome', 'tuner', 'drumkey', 'kit'].includes(current)
   /** The section whose patterns are there to choose from */
   const choosing = hasProgress && view === 'progress' ? undefined : current
-  const exercises = PLAIN_EXERCISES.find((g) => g.title === choosing)
+  const exercises = plainExercisesFor(instrument).find((g) => g.title === choosing)
   const rated = library.rated.filter((r) => sectionOf(r.pattern.id) === current)
   return (
     <>
@@ -158,6 +165,8 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       )}
       {current === 'metronome' && <Metronome profileId={profileId} />}
       {current === 'tuner' && <Tuner profileId={profileId} />}
+      {current === 'kit' && <section><KitScreen /></section>}
+      {current === 'drumkey' && <section><DrumKeyEditor /></section>}
       {current === 'continue' && (
         <section>
           <PatternTable rows={library.rated.slice(0, RECENT)} onOpen={(pattern) => setOpen({ pattern })} />
@@ -198,7 +207,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
                 <button aria-label={`Edit ${c.name}`} onClick={() => setEditing({ pattern: c, isNew: false })}>Edit</button>
               </span>
             ))}
-            <button onClick={() => setEditing({ pattern: emptyPattern(), isNew: true })}>New pattern</button>
+            <button onClick={() => setEditing({ pattern: emptyPattern(instrument), isNew: true })}>New pattern</button>
           </div>
         </section>
       )}

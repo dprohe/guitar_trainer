@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import type { InstrumentId } from '../../core/instrument'
 import {
   cleanTags, formatTime, parseTime, parseWebLink, parseYouTube, youTubeLink, type MediaItem, type MediaKind,
 } from '../../core/library/media'
@@ -8,6 +9,7 @@ import { DeleteButton } from '../../ui/DeleteButton'
 import { tidyCopies } from '../../ui/files'
 import { errorText, repository } from '../../ui/services'
 import { isPhone } from '../../ui/syncDevice'
+import { InstrumentChecks } from './InstrumentChecks'
 import { BackingFields } from '../backing/BackingFields'
 
 interface Props {
@@ -19,8 +21,8 @@ interface Props {
   onDeleted?: () => void
 }
 
-export const emptyItem = (kind: MediaKind, folder: string): MediaItem => ({
-  id: crypto.randomUUID(), kind, title: '', artist: '', genre: '', tags: [], folder, bpm: null,
+export const emptyItem = (kind: MediaKind, folder: string, instrument: InstrumentId): MediaItem => ({
+  id: crypto.randomUUID(), kind, title: '', artist: '', genre: '', tags: [], folder, bpm: null, instruments: [instrument],
   source: { type: 'youtube', videoId: '' }, start: null, end: null, createdAt: Date.now(), updatedAt: 0,
 })
 
@@ -32,6 +34,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
     from: start.start === null ? '' : formatTime(start.start), to: start.end === null ? '' : formatTime(start.end),
     reference: start.reference?.url ?? '',
   })
+  const [marked, setMarked] = useState(start)
   const [openReference, setOpenReference] = useState(start.reference?.open ?? false)
   const [backing, setBacking] = useState(source.type === 'backing' ? source.backing : undefined)
   const [error, setError] = useState('')
@@ -63,7 +66,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
       // A name made from the chords keeps up with them.
       const automatic = backing && (!text.title.trim() || (source.type === 'backing' && text.title === backingTitle(source.backing)))
       onSaved(await repository.saveMedia({
-        ...start, source: link ? { type: 'youtube', videoId: link.videoId } : backing ? { type: 'backing', backing } : source,
+        ...marked, source: link ? { type: 'youtube', videoId: link.videoId } : backing ? { type: 'backing', backing } : source,
         title: automatic ? backingTitle(backing) : text.title, artist: text.artist.trim(),
         genre: text.genre.trim(), tags: cleanTags(text.tags), folder: text.folder, bpm,
         start: parseTime(text.from) ?? (isNew && link ? link.start : null), end: parseTime(text.to),
@@ -91,6 +94,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
         {hasTimes && field('to', 'Play to', 'end')}
         {field('reference', 'Link to lyrics or chords', 'optional')}
       </div>
+      <div className="row">Played on: <InstrumentChecks item={marked} onChange={setMarked} /></div>
       {text.reference.trim() && !isPhone() && (
         <label className="line"><input type="checkbox" checked={openReference} onChange={(e) => setOpenReference(e.target.checked)} />{' '}
           Open this link in the browser when it starts playing</label>

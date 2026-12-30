@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useKeyDown } from '../../ui/useKeyDown'
 import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { parsePickId } from '../../core/technique/fingerpicking'
-import { patternPass, type Pattern } from '../../core/technique/patterns'
+import { rate as rateDrums, type PassScore } from '../../core/technique/drumJudge'
+import { neckOf, patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
 import { parseStrumId } from '../../core/technique/strumming'
-import { midiAt } from '../../core/theory/fretboard'
+import { GUITAR, pitchAt } from '../../core/theory/fretboard'
+import { DrumSounds } from '../../ui/DrumSounds'
 import { Panel } from '../../ui/Panel'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import { MIN_PLAY_SECONDS } from '../library/usePractice'
@@ -19,6 +22,9 @@ import { RatingRow } from '../practice/RatingRow'
 import { RecordingPanel } from '../recording/RecordingPanel'
 import { useRecording } from '../recording/useRecording'
 import { ChordBoxes } from './ChordBox'
+import { DrumKeyEditor } from './DrumKeyEditor'
+import { DrumLegend } from './DrumStaff'
+import { useDrumPads } from './useDrumPads'
 import { ScaleNeck } from './ScaleNeck'
 import { StrumView } from './StrumGrid'
 import { TabView } from './TabView'
@@ -40,6 +46,17 @@ interface Props {
 }
 
 const position = () => currentAudio()?.position() ?? null
+
+/** Explains only the letters that are there */
+const bassLegend = ({ notes }: Pattern) => [
+  notes.some((n) => n.finger === 'i' || n.finger === 'm') && 'i: index finger',
+  notes.some((n) => n.finger === 'm') && 'm: middle finger',
+  notes.some((n) => n.finger === 'T') && 'T: slap with the thumb',
+  notes.some((n) => n.finger === 'P') && 'P: pop',
+  notes.some((n) => n.slur === 'h') && 'h: hammer-on',
+  notes.some((n) => n.slur === 'p') && 'p: pull-off',
+  notes.some((n) => n.muted) && '×: ghost note, muted with the other hand',
+].filter(Boolean).join(' · ')
 
 export function Player({ profileId, pattern, start, session }: Props) {
   const [coach] = useState(() => new TempoCoach(start.tempo, start.auto, start.scores))
@@ -112,7 +129,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
     control.current?.onPlay()
     let lastTempo: number | null = null
     try {
-      audio().setTone(tone)
+      audio().setTone(neckOf(pattern) === GUITAR ? tone : 'bass')
       const started = await audio().loop(() => {
         record(coach.settle())
         if (control.current?.due) return null
@@ -120,7 +137,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         const countIn = coach.tempo !== lastTempo
         lastTempo = coach.tempo
         return patternPass(pattern, coach.tempo, countIn)
-      }, pattern.notes.map((n) => ({ midi: midiAt(n), ...(n.muted ? { muted: true } : {}) })), stop)
+      }, [...pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), ...(pattern.drums?.hits ?? [])], stop)
       if (!started) setPlaying(false)
     } catch (e) {
       setPlaying(false)
@@ -128,7 +145,11 @@ export function Player({ profileId, pattern, start, session }: Props) {
     }
   }, [coach, pattern, record, tone, stop, control])
 
-  useEffect(() => { if (playing) audio().setAudible({ notes, clicks }) }, [playing, notes, clicks])
+  useEffect(() => {
+    if (!playing) return
+    audio().setAudible({ notes, clicks })
+    audio().setBand({ bass: 1, drums: Number(notes) })
+  }, [playing, notes, clicks])
   useEffect(() => audio().setVolume(volume), [volume])
 
   useEffect(() => {
@@ -155,28 +176,38 @@ export function Player({ profileId, pattern, start, session }: Props) {
     setMessage(playing ? `Changing to ${next} BPM on the next repeat` : '')
   }
 
+  /** This time through has a score from the user, which counts instead of the automatic one. */
+  const byHand = useRef(false)
   const rate = useCallback((score: number) => {
     if (!hasPlayed) return
+    byHand.current = playing
     setMessage('')
     coach.rate(score)
     if (playing) setPending(score)
     else record(coach.settle())
   }, [coach, hasPlayed, playing, record])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
-      const score = keys[e.code]
-      if (e.code === 'Space') {
-        if (playing) stop()
-        else void play()
-      } else if (score !== undefined) rate(score)
-      else return
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [keys, playing, play, stop, rate])
+  const scorePass = useCallback((passScore: PassScore, playedAt: number) => {
+    // The first time through after a change of tempo was begun at the old one, and does not count for the new.
+    const scored = byHand.current
+    byHand.current = false
+    if (scored || coach.pending !== null || playedAt !== coach.tempo) return
+    setMessage('')
+    coach.rate(rateDrums(passScore))
+    record(coach.settle())
+  }, [coach, record])
+  const pads = useDrumPads(pattern, playing, position, scorePass)
+  useKeyDown((e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
+    if (pads.onKey(e)) return
+    const score = keys[e.code]
+    if (e.code === 'Space') {
+      if (playing) stop()
+      else void play()
+    } else if (score !== undefined) rate(score)
+    else return
+    e.preventDefault()
+  })
 
   const changeAuto = (next: AutoTempo) => {
     coach.auto = next
@@ -198,10 +229,11 @@ export function Player({ profileId, pattern, start, session }: Props) {
       <RecordingPanel recording={recording} name={pattern.name} playing={playing} />
       <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
-        <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> Play the notes</label>
+        <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : 'Play the notes'}</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        <label>Sound{' '}
+        {pattern.drums && <DrumSounds />}
+        {!pattern.drums && neckOf(pattern) === GUITAR && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             stop()
             setTone(e.target.value as Tone)
@@ -210,10 +242,15 @@ export function Player({ profileId, pattern, start, session }: Props) {
           }}>
             {TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-        </label>
+        </label>}
       </div></Panel>
+      {pattern.about && <p>{pattern.about}</p>}
       {shapes && shapes.length > 0 && <ChordBoxes shapes={shapes} />}
       {strum ? <StrumView pattern={pattern} strumming={strum} position={position} /> : <TabView pattern={pattern} position={position} />}
+      {neckOf(pattern) !== GUITAR && <p className="hint">{bassLegend(pattern)}</p>}
+      {pattern.drums && <DrumLegend part={pattern.drums} />}
+      {pattern.drums && <Panel id="drum-key" title="Change where drums are written" open={false}><DrumKeyEditor /></Panel>}
+      {pads.panel}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

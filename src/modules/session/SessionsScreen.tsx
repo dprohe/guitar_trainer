@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { markFor, type InstrumentId } from '../../core/instrument'
 import type { Activity } from '../../core/session/activities'
 import type { Step } from '../../core/session/plan'
 import { totalSeconds, type SessionRecord } from '../../core/session/record'
 import { DEFAULT_WEIGHTS, describeBlock, newBlock, type SessionTemplate } from '../../core/session/template'
 import { dayKey } from '../../core/stats/stats'
 import { DeleteButton } from '../../ui/DeleteButton'
+import { useInstrument } from '../../ui/instrument'
 import { errorText, repository } from '../../ui/services'
 import { Calendar } from './Calendar'
 import { loadActivities, minutes } from './load'
@@ -27,21 +29,22 @@ type Place =
   | { at: 'run'; name: string; steps: Step[] }
   | { at: 'finished'; id: string | undefined }
 
-const load = async (profileId: string) => {
+const load = async (profileId: string, instrument: InstrumentId) => {
   const [templates, history, activities] = await Promise.all([
-    repository.templates(), repository.sessions(profileId), loadActivities(profileId),
+    repository.templates(instrument), repository.sessions(profileId), loadActivities(profileId, instrument),
   ])
   return { templates, history, activities }
 }
 
 export function SessionsScreen({ profileId, onRunning }: Props) {
+  const instrument = useInstrument()
   const [place, setPlace] = useState<Place>({ at: 'list' })
   const [data, setData] = useState<{ templates: SessionTemplate[]; history: SessionRecord[]; activities: Activity[] }>()
   const [error, setError] = useState('')
 
   const reload = useCallback(() => {
-    load(profileId).then(setData, (e: unknown) => setError(errorText(e)))
-  }, [profileId])
+    load(profileId, instrument).then(setData, (e: unknown) => setError(errorText(e)))
+  }, [profileId, instrument])
   useEffect(reload, [reload])
   const go = (next: Place) => {
     // Sessions and results are read again, since practicing changes both.
@@ -92,7 +95,7 @@ export function SessionsScreen({ profileId, onRunning }: Props) {
             <h2>What would you like to do today?</h2>
             {data.templates.map((t) => (
               <div key={t.id} className="row spread">
-                <span><strong>{t.name}</strong><div className="hint">{t.blocks.map(describeBlock).join(' · ')}</div></span>
+                <span><strong>{t.name}</strong><div className="hint">{t.blocks.map((b) => describeBlock(b, instrument)).join(' · ')}</div></span>
                 <span className="row">
                   <button className="primary" aria-label={`Plan ${t.name}`} onClick={() => go({ at: 'preview', template: t })}>Plan it</button>
                   <button aria-label={`Edit ${t.name}`} onClick={() => go({ at: 'edit', template: t, isNew: false })}>Edit</button>
@@ -100,7 +103,7 @@ export function SessionsScreen({ profileId, onRunning }: Props) {
               </div>
             ))}
             <button onClick={() => go({ at: 'edit', isNew: true, template: {
-              id: crypto.randomUUID(), name: '', blocks: [newBlock(crypto.randomUUID())], weights: DEFAULT_WEIGHTS, updatedAt: 0,
+              id: crypto.randomUUID(), name: '', blocks: [newBlock(crypto.randomUUID())], weights: DEFAULT_WEIGHTS, updatedAt: 0, ...markFor(instrument),
             } })}>New session</button>
           </>
         )}

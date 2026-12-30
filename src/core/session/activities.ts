@@ -1,29 +1,33 @@
-import type { MediaItem } from '../library/media'
-import { MODULES } from '../quiz/modules'
+import { hasStrings, instrumentOf, playedOn, resultId, type InstrumentId } from '../instrument'
+import { isFor, type MediaItem } from '../library/media'
+import { quizModules } from '../quiz/modules'
 import type { Rng } from '../quiz/types'
 import type { Scored } from '../stats/stats'
 import type { CustomPattern } from '../technique/customPattern'
-import { TECHNIQUE_EXERCISES } from '../technique/exercises'
 import type { Rated } from '../technique/history'
-import { findPattern, PATTERN_SECTIONS, sectionOf } from '../technique/library'
-import { CAGED_SHAPES, hasSevenNotes, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
+import { exercisesFor, findPattern, sectionOf, sectionsFor } from '../technique/library'
+import { CAGED_SHAPES, hasSevenNotes, scaleMark, scalePatternId, SYSTEMS } from '../technique/scalePatterns'
 import { COMMON_ROOTS } from '../theory/notes'
 import { describeGoal, goalStatus, withUnit, type Goal, type GoalStatus } from './goals'
 import type { SessionRecord } from './record'
 
 export const SESSION_MODULES = [
-  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'theory', title: 'Theory' },
+  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'theory', title: 'Theory' }, { id: 'rhythm', title: 'Rhythm' },
   { id: 'technique', title: 'Technique' }, { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' },
   { id: 'improv', title: 'Improv' },
 ] as const
 export type SessionModule = (typeof SESSION_MODULES)[number]['id']
 
 export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === id)!.title
-export const isQuiz = (id: SessionModule) => MODULES.some((m) => m.id === id)
+const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'theory', 'rhythm']
+export const isQuiz = (id: SessionModule) => QUIZZES.includes(id)
+/** Those that there is something in for an instrument */
+export const modulesFor = (instrument: InstrumentId) =>
+  SESSION_MODULES.filter((m) => !isQuiz(m.id) || quizModules(instrument).some((q) => q.id === m.id))
 
 /** The kinds of things in a module that a block can leave out: quizzes, or sections of Technique. Songs, licks and improv have none. */
-export function partsOf(module: SessionModule): { id: string; title: string }[] {
-  const parts = module === 'technique' ? PATTERN_SECTIONS : MODULES.find((m) => m.id === module)?.exercises ?? []
+export function partsOf(module: SessionModule, instrument: InstrumentId = 'guitar'): { id: string; title: string }[] {
+  const parts = module === 'technique' ? sectionsFor(instrument) : quizModules(instrument).find((m) => m.id === module)?.exercises ?? []
   return parts.map(({ id, title }) => ({ id: `${module}/${id}`, title }))
 }
 
@@ -58,13 +62,15 @@ const MIN_PRACTICE = 30
 const NEW_SCALES = 3
 
 export interface ActivityData {
+  /** What will be played; a guitar if missing */
+  instrument?: InstrumentId
   /** By exercise id */
   attempts: ReadonlyMap<string, readonly Scored[]>
   ratings: readonly (Rated & { module: string; itemId: string })[]
   plays: readonly { itemId: string; at: number; module?: string }[]
   media: readonly MediaItem[]
   custom: readonly CustomPattern[]
-  /** Saved speeds in percent, by media item id */
+  /** Saved speeds in percent, by the id that results are filed under */
   speeds: ReadonlyMap<string, number>
   sessions: readonly SessionRecord[]
   /** By activity id */
@@ -73,7 +79,8 @@ export interface ActivityData {
 
 const latest = (times: readonly number[]) => times.reduce<number | null>((a, b) => (a === null || b > a ? b : a), null)
 
-function newScaleIds(practiced: ReadonlySet<string>, rng: Rng): string[] {
+function newScaleIds(practiced: ReadonlySet<string>, rng: Rng, instrument: InstrumentId): string[] {
+  if (!hasStrings(instrument)) return []
   const any = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!
   const found = new Set<string>()
   for (let tries = 0; found.size < NEW_SCALES && tries < 50; tries++) {
@@ -81,7 +88,7 @@ function newScaleIds(practiced: ReadonlySet<string>, rng: Rng): string[] {
     const system = hasSevenNotes(scale) ? any(SYSTEMS).id : 'caged'
     const id = scalePatternId({
       scale, system, root: any(COMMON_ROOTS), position: Math.floor(rng() * (system === 'caged' ? CAGED_SHAPES.length : 7)),
-      sequence: 'straight', perBeat: 2, articulation: 'picked', start: 'lowest',
+      sequence: 'straight', perBeat: 2, articulation: 'picked', start: 'lowest', ...scaleMark(instrument),
     })
     if (!practiced.has(id)) found.add(id)
   }
@@ -89,6 +96,8 @@ function newScaleIds(practiced: ReadonlySet<string>, rng: Rng): string[] {
 }
 
 export function buildActivities(data: ActivityData, rng: Rng, now = Date.now()): Activity[] {
+  const { instrument = 'guitar' } = data
+  const custom = data.custom.filter((c) => instrumentOf(c) === instrument)
   const sessionTimes = new Map<string, number[]>()
   for (const step of data.sessions.flatMap((s) => s.steps)) {
     if (step.seconds < MIN_PRACTICE) continue
@@ -98,7 +107,7 @@ export function buildActivities(data: ActivityData, rng: Rng, now = Date.now()):
   const playsOf = (itemId: string) => data.plays.filter((p) => p.itemId === itemId).map((p) => p.at)
   const timesOf = (id: string) => sessionTimes.get(id) ?? []
 
-  const quizzes = MODULES.flatMap((m) => m.exercises.map((e): Activity => {
+  const quizzes = quizModules(instrument).flatMap((m) => m.exercises.map((e): Activity => {
     const id = `${m.id}/${e.id}`
     const attempts = [...(data.attempts.get(e.id) ?? [])].sort((a, b) => a.at - b.at)
     const recent = attempts.slice(-RECENT_ANSWERS)
@@ -138,22 +147,25 @@ export function buildActivities(data: ActivityData, rng: Rng, now = Date.now()):
   ])
   const wanted = [...(data.goals?.keys() ?? [])].filter((id) => id.startsWith('technique/')).map((id) => id.slice('technique/'.length))
   const patternIds = new Set([
-    ...practiced, ...wanted, ...data.custom.map((c) => `custom|${c.id}`),
-    ...TECHNIQUE_EXERCISES.flatMap((g) => g.patterns.map((p) => p.id)), ...newScaleIds(practiced, rng),
+    ...practiced, ...wanted, ...custom.map((c) => `custom|${c.id}`),
+    ...exercisesFor(instrument).flatMap((g) => g.patterns.map((p) => p.id)), ...newScaleIds(practiced, rng, instrument),
   ])
   const patterns = [...patternIds].flatMap((itemId): Activity[] => {
-    const pattern = findPattern(itemId, data.custom)
+    // Only patterns of the user's own have the same kind of id on every instrument.
+    if (!itemId.startsWith('custom|') && playedOn(itemId) !== instrument) return []
+    const pattern = findPattern(itemId, custom)
     if (!pattern) return []
     const known = practiced.has(itemId) || wanted.includes(itemId) || itemId.startsWith('custom|')
     return [{ ...rated('technique', itemId, playsOf(itemId)), title: pattern.name, known, playSeconds: 0 }]
   })
 
-  const media = data.media.map((m): Activity => {
+  const media = data.media.filter((m) => isFor(m, instrument)).map((m): Activity => {
+    const id = resultId(instrument, m.id)
     const length = m.end === null ? TYPICAL_SONG : m.end - (m.start ?? 0)
     return {
-      ...rated(m.kind, m.id, playsOf(m.id)),
+      ...rated(m.kind, id, playsOf(id)),
       title: [m.title || 'Untitled', m.artist].filter(Boolean).join(' – '), known: true,
-      playSeconds: (length * 100) / (data.speeds.get(m.id) ?? 100),
+      playSeconds: (length * 100) / (data.speeds.get(id) ?? 100),
     }
   })
   return [...quizzes, ...patterns, ...media]

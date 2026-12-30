@@ -1,4 +1,8 @@
 import type { model } from '@coderline/alphatab'
+import type { DrumKind } from '../../core/events'
+import { drumKind, type DrumKey, type Head } from '../../core/technique/drumKey'
+import { hasStrings, type InstrumentId } from '../../core/instrument'
+import type { StringedId } from '../../core/theory/fretboard'
 import { fileUrl } from '../../ui/files'
 
 /** Loaded only when needed, because it is much larger than the rest of the app. */
@@ -41,13 +45,64 @@ export async function loadScore(path: string): Promise<model.Score> {
   return score
 }
 
-/** The part someone most likely wants to see: a guitar, or else anything with tab. */
-export function bestTrack(score: model.Score): number {
+/** Drums as numbered in MIDI */
+const MIDI_DRUMS: Partial<Record<number, DrumKind>> = {
+  35: 'kick', 36: 'kick', 37: 'rim', 38: 'snare', 40: 'snare', 41: 'tom4', 43: 'tom3', 45: 'tom2', 47: 'tom2', 48: 'tom1', 50: 'tom1',
+  42: 'hat', 44: 'pedal', 46: 'open', 49: 'crash', 57: 'crash2', 52: 'china', 55: 'splash', 51: 'ride', 59: 'ride', 53: 'bell',
+}
+
+/** Writes the drums that the user has moved in their own places. The others stay as they are in the file. */
+export function applyDrumKey(at: typeof import('@coderline/alphatab'), score: model.Score, { places }: DrumKey): void {
+  if (Object.keys(places).length === 0) return
+  const { MusicFontSymbol: Symbol, InstrumentArticulation } = at.model
+  const HEADS: Record<Head, model.MusicFontSymbol> = {
+    round: Symbol.NoteheadBlack, x: Symbol.NoteheadXBlack, circle: Symbol.NoteheadCircleX, diamond: Symbol.NoteheadDiamondBlack, triangle: Symbol.NoteheadTriangleUpBlack,
+  }
+  for (const track of score.tracks) for (const staff of track.staves) {
+    if (!staff.isPercussion) continue
+    const moved = new Map<string, number>()
+    const own = track.percussionArticulations
+    for (const bar of staff.bars) for (const voice of bar.voices) for (const beat of voice.beats) for (const note of beat.notes) {
+      const midi = note.realValue
+      const drum = MIDI_DRUMS[midi]
+      const place = drum && places[drum]
+      if (!place) continue
+      const before = own[note.percussionArticulation]
+      const name = `${note.percussionArticulation}/${midi}`
+      let index = moved.get(name)
+      if (index === undefined) {
+        const next = new InstrumentArticulation()
+        Object.assign(next, before)
+        next.elementType = before?.elementType ?? drumKind(drum).name
+        next.outputMidiNumber = midi
+        // The file counts lines in the same way as the drum key.
+        next.staffLine = place.line
+        next.noteHeadDefault = HEADS[place.head]
+        if (place.head !== 'round' || !before) next.noteHeadHalf = next.noteHeadWhole = HEADS[place.head]
+        index = own.push(next) - 1
+        next.id = 1000 + index
+        moved.set(name, index)
+      }
+      note.percussionArticulation = index
+    }
+  }
+}
+
+/** The sounds of each instrument, as numbered in MIDI */
+const PROGRAMS: Record<StringedId, readonly [number, number]> = { guitar: [24, 31], bass: [32, 39] }
+
+/** The part someone most likely wants to see: their own instrument, or else anything with tab. */
+export function bestTrack(score: model.Score, instrument: InstrumentId = 'guitar'): number {
   const find = (test: (t: model.Track) => boolean) => score.tracks.findIndex(test)
   const hasNotes = (t: model.Track) => t.staves.some((s) => countNotes(s) > 0)
   const hasTab = (t: model.Track) => t.staves.some((s) => s.isStringed) && hasNotes(t)
-  const guitar = find((t) => hasTab(t) && t.playbackInfo.program >= 24 && t.playbackInfo.program <= 31)
-  return [guitar, find(hasTab), find(hasNotes)].find((i) => i >= 0) ?? 0
+  if (!hasStrings(instrument)) {
+    const drums = find((t) => t.staves.some((s) => s.isPercussion) && hasNotes(t))
+    return drums >= 0 ? drums : Math.max(0, find(hasNotes))
+  }
+  const [low, high] = PROGRAMS[instrument]
+  const own = find((t) => hasTab(t) && t.playbackInfo.program >= low && t.playbackInfo.program <= high)
+  return [own, find(hasTab), find(hasNotes)].find((i) => i >= 0) ?? 0
 }
 
 export const trackName = (score: model.Score, index: number) => score.tracks[index]?.name.trim() || `Track ${index + 1}`

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
-import { MAX_FRET, STRING_NAMES, STRINGS } from '../../core/theory/fretboard'
+import { GUITAR, MAX_FRET } from '../../core/theory/fretboard'
 import { Toggles } from '../../ui/Toggles'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { DeleteButton } from '../../ui/DeleteButton'
@@ -42,6 +42,7 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
   const count = items.filter((i) => settings.items.includes(i.id)).length
   const problem = findProblem(exercise, settings, custom)
   const { strings, frets } = settings
+  const neck = exercise.neck ?? GUITAR
 
   const addCustom = async (event: FormEvent) => {
     event.preventDefault()
@@ -143,10 +144,10 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
         <fieldset>
           <legend>Part of the neck</legend>
           <div className="row">
-            {STRINGS.map((s) => (
+            {neck.strings.map((s) => (
               <label key={s}>
                 <input type="checkbox" checked={strings.includes(s)}
-                  onChange={() => onChange({ ...settings, strings: toggle(strings, s) })} /> {s} ({STRING_NAMES[s]})
+                  onChange={() => onChange({ ...settings, strings: toggle(strings, s) })} /> {s} ({neck.names[s]})
               </label>
             ))}
           </div>

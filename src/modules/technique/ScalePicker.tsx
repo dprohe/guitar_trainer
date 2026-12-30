@@ -53,7 +53,7 @@ export function ScalePicker({ start, onOpen }: Props) {
         {select('Order', spec.sequence, seven ? SEQUENCES : SEQUENCES.filter((s) => s.id !== 'thirds'), (sequence) => change({ sequence }))}
         {select('Rhythm', spec.perBeat, SUBDIVISIONS, (perBeat) => change({ perBeat }))}
         {select('Playing style', spec.articulation, [
-          { id: 'picked' as const, name: 'Alternate picking' }, { id: 'legato' as const, name: 'Hammer-ons and pull-offs' },
+          { id: 'picked' as const, name: spec.instrument ? 'Index and middle finger' : 'Alternate picking' }, { id: 'legato' as const, name: 'Hammer-ons and pull-offs' },
         ], (articulation) => change({ articulation }))}
       </div>
       {spec.start === 'root' && (

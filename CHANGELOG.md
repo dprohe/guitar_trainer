@@ -2,9 +2,23 @@
 
 ## Unreleased
 
+- **Bass:** choose **Bass** under **Instrument** in the menu. You get scales and fretboard quizzes on four strings, exercises for fingerstyle, walking
+  bass, grooves, slap and pop, bass tunings, and backing tracks with the bass turned down. Scores, tempos, goals
+  and sessions are kept apart from guitar. Your guitar progress does not change. If you sync, update both devices first: older versions
+  show bass songs, patterns and sessions among those for guitar.
+- **Drums:** choose **Drums** under **Instrument**. Rudiments, grooves, fills and independence exercises are written on a staff, and
+  **Rhythm** has quizzes about reading and hearing rhythms. Scores, tempos, goals and sessions are kept apart.
+- **Recorded drums:** drums are now recordings of real ones, also in backing tracks. Choose between Unruly Drums and the drums of MuseScore.
+- **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
+- **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro
+  Max, can learn those of other kits, and measures the delay. It can score you, and points out habits such as a late left hand.
+- **Drums without a kit:** do the same with the keyboard or by tapping pads.
+- **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass and drums. Lists and sessions show those for the instrument
+  you play. Choose **All instruments** in a list to sort by instrument or change the marks.
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
   Edit a session and open **What may come up**.
 - **Change the tempo with the + and - keys:** once for 1 BPM or 1%, twice quickly for 5.
+- A key pressed at the very moment a player or quiz appears is no longer lost.
 - **Link to lyrics or chords:** songs, licks and improv can have a link to a web page. On a computer it can open by itself when the
   song starts, also in a setlist.
 

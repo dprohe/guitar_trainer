@@ -99,7 +99,7 @@ function interval(id: string): Topic | undefined {
   const help = INTERVAL_TEXT[id]!
   return {
     ...help, kind: 'interval', id, name: found.name,
-    text: `${help.text} On the neck, the higher note is ${onTheNeck(found.semitones)}. Going from the G to the B string, add one fret.`,
+    text: `${help.text} On the neck, the higher note is ${onTheNeck(found.semitones)}. On a guitar, add one fret when going from the G to the B string.`,
     formula: `${found.semitones} half ${found.semitones === 1 ? 'step' : 'steps'}`,
     parts: names(notes).map((note, i) => ({ note, role: i ? 'higher note' : 'lower note' })),
     example: `${found.name} up from C`, events: apartAndTogether(notes, 1), tempo: 100,

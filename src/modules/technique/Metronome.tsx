@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useKeyDown } from '../../ui/useKeyDown'
 import type { SoundEvent } from '../../core/events'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO } from '../../core/technique/coach'
 import { useKeepAwake } from '../../ui/device'
@@ -80,17 +81,13 @@ export function Metronome({ profileId }: { profileId: string }) {
     if (count >= 1) change({ tempo: clampTempo((60_000 * count) / (now - taps.current[0]!)) })
   }, [change])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
-      if (e.code === 'Space') void toggle()
-      else if (e.code === 'KeyT') tap()
-      else return
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [toggle, tap])
+  useKeyDown((e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
+    if (e.code === 'Space') void toggle()
+    else if (e.code === 'KeyT') tap()
+    else return
+    e.preventDefault()
+  })
 
   if (!settings) return error ? <p role="alert" className="error">{error}</p> : <p>Loading…</p>
   const { tempo, beats, perBeat } = settings
