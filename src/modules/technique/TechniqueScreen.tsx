@@ -11,10 +11,13 @@ import { exerciseKey, inKey } from '../../core/technique/pianoExercises'
 import { FIRST_PIANO_SCALE, type PianoScale } from '../../core/technique/pianoScales'
 import type { StrumSpec } from '../../core/technique/strumming'
 import { scaleMark, type ScaleSpec } from '../../core/technique/scalePatterns'
+import { playedQuizzes } from '../../core/quiz/modules'
 import { dayKey } from '../../core/stats/stats'
 import { SectionPicker } from '../../ui/SectionPicker'
 import { useInstrument } from '../../ui/instrument'
 import { errorText, repository, stopAudio } from '../../ui/services'
+import { ExerciseScreen } from '../quiz/ExerciseScreen'
+import { RangeScreen } from '../voice/RangeScreen'
 import { Tuner } from '../tuner/Tuner'
 import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
 import { KeyboardScreen } from './KeyboardScreen'
@@ -40,7 +43,9 @@ const RECENT = 8
 /** Only there once something was rated */
 const CONTINUE = { id: 'continue', title: 'Continue' }
 const allSections = (instrument: InstrumentId) => [
+  ...playedQuizzes(instrument).map(({ id, title }) => ({ id, title })),
   ...sectionsFor(instrument),
+  ...(instrument === 'voice' ? [{ id: 'range', title: 'Your range' }] : []),
   { id: 'metronome', title: 'Metronome' },
   ...(hasStrings(instrument) ? [{ id: 'tuner', title: 'Tuner' }] : []),
   ...(instrument === 'drums' ? [{ id: 'drumkey', title: 'Drum key' }, { id: 'kit', title: 'Electronic kit' }] : []),
@@ -167,7 +172,8 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   const sections = library.rated.length > 0 ? [CONTINUE, ...allSections(instrument)] : allSections(instrument)
   // Continue goes away when the last score is deleted.
   const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
-  const hasProgress = !['continue', 'metronome', 'tuner', 'drumkey', 'kit', 'keyboard'].includes(current)
+  const quiz = playedQuizzes(instrument).find((e) => e.id === current)
+  const hasProgress = !quiz && !['range', 'continue', 'metronome', 'tuner', 'drumkey', 'kit', 'keyboard'].includes(current)
   /** The section whose patterns are there to choose from */
   const choosing = hasProgress && view === 'progress' ? undefined : current
   const exercises = plainExercisesFor(instrument).find((g) => g.title === choosing)
@@ -191,6 +197,8 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
           ) : <p>No scores yet. While a pattern plays, give yourself a score from 1 to 10, and your progress will appear here.</p>}
         </section>
       )}
+      {quiz && <ExerciseScreen key={quiz.id} profileId={profileId} exercise={quiz} />}
+      {current === 'range' && <RangeScreen profileId={profileId} />}
       {current === 'metronome' && <Metronome profileId={profileId} />}
       {current === 'tuner' && <Tuner profileId={profileId} />}
       {current === 'kit' && <section><KitScreen /></section>}

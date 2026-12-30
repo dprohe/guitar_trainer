@@ -20,6 +20,7 @@ project:
         - file: bass.md
         - file: drums.md
         - file: piano.md
+        - file: voice.md
     - title: Everywhere
       children:
         - file: guide.md

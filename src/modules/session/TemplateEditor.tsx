@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { moduleTitle, modulesFor, partsOf, type Activity, type SessionModule } from '../../core/session/activities'
+import { moduleTitle, modulesFor, partsOf, placeOf, type Activity, type SessionModule } from '../../core/session/activities'
 import {
   choosingOf, DEFAULT_WEIGHTS, MAX_AMOUNT, MAX_WEIGHT, modulesOf, newBlock, skippedParts, type Block, type Choosing, type SessionTemplate,
   type Weights,
@@ -141,7 +141,7 @@ function BlockEditor({ number, block, activities, onChange, children }: {
           {!activities.some((a) => a.id === source.id) && <option value={source.id}>{source.title} (no longer there)</option>}
           {modulesFor(instrument).map((m) => (
             <optgroup key={m.id} label={moduleTitle(m.id)}>
-              {activities.filter((a) => a.module === m.id && (a.known || !/^(bass\|)?scale\|/.test(a.itemId)))
+              {activities.filter((a) => placeOf(a.module) === m.id && (a.known || !/^(bass\|)?scale\|/.test(a.itemId)))
                 .map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
             </optgroup>
           ))}

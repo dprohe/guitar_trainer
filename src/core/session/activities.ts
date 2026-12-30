@@ -1,6 +1,6 @@
 import { instrumentOf, playedOn, resultId, type InstrumentId } from '../instrument'
 import { isFor, type MediaItem } from '../library/media'
-import { quizModules } from '../quiz/modules'
+import { playedQuizzes, quizModules } from '../quiz/modules'
 import type { Rng } from '../quiz/types'
 import type { Scored } from '../stats/stats'
 import type { CustomPattern } from '../technique/customPattern'
@@ -19,19 +19,22 @@ export const SESSION_MODULES = [
   { id: 'technique', title: 'Technique' }, { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' },
   { id: 'improv', title: 'Improv' },
 ] as const
-export type SessionModule = (typeof SESSION_MODULES)[number]['id']
+/** Answers that are sung are filed under "singing", but everywhere else they are part of Technique. */
+export type SessionModule = (typeof SESSION_MODULES)[number]['id'] | 'singing'
+export const placeOf = (id: SessionModule) => (id === 'singing' ? 'technique' : id)
 
-export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === id)!.title
-const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'theory', 'rhythm']
+export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === placeOf(id))!.title
+const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'singing', 'theory', 'rhythm']
 export const isQuiz = (id: SessionModule) => QUIZZES.includes(id)
 /** Those that there is something in for an instrument */
 export const modulesFor = (instrument: InstrumentId) =>
-  SESSION_MODULES.filter((m) => !isQuiz(m.id) || quizModules(instrument).some((q) => q.id === m.id))
+  SESSION_MODULES.filter((m) => (!isQuiz(m.id) || quizModules(instrument).some((q) => q.id === m.id)))
 
 /** The kinds of things in a module that a block can leave out: quizzes, or sections of Technique. Songs, licks and improv have none. */
 export function partsOf(module: SessionModule, instrument: InstrumentId = 'guitar'): { id: string; title: string }[] {
   const parts = module === 'technique' ? sectionsFor(instrument) : quizModules(instrument).find((m) => m.id === module)?.exercises ?? []
-  return parts.map(({ id, title }) => ({ id: `${module}/${id}`, title }))
+  const played = module === 'technique' ? playedQuizzes(instrument) : []
+  return [...played.map((e) => ({ id: `${e.module}/${e.id}`, title: e.title })), ...parts.map(({ id, title }) => ({ id: `${module}/${id}`, title }))]
 }
 
 /** Which of the parts above an activity belongs to */
@@ -83,7 +86,7 @@ export interface ActivityData {
 const latest = (times: readonly number[]) => times.reduce<number | null>((a, b) => (a === null || b > a ? b : a), null)
 
 function newScaleIds(practiced: ReadonlySet<string>, rng: Rng, instrument: InstrumentId): string[] {
-  if (instrument === 'drums') return []
+  if (instrument === 'drums' || instrument === 'voice') return []
   const any = <T>(list: readonly T[]) => list[Math.floor(rng() * list.length)]!
   const found = new Set<string>()
   if (instrument === 'piano') {
@@ -119,17 +122,17 @@ export function buildActivities(data: ActivityData, rng: Rng, now = Date.now()):
   const playsOf = (itemId: string) => data.plays.filter((p) => p.itemId === itemId).map((p) => p.at)
   const timesOf = (id: string) => sessionTimes.get(id) ?? []
 
-  const quizzes = quizModules(instrument).flatMap((m) => m.exercises.map((e): Activity => {
-    const id = `${m.id}/${e.id}`
+  const quizzes = [...quizModules(instrument).flatMap((m) => m.exercises), ...playedQuizzes(instrument)].map((e): Activity => {
+    const id = `${e.module}/${e.id}`
     const attempts = [...(data.attempts.get(e.id) ?? [])].sort((a, b) => a.at - b.at)
     const recent = attempts.slice(-RECENT_ANSWERS)
     const skill = recent.length ? recent.filter((a) => a.correct).length / recent.length : null
     const lastAt = latest([...recent.map((a) => a.at), ...timesOf(id)])
     return {
-      id, module: m.id as SessionModule, itemId: e.id, title: e.title, known: lastAt !== null, lastAt, skill,
+      id, module: e.module as SessionModule, itemId: e.id, title: e.title, known: lastAt !== null, lastAt, skill,
       skillText: skill === null ? '' : `${Math.round(skill * 100)}% correct lately`, playSeconds: 0,
     }
-  }))
+  })
 
   const rated = (module: SessionModule, itemId: string, plays: readonly number[]) => {
     const all = data.ratings.filter((r) => r.module === module && r.itemId === itemId).sort((a, b) => a.at - b.at)

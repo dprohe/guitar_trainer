@@ -24,7 +24,7 @@ import { BackingNeck } from './BackingNeck'
 interface Mix { guitar: number; bass: number; drums: number }
 const EVEN: Mix = { guitar: 1, bass: 1, drums: 1 }
 /** Who plays bass or drums does not need them to be played. Improvising on guitar goes well over another one. */
-const USUAL: Record<InstrumentId, Mix> = { guitar: EVEN, bass: { ...EVEN, bass: 0 }, drums: { ...EVEN, drums: 0 }, piano: EVEN }
+const USUAL: Record<InstrumentId, Mix> = { guitar: EVEN, bass: { ...EVEN, bass: 0 }, drums: { ...EVEN, drums: 0 }, piano: EVEN, voice: EVEN }
 const PARTS: readonly { id: keyof Mix; name: string }[] = [
   { id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' },
 ]

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { GUITAR, MAX_FRET } from '../../core/theory/fretboard'
+import { CLEAN_MOVES } from '../../core/voice/move'
+import { sungName, TOLERANCES, USUAL_RANGE } from '../../core/voice/voice'
 import { Toggles } from '../../ui/Toggles'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { DeleteButton } from '../../ui/DeleteButton'
@@ -160,6 +162,44 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
           </div>
         </fieldset>
       )}
+      {settings.startNote !== undefined && (
+        <fieldset>
+          <legend>How it goes</legend>
+          <div className="row">
+            <label><input type="checkbox" checked={settings.startNote} onChange={(e) => onChange({ ...settings, startNote: e.target.checked })} /> Play the first note</label>
+            <label><input type="checkbox" checked={settings.eighths ?? false} onChange={(e) => onChange({ ...settings, eighths: e.target.checked })} /> With eighth notes</label>
+            <label>Length{' '}
+              <select value={settings.bars} onChange={(e) => onChange({ ...settings, bars: Number(e.target.value) })}>
+                {[2, 4].map((n) => <option key={n} value={n}>{n} bars</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="hint">Without the first note you choose your own, and it is right in any key, as long as the notes fit together.</p>
+        </fieldset>
+      )}
+      {settings.tolerance !== undefined && (
+        <fieldset>
+          <legend>What counts as right</legend>
+          <div className="row">
+            <label>At most{' '}
+              <select value={settings.tolerance} onChange={(e) => onChange({ ...settings, tolerance: Number(e.target.value) })}>
+                {TOLERANCES.map((t) => <option key={t} value={t}>{t} cents off</option>)}
+              </select>
+            </label>
+            {settings.anyOctave !== undefined && <label><input type="checkbox" checked={settings.anyOctave} onChange={(e) => onChange({ ...settings, anyOctave: e.target.checked })} /> In any octave</label>}
+            {settings.guide !== undefined && <label><input type="checkbox" checked={settings.guide} onChange={(e) => onChange({ ...settings, guide: e.target.checked })} /> Play my part softly while I sing</label>}
+            {settings.playChords !== undefined && <label><input type="checkbox" checked={settings.playChords} onChange={(e) => onChange({ ...settings, playChords: e.target.checked })} /> Play the chords</label>}
+            {settings.cleanMove !== undefined && <label>Move to the second note in{' '}
+              <select value={settings.cleanMove} onChange={(e) => onChange({ ...settings, cleanMove: Number(e.target.value) })}>
+                {CLEAN_MOVES.map((ms) => <option key={ms} value={ms}>{ms} ms or less</option>)}
+              </select>
+            </label>}
+          </div>
+          <p className="hint">A half step has 100 cents. {exercise.defaults.tolerance} is a good start, and fewer is stricter.
+            {settings.cleanMove !== undefined && ' For the move, 200 ms (a fifth of a second) is a good start.'}
+            {(settings.guide ?? settings.startNote) !== undefined && ' At least 8 of 10 notes have to be right.'}</p>
+        </fieldset>
+      )}
       {exercise.adjustableTempo && (
         <label className="line">Tempo: {settings.tempo} BPM{' '}
           <input type="range" min={40} max={240} step={5} value={settings.tempo}
@@ -170,6 +210,9 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
         <button className="primary" disabled={problem !== ''} onClick={onStart}>Start</button>
         {problem && <span role="alert">{problem}</span>}
       </div>
+      {settings.range && (settings.range.join() === USUAL_RANGE.join()
+        ? <p>These notes may be too high or low for you. Open <strong>Your range</strong> first to fit them to your voice.</p>
+        : <p className="hint">Your range is {sungName(settings.range[0])} to {sungName(settings.range[1])}. Change it under <strong>Your range</strong>.</p>)}
     </section>
   )
 }

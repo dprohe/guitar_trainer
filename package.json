@@ -104,7 +104,7 @@
       "hardenedRuntime": false,
       "notarize": false,
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Guitar Trainer uses the microphone or audio input to tune and to record your playing. Recordings stay on this Mac."
+        "NSMicrophoneUsageDescription": "Guitar Trainer uses the microphone or audio input to tune, to record your playing and to hear your singing. Recordings stay on this Mac."
       }
     },
     "dmg": {

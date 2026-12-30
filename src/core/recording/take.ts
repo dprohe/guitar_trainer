@@ -4,6 +4,8 @@
 export interface Mark {
   at: number
   tempo: number
+  /** The key note, if this time through was to be sung */
+  key?: number
 }
 
 export interface Take {
@@ -38,12 +40,13 @@ export interface Repeat {
   from: number
   to: number
   tempo: number
+  key?: number
 }
 
 export function repeatsOf({ marks, shift, seconds }: Pick<Take, 'marks' | 'shift' | 'seconds'>): Repeat[] {
   const place = (at: number) => Math.min(seconds, Math.max(0, at + shift))
-  return marks.map(({ at, tempo }, i) => ({
-    number: i + 1, from: place(at), to: marks[i + 1] ? place(marks[i + 1]!.at) : seconds, tempo,
+  return marks.map(({ at, tempo, key }, i) => ({
+    number: i + 1, from: place(at), to: marks[i + 1] ? place(marks[i + 1]!.at) : seconds, tempo, ...(key !== undefined && { key }),
   }))
 }
 

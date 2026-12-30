@@ -1,3 +1,4 @@
+import type { SungPart } from '../voice/part'
 import type { NoteEvent, SoundEvent } from '../events'
 import type { TopicKind } from '../help/topics'
 import type { DrumPart } from '../technique/drums'
@@ -21,6 +22,19 @@ export interface QuizSettings {
   /** Fretboard exercises only */
   strings?: number[]
   frets?: [number, number]
+  /** Singing only: the lowest and highest note, how many cents off is still right, and whether another octave is too */
+  range?: readonly [number, number]
+  tolerance?: number
+  anyOctave?: boolean
+  /** Plays the part to be sung softly as well */
+  guide?: boolean
+  playChords?: boolean
+  /** Singing at sight only: whether the first note is given, the length, and whether there are eighth notes */
+  startNote?: boolean
+  bars?: number
+  eighths?: boolean
+  /** How many milliseconds a clean move from one note to another may take */
+  cleanMove?: number
   /** Chord shape exercises only: names of the roots that may be asked */
   roots?: string[]
 }
@@ -44,8 +58,9 @@ export interface Question {
   /**
    * choice: pick one option. notes: pick exactly the right set of options.
    * board: click any one of the right positions. shape: mark a whole chord on the board. keys: press a whole chord on a piano.
+   * sing: hold a note with the voice.
    */
-  response: 'choice' | 'notes' | 'board' | 'shape' | 'keys'
+  response: 'choice' | 'notes' | 'board' | 'shape' | 'keys' | 'sing'
   options: Option[]
   /** Ids of the right option(s) or position(s) */
   answers: string[]
@@ -61,7 +76,21 @@ export interface Question {
   /** The lowest and highest piano key that can be pressed on the screen */
   keys?: readonly [number, number]
   /** A chord or only a key signature on the staff of one hand */
-  sheet?: { hand: Hand; fifths: number; notes: readonly Note[] }
+  sheet?: { hand: Hand; fifths: number; notes: readonly Note[]
+    /** Written one after the other instead of as a chord */
+    apart?: boolean }
+  /** A note to sing */
+  sing?: {
+    target: number; tolerance: number; anyOctave: boolean
+    /** The note that was played, if another one is to be sung */
+    from?: number
+    /** Both notes are to be sung, and the way from one to the other may take this many milliseconds. */
+    move?: number
+  }
+  /** A part to sing in time, while another one plays */
+  part?: SungPart
+  /** Heard after a wrong answer, and with Play again from then on, in place of the question */
+  after?: NoteEvent[]
   /** A rhythm to read */
   rhythm?: DrumPart
   events: NoteEvent[]
@@ -104,6 +133,8 @@ export interface ExerciseDefinition {
   neck?: Neck
   /** Whether "played X, answered Y" is meaningful for this exercise */
   showConfusions: boolean
+  /** Looks for habits in answers of the past */
+  habits?: (answers: readonly { itemId: string; answerId: string; dimensions: Record<string, string> }[]) => string[]
   /** Which explanations belong to the items and styles, if there are any */
   itemHelp?: TopicKind
   styleHelp?: TopicKind

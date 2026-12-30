@@ -3,6 +3,7 @@ import { formatTime } from '../../core/library/media'
 import type { Take } from '../../core/recording/take'
 import { dayKey } from '../../core/stats/stats'
 import { Panel } from '../../ui/Panel'
+import type { VoicePart } from '../../core/voice/patterns'
 import { InputPicker, Level } from './InputPicker'
 import { TakePlayer } from './TakePlayer'
 import type { Recording } from './useRecording'
@@ -18,7 +19,7 @@ export function nameOf(take: Take): string {
 }
 
 /** The input to record from, and the recordings made of this song or exercise. */
-export function RecordingPanel({ recording, name, playing }: { recording: Recording; name: string; playing: boolean }) {
+export function RecordingPanel({ recording, name, playing, voice }: { recording: Recording; name: string; playing: boolean; voice?: VoicePart | undefined }) {
   const { settings, ready, inputs, takes, message, error } = recording
   const [chosen, setChosen] = useState<string>()
   const [newest, setNewest] = useState<string>()
@@ -35,7 +36,8 @@ export function RecordingPanel({ recording, name, playing }: { recording: Record
       {error && <p role="alert" className="error">{error}</p>}
       <Panel id="recording" title={<>Your recordings<span className="hint">{' '}
         {settings?.on ? (playing ? 'recording…' : ready ? 'recording starts with Play' : 'opening the input…') : takes.length}</span></>}>
-        {settings?.on && (
+        {/* A pattern to sing already has a choice of microphone. */}
+        {settings?.on && !voice && (
           <div className="row">
             <InputPicker label="Record from" inputs={inputs} input={settings.input} disabled={playing} onChange={recording.setInput} />
             {ready && <Level />}
@@ -52,7 +54,7 @@ export function RecordingPanel({ recording, name, playing }: { recording: Record
               </label>
             )}
             {takes.length === 1 && <p>{nameOf(take)}</p>}
-            <TakePlayer key={take.id} take={take} name={name} blocked={playing} onChanged={recording.reload} onError={recording.setError} />
+            <TakePlayer key={take.id} take={take} name={name} blocked={playing} voice={voice} onChanged={recording.reload} onError={recording.setError} />
           </>
         ) : <p className="hint">Press Play and start playing. A microphone also picks up what comes out of the speakers;
           headphones or an amp connected by USB avoid that.</p>}

@@ -4,6 +4,7 @@ import { Focus } from '../../core/quiz/focus'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import type { SessionControl } from '../practice/session'
+import { USUAL_RANGE, type VoiceRange } from '../../core/voice/voice'
 import { Progress } from './Progress'
 import { Quiz } from './Quiz'
 import { Setup } from './Setup'
@@ -27,6 +28,7 @@ function usable(exercise: ExerciseDefinition, settings: QuizSettings, custom: st
 
 export function ExerciseScreen({ profileId, exercise, session }: Props) {
   const inSession = session !== undefined
+  const sings = exercise.module === 'singing'
   const [view, setView] = useState<'setup' | 'quiz' | 'progress'>('setup')
   const [settings, setSettings] = useState<QuizSettings>()
   const [custom, setCustom] = useState<string[]>([])
@@ -40,10 +42,11 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
   useEffect(() => {
     let current = true
     Promise.all([repository.settings(profileId, exercise.id), repository.customProgressions(), repository.tone(),
-      repository.attempts(profileId, exercise.module, exercise.id), repository.preference(profileId, 'quizFocus', true)]).then(
-      ([saved, progressions, savedTone, attempts, focusOn]) => {
+      repository.attempts(profileId, exercise.module, exercise.id), repository.preference(profileId, 'quizFocus', true),
+      sings ? repository.preference<VoiceRange>(profileId, 'voiceRange', USUAL_RANGE) : undefined]).then(
+      ([saved, progressions, savedTone, attempts, focusOn, range]) => {
         if (!current) return
-        const merged = { ...exercise.defaults, ...saved }
+        const merged = { ...exercise.defaults, ...saved, ...(range && { range }) }
         setSettings(inSession ? usable(exercise, merged, progressions) : merged)
         setCustom(progressions)
         setTone(savedTone)
@@ -55,7 +58,7 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
       current = false
       stopAudio()
     }
-  }, [profileId, exercise, inSession, version])
+  }, [profileId, exercise, inSession, version, sings])
 
   const change = (next: QuizSettings) => {
     setSettings(next)

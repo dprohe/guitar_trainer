@@ -101,6 +101,12 @@ export function bestTrack(score: model.Score, instrument: InstrumentId = 'guitar
     const plain = (t: model.Track) => hasNotes(t) && !t.staves.some((s) => s.isPercussion || s.isStringed)
     return [find((t) => plain(t) && t.playbackInfo.program <= 7), find((t) => plain(t) && t.staves.length > 1), find(plain), find(hasNotes)].find((i) => i >= 0) ?? 0
   }
+  if (instrument === 'voice') {
+    // Often called that, or else it has the sound of a choir.
+    const sung = (t: model.Track) => hasNotes(t) && !t.staves.some((s) => s.isPercussion)
+    return [find((t) => sung(t) && /vo(ice|cal|x)|sing|melod|lyric/i.test(t.name)), find((t) => sung(t) && t.playbackInfo.program >= 52 && t.playbackInfo.program <= 54), find(sung)]
+      .find((i) => i >= 0) ?? 0
+  }
   if (!hasStrings(instrument)) {
     const drums = find((t) => t.staves.some((s) => s.isPercussion) && hasNotes(t))
     return drums >= 0 ? drums : Math.max(0, find(hasNotes))

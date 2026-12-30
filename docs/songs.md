@@ -37,7 +37,7 @@ column to sort; **Last played** shows what you have not touched in a while.
 Songs, Licks and Improv show what you play on the instrument chosen in the menu, and practice sessions only choose from that. What you add
 is marked for that instrument, and everything from before there was a choice is marked for guitar.
 
-To change it, choose **All instruments** next to **Show**, and tick **Guitar**, **Bass**, **Drums** and **Piano** in the list as you like. Click the column
+To change it, choose **All instruments** next to **Show**, and tick **Guitar**, **Bass**, **Drums**, **Piano** and **Voice** in the list as you like. Click the column
 **Instrument** to sort by it. The same boxes are under **Edit or delete**.
 
 ### Lyrics, chords and other pages

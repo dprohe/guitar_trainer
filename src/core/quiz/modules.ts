@@ -1,8 +1,9 @@
 import { EAR_EXERCISES } from './ear'
 import type { InstrumentId } from '../instrument'
 import { BASS_FRETBOARD_EXERCISES, FRETBOARD_EXERCISES } from './fretboard'
-import { READING_EXERCISES } from './reading'
+import { READING_EXERCISES, VOICE_READING_EXERCISES } from './reading'
 import { RHYTHM_EXERCISES } from './rhythm'
+import { SINGING_EXERCISES } from './singing'
 import { THEORY_EXERCISES } from './theory'
 import type { ExerciseDefinition } from './types'
 
@@ -27,9 +28,13 @@ const BASS_MODULES: readonly ModuleDefinition[] = MODULES.map((m) => ({
 const PIANO_MODULES: readonly ModuleDefinition[] = BASS_MODULES.map((m) => (m.id === 'fretboard' ? { id: 'reading', title: 'Reading', exercises: READING_EXERCISES } : m))
 /** Drums have no notes to name, so they have only this. */
 const DRUM_MODULES: readonly ModuleDefinition[] = [{ id: 'rhythm', title: 'Rhythm', exercises: RHYTHM_EXERCISES }]
-const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guitar: MODULES, bass: BASS_MODULES, drums: DRUM_MODULES, piano: PIANO_MODULES }
+const VOICE_MODULES: readonly ModuleDefinition[] = PIANO_MODULES.map((m) => (m.id === 'reading' ? { ...m, exercises: VOICE_READING_EXERCISES } : m))
+const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guitar: MODULES, bass: BASS_MODULES, drums: DRUM_MODULES, piano: PIANO_MODULES, voice: VOICE_MODULES }
+/** These can be done without the instrument. */
 export const quizModules = (instrument: InstrumentId) => BY_INSTRUMENT[instrument]
+/** Quizzes that are answered with the instrument itself, which are parts of Technique. Their answers are filed under their own module. */
+export const playedQuizzes = (instrument: InstrumentId): readonly ExerciseDefinition[] => (instrument === 'voice' ? SINGING_EXERCISES : [])
 
 /** Any exercise by its id, whatever it is for */
 export const findExercise = (id: string): ExerciseDefinition | undefined =>
-  Object.values(BY_INSTRUMENT).flat().flatMap((m) => m.exercises).find((e) => e.id === id)
+  [...Object.values(BY_INSTRUMENT).flat().flatMap((m) => m.exercises), ...SINGING_EXERCISES].find((e) => e.id === id)

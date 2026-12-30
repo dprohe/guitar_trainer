@@ -3,6 +3,8 @@ import { DEFAULT_AUTO, MAX_TEMPO, MIN_TEMPO, type AutoTempo } from '../../core/t
 import { forKit } from '../../core/technique/drumKey'
 import { scoresAtTempo } from '../../core/technique/history'
 import type { Pattern } from '../../core/technique/patterns'
+import type { VoiceMoves } from '../../core/voice/patterns'
+import { USUAL_RANGE, type VoiceRange } from '../../core/voice/voice'
 import { useBack } from '../../ui/back'
 import { useDrumKey } from '../../ui/drumKey'
 import { errorText, repository, warmUpRecorder } from '../../ui/services'
@@ -36,15 +38,17 @@ export function PatternScreen({ profileId, pattern, onBack, session, picker, sho
 
   // Read again on each visit, since practicing changes the tempo and scores.
   const load = useCallback(async (): Promise<PlayerStart> => {
-    const [tempo, auto, ratings, keys, tone] = await Promise.all([
+    const [tempo, auto, ratings, keys, tone, range, moves] = await Promise.all([
       repository.preference(profileId, `tempo/${pattern.id}`, pattern.defaultTempo),
       repository.preference<AutoTempo>(profileId, 'autoTempo', DEFAULT_AUTO),
       repository.ratings(profileId, 'technique', pattern.id),
       repository.localSetting('scoreKeys', DEFAULT_KEYS),
       repository.tone(),
+      repository.preference<VoiceRange>(profileId, 'voiceRange', USUAL_RANGE),
+      repository.preference<VoiceMoves>(profileId, 'voiceMoves', 'up'),
       warmUpRecorder(),
     ])
-    return { tempo, auto, scores: scoresAtTempo(ratings, tempo), keys, tone }
+    return { tempo, auto, scores: scoresAtTempo(ratings, tempo), keys, tone, voice: { range, moves } }
   }, [profileId, pattern])
 
   useEffect(() => {

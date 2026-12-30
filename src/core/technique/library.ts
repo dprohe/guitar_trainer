@@ -3,7 +3,7 @@ import { BASS_EXERCISES } from './bass'
 import { DRUM_EXERCISES } from './drumExercises'
 import { chordChangePattern, COMMON_CHANGES, parseChordChangeId } from './chordChanges'
 import { customToPattern, type CustomPattern } from './customPattern'
-import { TECHNIQUE_EXERCISES } from './exercises'
+import { TECHNIQUE_EXERCISES, type ExerciseGroup } from './exercises'
 import { parsePickId, PICK_EXERCISES, pickPattern } from './fingerpicking'
 import type { Pattern } from './patterns'
 import { parsePianoChordId, pianoChordPattern } from './pianoChords'
@@ -12,6 +12,7 @@ import { exerciseKey, inKey, PIANO_EXERCISES } from './pianoExercises'
 import { parsePianoScaleId, pianoScalePattern } from './pianoScales'
 import { parseScalePatternId, scalePattern } from './scalePatterns'
 import { parseStrumId, STRUM_EXERCISES, strumPattern } from './strumming'
+import { VOICE_EXERCISES } from '../voice/patterns'
 
 /** Groups of exercises without a picker of their own */
 const PLAIN_EXERCISES = TECHNIQUE_EXERCISES.filter((g) => g !== COMMON_CHANGES && g !== STRUM_EXERCISES && g !== PICK_EXERCISES)
@@ -34,19 +35,21 @@ const DRUM_SECTIONS: typeof PATTERN_SECTIONS = [
 const PIANO_SECTIONS: typeof PATTERN_SECTIONS = [
   { id: 'scales', title: 'Scales' }, { id: 'chords', title: 'Chords and arpeggios' }, { id: 'progressions', title: 'Chord progressions' }, ...PIANO_EXERCISES.map((g) => ({ id: g.title, title: g.title })),
 ]
+const VOICE_SECTIONS: typeof PATTERN_SECTIONS = VOICE_EXERCISES.map((g) => ({ id: g.title, title: g.title }))
 const BY_INSTRUMENT = {
   guitar: { sections: PATTERN_SECTIONS, all: TECHNIQUE_EXERCISES, plain: PLAIN_EXERCISES },
   bass: { sections: BASS_SECTIONS, all: BASS_EXERCISES, plain: BASS_EXERCISES },
   drums: { sections: DRUM_SECTIONS, all: DRUM_EXERCISES, plain: DRUM_EXERCISES },
   piano: { sections: PIANO_SECTIONS, all: PIANO_EXERCISES, plain: PIANO_EXERCISES },
-}
-export const sectionsFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].sections
+  voice: { sections: VOICE_SECTIONS, all: VOICE_EXERCISES, plain: VOICE_EXERCISES },
+} as const
+export const sectionsFor = (instrument: InstrumentId): typeof PATTERN_SECTIONS => BY_INSTRUMENT[instrument].sections
 /** Ready-made exercises, which practice sessions can choose from */
-export const exercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].all
+export const exercisesFor = (instrument: InstrumentId): readonly ExerciseGroup[] => BY_INSTRUMENT[instrument].all
 /** Those that are listed in a section of their own */
-export const plainExercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].plain
+export const plainExercisesFor = (instrument: InstrumentId): readonly ExerciseGroup[] => BY_INSTRUMENT[instrument].plain
 
-const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES, ...PIANO_EXERCISES]
+const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES, ...PIANO_EXERCISES, ...VOICE_EXERCISES]
 
 /** The part of Technique that a pattern belongs to: one with a picker of its own, or the title of a group of exercises */
 export function sectionOf(id: string): string | undefined {

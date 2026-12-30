@@ -14,6 +14,9 @@ import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
 import { Rhythm } from '../technique/DrumStaff'
 import { Sheet } from '../technique/GrandStaff'
+import { MoveAnswer } from '../voice/MoveAnswer'
+import { PartAnswer } from '../voice/PartAnswer'
+import { SingAnswer } from '../voice/SingAnswer'
 import { QuestionKeys } from './QuestionKeys'
 import { QuestionBoard } from './QuestionBoard'
 
@@ -36,6 +39,8 @@ const HOTKEYS = '1234567890qwertyuiopasdfghjklzxcvbnm'
 const ADVANCE_MS = 1300
 /** Breathing space between the end of the sound and the next question */
 const PAUSE_MS = 250
+/** The app's own note takes this long to die away in the room, for exercises that listen. */
+const ECHO_MS = 350
 
 export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, focus: { focus, on: focusOn }, onFocusChange, onExit, session }: Props) {
   const newQuestion = useCallback(
@@ -73,6 +78,17 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     return stopAudio
   }, [question])
 
+  // The right answer, to compare with what was sung
+  const wrongAfter = answered && !correct ? question.after : undefined
+  useEffect(() => {
+    if (!wrongAfter) return
+    soundEnd.current = Infinity
+    audio().play(wrongAfter, question.tempo).then(
+      (playback) => { if (playback) soundEnd.current = playback.end },
+      (e: unknown) => { soundEnd.current = 0; setError(errorText(e)) },
+    )
+  }, [wrongAfter, question])
+
   // Plays a listening question when it appears, and again when the sound changes so
   // it can be compared. Other questions are played once answered, to tie them to the ear.
   const playNow = question.listen || answered
@@ -106,9 +122,11 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   const replay = useCallback(() => {
     if (!canPlay || readyAt.current === null) return
     if (!answered) replays.current++
-    audio().play(question.sounds ?? question.events, question.tempo).then(
+    // Nothing is listened to from now on, not only from when it is heard.
+    if (question.response === 'sing') soundEnd.current = Infinity
+    audio().play((answered ? question.after : undefined) ?? question.sounds ?? question.events, question.tempo).then(
       (playback) => { if (playback) soundEnd.current = playback.end },
-      (e: unknown) => setError(errorText(e)),
+      (e: unknown) => { soundEnd.current = 0; setError(errorText(e)) },
     )
   }, [question, answered, canPlay])
 
@@ -128,6 +146,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       answerId: question.recordAs?.(ids) ?? ids.join(' '), replays: replays.current,
     }).catch((e: unknown) => setError(`This answer was not saved: ${errorText(e)}`))
   }, [answered, question, profileId, exercise, focus])
+
+  const isQuiet = useCallback(() => readyAt.current !== null && performance.now() > soundEnd.current + ECHO_MS, [])
 
   const choose = useCallback((id: string) => {
     if (answered) return
@@ -187,7 +207,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       {builds && !answered && (
         <button className="primary" disabled={picked.length === 0} onClick={() => submit(picked)}>Check<Shortcut k="Enter" /></button>
       )}
-      <button className={question.listen ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
+      <button className={question.listen && !question.part ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
       <button disabled={!answered} onClick={next}>Next<Shortcut k="Enter" /></button>
     </div>
   )
@@ -205,6 +225,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     </div>
   )
 
+  const Singing = question.sing?.move === undefined ? SingAnswer : MoveAnswer
+
   return (
     <section>
       <div className="row spread">
@@ -218,6 +240,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       )}
       {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
       {question.sheet && <Sheet sheet={question.sheet} />}
+      {question.sing && <Singing question={question} sing={question.sing} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
+      {question.part && <PartAnswer question={question} part={question.part} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
       {question.keys && <QuestionKeys question={question} response={response} picked={picked} onChoose={choose} onPlayed={submit} onNext={next} />}
       {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
       <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>

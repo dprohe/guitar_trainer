@@ -1,5 +1,5 @@
 import { resultId, type InstrumentId } from '../../core/instrument'
-import { quizModules } from '../../core/quiz/modules'
+import { playedQuizzes, quizModules } from '../../core/quiz/modules'
 import { buildActivities, isQuiz, type Activity } from '../../core/session/activities'
 import { duringStep, type StepRecord } from '../../core/session/record'
 import { repository } from '../../ui/services'
@@ -7,7 +7,7 @@ import { repository } from '../../ui/services'
 const RATED = ['technique', 'song', 'lick', 'improv'] as const
 
 export async function loadActivities(profileId: string, instrument: InstrumentId): Promise<Activity[]> {
-  const exercises = quizModules(instrument).flatMap((m) => m.exercises)
+  const exercises = [...quizModules(instrument).flatMap((m) => m.exercises), ...playedQuizzes(instrument)]
   const [attempts, ratings, plays, media, custom, sessions, goals] = await Promise.all([
     Promise.all(exercises.map(async (e) => [e.id, await repository.attempts(profileId, e.module, e.id)] as const)),
     Promise.all(RATED.map((m) => repository.ratings(profileId, m))),

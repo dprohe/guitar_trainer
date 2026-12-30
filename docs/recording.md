@@ -28,6 +28,8 @@ or 50% speed.
 If you played something several times, press a number to hear that repeat, and tick **Over and over** to loop it. If the
 repeats do not begin where they should, use **Move repeat points**. The app remembers the correction for new recordings.
 
+Recordings made with **Voice** also show [your pitch](voice.md#voice-recordings).
+
 You can still give each repeat a score. It counts in your progress but does not change the automatic tempo.
 
 ## Keeping recordings

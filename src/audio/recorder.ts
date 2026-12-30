@@ -65,7 +65,7 @@ export class Recorder {
   private wanted: string | undefined
   private users = 0
   private closing: ReturnType<typeof setTimeout> | undefined
-  private marks: { when: number; tempo: number }[] = []
+  private marks: (Omit<Mark, 'at'> & { when: number })[] = []
   /** Called when the input disappears, for example because a cable was pulled out */
   onLost: (() => void) | undefined
 
@@ -160,8 +160,8 @@ export class Recorder {
   }
 
   /** Notes that a time through begins, or began at an earlier performance.now(). Harmless when nothing is recorded. */
-  mark(tempo: number, when = performance.now()): void {
-    this.marks = [...this.marks.slice(-999), { when, tempo }]
+  mark(tempo: number, when = performance.now(), key?: number): void {
+    this.marks = [...this.marks.slice(-999), { when, tempo, ...(key !== undefined && { key }) }]
   }
 
   /** Starts recording from LEAD_IN seconds ago. Undefined if no input is open. */
@@ -196,7 +196,7 @@ export class Recorder {
       clearInterval(timer)
       await stopped
       this.release()
-      const marks = this.marks.map((m) => ({ at: (m.when - started) / 1000 + LEAD_IN + silence, tempo: m.tempo }))
+      const marks = this.marks.map(({ when, ...m }) => ({ ...m, at: (when - started) / 1000 + LEAD_IN + silence }))
       return { blob: new Blob(parts, { type: recorder.mimeType }), seconds: length, marks: marksWithin(marks, length - LEAD_IN / 2, tempo), peaks }
     }
     return { finish: () => (result ??= finish()) }
