@@ -13,6 +13,7 @@ import { Shortcut } from '../../ui/Shortcut'
 import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
 import { Rhythm } from '../technique/DrumStaff'
+import { Sheet } from '../technique/GrandStaff'
 import { QuestionBoard } from './QuestionBoard'
 
 interface Props {
@@ -215,6 +216,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
         <p className="notes" data-testid="notes">{question.notes.map((n, i) => <span key={i}>{n}</span>)}</p>
       )}
       {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
+      {question.sheet && <Sheet sheet={question.sheet} />}
       {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
       <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>
         {question.options.map((o, i) => (

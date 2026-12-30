@@ -17,6 +17,10 @@ function Select<T extends string | number>({ label, value, options, set }: Selec
   )
 }
 const roots = (minor: boolean) => COMMON_ROOTS.map((id: string) => ({ id, name: rootName(id, minor) }))
+/** For exercises that can be played in any key */
+export const KeyPicker = ({ root, minor = false, onChange }: { root: string; minor?: boolean; onChange: (root: string) => void }) => (
+  <div className="fields"><Select label="Key" value={root} options={roots(minor)} set={onChange} /></div>
+)
 const MOTIONS = [{ id: 'parallel', name: 'Same direction' }, { id: 'contrary', name: 'Opposite directions' }] as const
 const OCTAVES = [{ id: 1, name: '1 octave' }, { id: 2, name: '2 octaves' }]
 

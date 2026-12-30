@@ -13,14 +13,14 @@ import { describeGoal, goalStatus, withUnit, type Goal, type GoalStatus } from '
 import type { SessionRecord } from './record'
 
 export const SESSION_MODULES = [
-  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'theory', title: 'Theory' }, { id: 'rhythm', title: 'Rhythm' },
+  { id: 'ear', title: 'Ear training' }, { id: 'fretboard', title: 'Fretboard' }, { id: 'reading', title: 'Reading' }, { id: 'theory', title: 'Theory' }, { id: 'rhythm', title: 'Rhythm' },
   { id: 'technique', title: 'Technique' }, { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' },
   { id: 'improv', title: 'Improv' },
 ] as const
 export type SessionModule = (typeof SESSION_MODULES)[number]['id']
 
 export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === id)!.title
-const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'theory', 'rhythm']
+const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'theory', 'rhythm']
 export const isQuiz = (id: SessionModule) => QUIZZES.includes(id)
 /** Those that there is something in for an instrument */
 export const modulesFor = (instrument: InstrumentId) =>

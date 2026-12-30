@@ -1,7 +1,9 @@
 import type { NoteEvent, SoundEvent } from '../events'
 import type { TopicKind } from '../help/topics'
 import type { DrumPart } from '../technique/drums'
+import type { Hand } from '../technique/piano'
 import type { Neck } from '../theory/fretboard'
+import type { Note } from '../theory/notes'
 
 export interface Option {
   id: string
@@ -56,6 +58,8 @@ export interface Question {
   /** Notes to read, shown large */
   notes?: string[]
   board?: BoardView
+  /** A chord or only a key signature on the staff of one hand */
+  sheet?: { hand: Hand; fifths: number; notes: readonly Note[] }
   /** A rhythm to read */
   rhythm?: DrumPart
   events: NoteEvent[]

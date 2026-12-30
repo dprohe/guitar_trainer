@@ -5,10 +5,14 @@ import { buildActivities, modulesFor, partsOf } from '../../src/core/session/act
 import { withStarters } from '../../src/core/session/template'
 import { exercisesFor, findPattern, sectionOf } from '../../src/core/technique/library'
 import { patternPass, type Pattern } from '../../src/core/technique/patterns'
-import { beamGroups, engraveHand, handsOf, isBlack, parseHand, pianoPattern, signature, type Hand } from '../../src/core/technique/piano'
+import { chordType } from '../../src/core/theory/chords'
+import { beamGroups, engraveHand, fifthsOf, handsOf, isBlack, parseHand, pianoPattern, signature, type Hand } from '../../src/core/technique/piano'
 import { arpeggioFingers, CHORD_FORMS, formsFor, isMinorChord, PIANO_CHORDS, pianoChordId, pianoChordPattern } from '../../src/core/technique/pianoChords'
+import { exerciseKey, inKey } from '../../src/core/technique/pianoExercises'
+import { READING_EXERCISES, SIGNATURES } from '../../src/core/quiz/reading'
+import { stepOf } from '../../src/core/technique/piano'
 import { HANDS, isMinor, PIANO_SCALES, pianoScaleId, pianoScalePattern, rootName, scaleFingers } from '../../src/core/technique/pianoScales'
-import { COMMON_ROOTS, noteName, parseNote, spell, toMidi } from '../../src/core/theory/notes'
+import { COMMON_ROOTS, noteName, parseNote, pitchName, spell, toMidi } from '../../src/core/theory/notes'
 import { scaleOf } from '../../src/core/technique/scalePatterns'
 import { shifted } from '../../src/modules/technique/GrandStaff'
 import { heldAt } from '../../src/modules/technique/PianoKeys'
@@ -17,7 +21,8 @@ const scales = COMMON_ROOTS.flatMap((root) => PIANO_SCALES.flatMap((scale) => HA
   (['parallel', 'contrary'] as const).flatMap((motion) => [1, 2, 3, 4].map((perBeat) => ({ root, scale, hands, octaves, motion, perBeat })))))))
 const chords = COMMON_ROOTS.flatMap((root) => PIANO_CHORDS.flatMap((chord) => formsFor(chord).flatMap(({ id: form }) => HANDS.map(({ id: hands }) => ({ root, chord, form, hands })))))
 const ready = exercisesFor('piano').flatMap((g) => g.patterns)
-const all: Pattern[] = [...ready, ...scales.map(pianoScalePattern), ...chords.map(pianoChordPattern)]
+const moved = ready.flatMap((p) => COMMON_ROOTS.filter((r) => r !== 'C').map((r) => inKey(p, r)))
+const all: Pattern[] = [...ready, ...moved, ...scales.map(pianoScalePattern), ...chords.map(pianoChordPattern)]
 
 describe('piano patterns', () => {
   it('can be found again by their id, and belong to a section of piano', () => {
@@ -166,7 +171,7 @@ describe('piano keys', () => {
 
 describe('piano sessions', () => {
   it('share ear training and theory, without anything about necks', () => {
-    expect(quizModules('piano').map((m) => m.id)).toEqual(['ear', 'theory'])
+    expect(quizModules('piano').map((m) => m.id)).toEqual(['ear', 'reading', 'theory'])
     const activities = buildActivities({ instrument: 'piano', attempts: new Map(), ratings: [], plays: [], media: [], custom: [], speeds: new Map(), sessions: [] }, () => 0.4)
     expect(activities.filter((a) => a.module === 'technique').every((a) => a.itemId.startsWith('piano|'))).toBe(true)
     expect(activities.some((a) => a.itemId.startsWith('piano|scale|'))).toBe(true)
@@ -180,5 +185,72 @@ describe('piano sessions', () => {
     expect(new Set(chords.map(pianoChordId)).size).toBe(chords.length)
     expect(CHORD_FORMS).toHaveLength(3)
     expect(isMinorChord('dim')).toBe(true)
+  })
+})
+
+describe('piano exercises in other keys', () => {
+  it('keep their intervals, fingers and timing, and are written without double sharps or flats', () => {
+    for (const base of ready) for (const root of COMMON_ROOTS) {
+      const p = inKey(base, root)
+      const by = toMidi(p.piano!.notes[0]!.note) - toMidi(base.piano!.notes[0]!.note)
+      expect(((by % 12) + 12) % 12, p.id).toBe(toMidi(parseNote(root)) % 12)
+      expect(p.piano!.notes.map((n) => ({ ...n, note: toMidi(n.note) - by }))).toEqual(base.piano!.notes.map((n) => ({ ...n, note: toMidi(n.note) })))
+      expect(Math.max(...p.piano!.notes.map((n) => Math.abs(n.note.accidental))), p.id).toBeLessThanOrEqual(1)
+      expect(Math.min(...p.piano!.notes.map((n) => toMidi(n.note))), p.id).toBeGreaterThanOrEqual(29)
+      expect(exerciseKey(p.id)).toEqual({ base, root, minor: base.id === 'piano|five-minor' })
+    }
+  })
+
+  it('name their chords in the new key, and keep the old id in C', () => {
+    const chordsIn = (root: string) => inKey(findPattern('piano|two-five-one', [])!, root).chords!.map((c) => c.name)
+    expect(chordsIn('Eb')).toEqual(['Fm7', 'Bb7', 'Ebmaj7', 'Ebmaj7'])
+    expect(chordsIn('A')).toEqual(['Bm7', 'E7', 'Amaj7', 'Amaj7'])
+    expect(inKey(ready[0]!, 'C').id).toBe('piano|five-up')
+    expect(findPattern('piano|five-minor|Ab', [])).toBeUndefined()
+    expect(findPattern('piano|five-minor|G#', [])!.name).toBe('In minor · G# minor')
+    expect(findPattern('piano|five-minor|G#', [])!.piano!.fifths).toBe(5)
+    expect(exerciseKey('piano|five-up|C')).toBeUndefined()
+  })
+})
+
+describe('reading quizzes', () => {
+  let seed = 7
+  const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+  const [chord, key] = READING_EXERCISES as [typeof READING_EXERCISES[number], typeof READING_EXERCISES[number]]
+
+  it('draw the chord that is the answer, close to the staff of either clef', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 1500; i++) {
+      const q = chord.generate({ ...chord.defaults, items: chord.presets.at(-1)!.items }, rng)
+      const { hand, notes } = q.sheet!
+      const [root] = q.answers[0]!.split(':')
+      const degrees = spell(parseNote(root!), chordType(q.itemId).degrees)
+      expect(notes.map((n) => pitchName(n)).sort()).toEqual(degrees.map((n) => pitchName(n)).sort())
+      expect(pitchName(notes[0]!)).toBe(pitchName(degrees[Number(q.dimensions.inversion)]!))
+      const midi = notes.map(toMidi)
+      expect(midi).toEqual([...midi].sort((a, b) => a - b))
+      const [low, high] = hand === 'R' ? [30, 38] : [18, 26]
+      expect(stepOf(notes[0]!)).toBeGreaterThanOrEqual(low! - 2)
+      expect(stepOf(notes.at(-1)!)).toBeLessThanOrEqual(high! + 2)
+      expect(new Set(q.options.map((o) => o.label)).size).toBe(q.options.length)
+      expect(q.options.some((o) => o.id === q.answers[0])).toBe(true)
+      seen.add(`${hand}${q.dimensions.inversion}`)
+    }
+    expect(seen.size).toBe(8)
+  })
+
+  it('keep to the chosen clefs and inversions', () => {
+    for (let i = 0; i < 100; i++) {
+      expect(chord.generate({ ...chord.defaults, styles: ['bass-root'] }, rng).dimensions).toEqual({ clef: 'bass', inversion: '0' })
+      expect(key.generate({ ...key.defaults, styles: ['treble-minor'] }, rng).ask).toBe('Which minor key is this?')
+    }
+    expect(() => key.generate({ ...key.defaults, styles: [] }, rng)).toThrow('clef')
+    expect(() => key.generate({ ...key.defaults, items: ['1'] }, rng)).toThrow('two')
+  })
+
+  it('know every key signature', () => {
+    expect(SIGNATURES.map((s) => s.fifths)).toEqual([-7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7])
+    for (const s of SIGNATURES) expect(fifthsOf(parseNote(s.minor), true), s.minor).toBe(s.fifths)
+    expect(SIGNATURES.find((s) => s.id === '-3')).toMatchObject({ major: 'Eb', minor: 'C', label: '3 flats (Eb major, C minor)' })
   })
 })

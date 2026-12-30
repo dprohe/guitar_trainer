@@ -11,9 +11,18 @@ The app also works for piano or keyboard. Open the menu at the top right (**☰ 
 |---|---|
 | Sessions | Sessions of their own, filled with piano activities |
 | Ear training, Theory | The same as on guitar, without the quizzes about chord shapes |
-| Fretboard | Not there |
+| Reading | In place of Fretboard: name chords and keys from the staff |
 | Technique | Scales, chords, arpeggios and exercises for one or two hands |
 | Songs, Licks, Improv | What you have [marked for piano](songs.md#instruments), with scores and speeds of their own |
+
+## Reading
+
+- **Name the chord:** see a chord on the staff and choose its name. Choose which types of chords come up, and whether they are in the treble or bass
+  clef, in root position or inverted.
+- **Name the key:** see a key signature in the treble or bass clef and choose its major or minor key. Choose which signatures come up, such as
+  only sharps.
+
+Your progress is broken down by clef and by inversion or kind of key, so you can see which of them is harder for you.
 
 ## Reading an exercise
 
@@ -34,6 +43,9 @@ To practice one hand, open **Sound and metronome** and switch off **Play the rig
 - **Five fingers:** short exercises in which each finger keeps its own key, and the first one by Hanon.
 - **Hands together:** two notes against one, three against two, a canon, and hands that take turns.
 - **Accompaniment:** four-chord pop, Alberti bass, a waltz, octaves, a ballad, a blues shuffle and jazz chords.
+
+The last three groups can be played in every key. Choose the **Key** above the list or above the music. Each key has a tempo and
+scores of its own. The fingers stay the same as in C, which is good practice for black keys but not always the easiest way to play.
 
 The fingerings are common ones, but books differ. Use another if it suits your hand better.
 

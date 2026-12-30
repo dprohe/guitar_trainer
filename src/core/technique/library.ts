@@ -7,7 +7,7 @@ import { TECHNIQUE_EXERCISES } from './exercises'
 import { parsePickId, PICK_EXERCISES, pickPattern } from './fingerpicking'
 import type { Pattern } from './patterns'
 import { parsePianoChordId, pianoChordPattern } from './pianoChords'
-import { PIANO_EXERCISES } from './pianoExercises'
+import { exerciseKey, inKey, PIANO_EXERCISES } from './pianoExercises'
 import { parsePianoScaleId, pianoScalePattern } from './pianoScales'
 import { parseScalePatternId, scalePattern } from './scalePatterns'
 import { parseStrumId, STRUM_EXERCISES, strumPattern } from './strumming'
@@ -54,7 +54,8 @@ export function sectionOf(id: string): string | undefined {
   if (parseStrumId(id)) return 'strumming'
   if (parsePickId(id)) return 'picking'
   if (id.startsWith('custom|')) return 'custom'
-  return READY.find((g) => g.patterns.some((p) => p.id === id))?.title
+  const base = exerciseKey(id)?.base.id ?? id
+  return READY.find((g) => g.patterns.some((p) => p.id === base))?.title
 }
 
 /** Finds the pattern behind a saved id, or undefined if it no longer exists. */
@@ -65,6 +66,8 @@ export function findPattern(id: string, custom: readonly CustomPattern[]): Patte
   if (pianoScale) return pianoScalePattern(pianoScale)
   const pianoChord = parsePianoChordId(id)
   if (pianoChord) return pianoChordPattern(pianoChord)
+  const inOther = exerciseKey(id)
+  if (inOther) return inKey(inOther.base, inOther.root)
   const changes = parseChordChangeId(id)
   if (changes) return chordChangePattern(changes)
   const strum = parseStrumId(id)

@@ -1,6 +1,7 @@
 import { EAR_EXERCISES } from './ear'
 import type { InstrumentId } from '../instrument'
 import { BASS_FRETBOARD_EXERCISES, FRETBOARD_EXERCISES } from './fretboard'
+import { READING_EXERCISES } from './reading'
 import { RHYTHM_EXERCISES } from './rhythm'
 import { THEORY_EXERCISES } from './theory'
 import type { ExerciseDefinition } from './types'
@@ -22,7 +23,8 @@ const GUITAR_ONLY = ['theory-name-shape', 'theory-draw-shape']
 const BASS_MODULES: readonly ModuleDefinition[] = MODULES.map((m) => ({
   ...m, exercises: m.id === 'fretboard' ? BASS_FRETBOARD_EXERCISES : m.exercises.filter((e) => !GUITAR_ONLY.includes(e.id)),
 }))
-const PIANO_MODULES = BASS_MODULES.filter((m) => m.id !== 'fretboard')
+/** Reading notes takes the place of finding them on a neck. */
+const PIANO_MODULES: readonly ModuleDefinition[] = BASS_MODULES.map((m) => (m.id === 'fretboard' ? { id: 'reading', title: 'Reading', exercises: READING_EXERCISES } : m))
 /** Drums have no notes to name, so they have only this. */
 const DRUM_MODULES: readonly ModuleDefinition[] = [{ id: 'rhythm', title: 'Rhythm', exercises: RHYTHM_EXERCISES }]
 const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guitar: MODULES, bass: BASS_MODULES, drums: DRUM_MODULES, piano: PIANO_MODULES }

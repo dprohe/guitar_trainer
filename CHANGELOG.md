@@ -9,7 +9,8 @@
 - **Drums:** choose **Drums** under **Instrument**. Rudiments, grooves, fills and independence exercises are written on a staff, and
   **Rhythm** has quizzes about reading and hearing rhythms. Scores, tempos, goals and sessions are kept apart.
 - **Piano:** choose **Piano** under **Instrument**. Scales, chords, arpeggios and exercises for two hands are written on treble and bass staves with
-  fingerings, and keys on the screen show what to press. Scores, tempos, goals and sessions are kept apart.
+  fingerings, and keys on the screen show what to press. The exercises can be played in every key, and **Reading** has quizzes about naming
+  chords and key signatures in the treble and bass clef. Scores, tempos, goals and sessions are kept apart.
 - **Recorded drums:** drums are now recordings of real ones, also in backing tracks. Choose between Unruly Drums and the drums of MuseScore.
 - **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
 - **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro

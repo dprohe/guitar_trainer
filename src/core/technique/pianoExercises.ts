@@ -1,7 +1,8 @@
-import { MAJOR_SEMITONES } from '../theory/notes'
+import { COMMON_ROOTS, MAJOR_SEMITONES, parseNote, pitchName, toMidi, transpose, type Distance, type Note } from '../theory/notes'
 import type { ExerciseGroup } from './exercises'
 import type { Pattern } from './patterns'
-import { parseHand, pianoPattern, type Finger, type KeyNote } from './piano'
+import { fifthsOf, parseHand, pianoPattern, type Finger, type KeyNote } from './piano'
+import { rootName } from './pianoScales'
 
 interface Options { fifths?: number; beatsPerBar?: number; tempo?: number; about: string; chords?: string }
 
@@ -92,3 +93,38 @@ export const PIANO_EXERCISES: readonly ExerciseGroup[] = [
     ],
   },
 ]
+
+/** The lowest note to move an exercise down to. Below it, there are too many extra lines and some keyboards end. */
+const LOWEST = toMidi(parseNote('F1'))
+const ALL = PIANO_EXERCISES.flatMap((g) => g.patterns)
+
+/** The exercise behind a pattern and the key it is in. All are written in C, and keep their old id there. */
+export function exerciseKey(id: string): { base: Pattern; root: string; minor: boolean } | undefined {
+  const [piano, name, key, ...more] = id.split('|')
+  const base = ALL.find((p) => p.id === `${piano}|${name}`)
+  if (!base || more.length > 0) return undefined
+  const minor = base.piano!.fifths < 0
+  const root = COMMON_ROOTS.find((r) => rootName(r, minor) === (key ?? 'C'))
+  // In C there is only the id without a key.
+  return root === undefined || key === 'C' ? undefined : { base, root, minor }
+}
+
+/** The same exercise in another key, moved by at most half an octave unless that would be too low. The fingers stay. */
+export function inKey(base: Pattern, root: string): Pattern {
+  if (root === 'C') return base
+  const { fifths, notes } = base.piano!
+  const name = rootName(root, fifths < 0)
+  const to = parseNote(name)
+  const up: Distance = { steps: to.letter, semitones: toMidi(to) - 60 }
+  const down: Distance = { steps: 7 - up.steps, semitones: 12 - up.semitones }
+  const lowest = Math.min(...notes.map((n) => toMidi(n.note)))
+  const move = (n: Note) => (up.semitones <= 6 || lowest - down.semitones < LOWEST ? transpose(n, up) : transpose(n, down, -1))
+  return {
+    ...base, id: `${base.id}|${name}`, name: `${base.name.replace(/ minor$/, '').replace(/^In C$/, 'In minor')} · ${name}${fifths < 0 ? ' minor' : ''}`,
+    piano: { fifths: fifths + fifthsOf(to), notes: notes.map((n) => ({ ...n, note: move(n.note) })) },
+    ...(base.chords && { chords: base.chords.map((c) => {
+      const [, from, kind] = /^([A-G][#b]?)(.*)$/.exec(c.name)!
+      return { ...c, name: pitchName(move(parseNote(from!))) + kind }
+    }) }),
+  }
+}

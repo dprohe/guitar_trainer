@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { beamGroups, engraveHand, handsOf, signature, stepOf, type Figure, type Hand, type PianoPart } from '../../core/technique/piano'
 import type { Pattern } from '../../core/technique/patterns'
+import type { Question } from '../../core/quiz/types'
 import type { Opening } from './DrumStaff'
 
 /** Half the distance between two lines */
@@ -234,4 +235,25 @@ function Triplets({ notes, rests, beams, x, y }: { notes: Stemmed[]; rests: Figu
       </g>
     )
   })
+}
+
+/** A chord or a key signature by itself, for a question */
+export function Sheet({ sheet: { hand, fifths, notes } }: { sheet: NonNullable<Question['sheet']> }) {
+  const { clef, clefLine, shift } = STAFF[hand]
+  const drawn = notes.length === 0 ? undefined
+    : drawHand({ fifths, notes: notes.map((note) => ({ beat: 0, duration: 4, note, hand })) }, hand, 0, 4).notes[0]!
+  const lines = drawn?.lines ?? []
+  const [high, low] = [Math.min(-5, ...lines.map((l) => l - 3)), Math.max(13, ...lines.map((l) => l + 3))]
+  const y = (line: number) => (line - high) * STEP
+  const width = 130
+  return (
+    <svg viewBox={`0 0 ${width} ${y(low)}`} className="staff sheet" role="img" aria-label={`${notes.length ? 'A chord' : 'A key signature'} in the ${hand === 'R' ? 'treble' : 'bass'} clef`} data-testid="sheet">
+      {[0, 2, 4, 6, 8].map((l) => <line key={l} x1={0} x2={width} y1={y(l)} y2={y(l)} className="axis" />)}
+      <text x={6} y={y(clefLine)} className="music">{clef}</text>
+      {signature(fifths).map((letter, i) => (
+        <text key={letter} x={40 + i * 10} y={y((fifths > 0 ? SHARP_LINES : FLAT_LINES)[i]! + shift)} className="music">{ACCIDENTAL[Math.sign(fifths)]}</text>
+      ))}
+      {drawn && <Notes n={drawn} x={92} y={y} beamed={false} />}
+    </svg>
+  )
 }

@@ -185,7 +185,7 @@ describe('rhythm quizzes', () => {
 describe('drum sessions', () => {
   it('only offer what there is for drums, and leave those of guitar and bass as they were', () => {
     expect(INSTRUMENTS.map((i) => modulesFor(i.id).map((m) => m.id).join())).toEqual([
-      'ear,fretboard,theory,technique,song,lick,improv', 'ear,fretboard,theory,technique,song,lick,improv', 'rhythm,technique,song,lick,improv', 'ear,theory,technique,song,lick,improv'])
+      'ear,fretboard,theory,technique,song,lick,improv', 'ear,fretboard,theory,technique,song,lick,improv', 'rhythm,technique,song,lick,improv', 'ear,reading,theory,technique,song,lick,improv'])
     for (const t of withStarters([], 'drums')) for (const b of t.blocks) {
       if (b.source.type === 'modules') for (const m of b.source.modules) expect(modulesFor('drums').map((x) => x.id)).toContain(m)
     }
