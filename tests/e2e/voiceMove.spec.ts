@@ -14,7 +14,21 @@ test('two notes in a row are checked for sliding', async ({}, info) => {
 
   await page.locator('header button[aria-expanded]').click()
   await page.getByLabel('Instrument').selectOption('Voice')
-  await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Singing' }).click()
+  // Reading needs no voice.
+  await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Reading' }).click()
+  await expect(page.getByRole('navigation', { name: 'Exercises' }).getByRole('button')).toHaveText(['Name the interval', 'Name the key', 'Name the chord'])
+  await button('Start').click()
+  await expect(page.getByRole('img', { name: /^Two notes in the (treble|bass) clef$/ })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (let i = 0; i < 4; i++) {
+    await page.screenshot({ path: info.outputPath(`interval${i}.png`) })
+    await page.keyboard.press('1')
+    await expect(page.getByTestId('score')).toContainText(`of ${i + 1} correct`)
+    await page.keyboard.press('Enter')
+  }
+  await button(/^End/).click()
+
+  await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Technique' }).click()
   await button('Move between notes').click()
   await button('Major and perfect').click()
   await page.getByLabel('Move to the second note in').selectOption('200 ms or less')

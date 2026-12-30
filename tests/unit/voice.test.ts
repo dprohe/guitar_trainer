@@ -4,8 +4,10 @@ import { findExercise, quizModules } from '../../src/core/quiz/modules'
 import { judge } from '../../src/core/quiz/common'
 import { responseFor, SINGING_EXERCISES } from '../../src/core/quiz/singing'
 import { INTERVALS } from '../../src/core/theory/intervals'
-import { buildActivities, modulesFor } from '../../src/core/session/activities'
-import { withStarters } from '../../src/core/session/template'
+import { buildActivities, modulesFor, moduleTitle, partOf, partsOf } from '../../src/core/session/activities'
+import { practiceByDay } from '../../src/core/session/calendar'
+import { buildPlan } from '../../src/core/session/plan'
+import { newBlock, withStarters } from '../../src/core/session/template'
 import { centsOff, describeHeld, HoldFinder, intervalHabits, offBy, sungInterval, sungName, voiceHabits, voicePitch, type Held } from '../../src/core/voice/voice'
 
 /** Listens the way the app does, every 40 ms */
@@ -130,12 +132,24 @@ describe('singing', () => {
     ])
   })
   it('has sessions with singing and technique', () => {
-    expect(quizModules('voice').map((m) => m.id)).toEqual(['ear', 'singing', 'theory'])
+    expect(quizModules('voice').map((m) => m.id)).toEqual(['ear', 'reading', 'theory'])
     expect(findExercise('voice-match')).toBe(match)
     const activities = buildActivities({ instrument: 'voice', attempts: new Map(), ratings: [], plays: [], media: [], custom: [], speeds: new Map(), sessions: [] }, () => 0.4)
     expect(activities.filter((a) => a.module === 'technique').every((a) => a.itemId.startsWith('voice|'))).toBe(true)
     expect(activities.some((a) => a.module === 'technique')).toBe(true)
+    // What is sung is part of Technique, and older answers still count.
+    const sung = activities.filter((a) => a.module === 'singing')
+    expect(sung.map((a) => a.id)).toContain('singing/voice-sight')
+    expect(moduleTitle('singing')).toBe('Technique')
+    const parts = partsOf('technique', 'voice').map((p) => p.id)
+    for (const a of activities.filter((x) => ['technique', 'singing'].includes(x.module))) expect(parts).toContain(partOf(a))
+    const block = { ...newBlock('1', ['technique'], 5), unit: 'activities' as const, includeNew: true }
+    const template = { ...withStarters([], 'voice')[0]!, blocks: [{ ...block, skip: parts.filter((p) => p !== 'singing/voice-sight') }] }
+    expect(buildPlan(template, activities, 0, () => 0.4).steps.map((s) => s.activity.id)).toEqual(['singing/voice-sight'])
+    const at = new Date(2026, 5, 1, 12).getTime()
+    expect([...practiceByDay({ sessions: [], plays: [], answers: [{ module: 'singing', at, responseMs: 5000 }] }).values()]).toEqual([{ technique: 5 }])
     const own = modulesFor('voice').map((m) => m.id)
+    expect(own).not.toContain('singing')
     for (const t of withStarters([], 'voice')) for (const b of t.blocks) {
       if (b.source.type === 'modules') { expect(b.source.modules.length).toBeGreaterThan(0); for (const m of b.source.modules) expect(own).toContain(m) }
     }

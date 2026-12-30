@@ -14,8 +14,8 @@ test('a voice has a range, and is compared with the note that was heard', async 
 
   await page.locator('header button[aria-expanded]').click()
   await page.getByLabel('Instrument').selectOption('Voice')
-  await expect(nav.getByRole('button')).toHaveText(['Sessions', 'Ear training', 'Singing', 'Theory', 'Technique', 'Songs', 'Licks', 'Improv'])
-  await nav.getByRole('button', { name: 'Singing' }).click()
+  await expect(nav.getByRole('button')).toHaveText(['Sessions', 'Ear training', 'Reading', 'Theory', 'Technique', 'Songs', 'Licks', 'Improv'])
+  await nav.getByRole('button', { name: 'Technique' }).click()
 
   await button('Your range').click()
   await button('Find it by singing').click()
@@ -39,7 +39,7 @@ test('a voice has a range, and is compared with the note that was heard', async 
   await expect(page.getByLabel('Lowest note')).toHaveValue('48')
   await expect(page.getByLabel('Highest note')).toHaveValue('67')
 
-  await button('Practice').click()
+  await button('Match the note').click()
   await expect(page.getByText('Your range is C3 to G4.')).toBeVisible()
   await page.getByLabel('At most').selectOption('50 cents off')
   await page.getByLabel('In any octave').uncheck()

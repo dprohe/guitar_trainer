@@ -115,7 +115,7 @@ export function VoiceRounds({ pattern, part, range, moves, playing, position, on
         setScoring(e.target.checked)
         repository.saveLocalSetting('voiceScoring', e.target.checked).catch((x: unknown) => setError(errorText(x)))
       }} /> Score me automatically</label>
-      <p className="hint">{sungName(range[0])} to {sungName(range[1])} is your range. You can change it in Singing, under <strong>Your range</strong>. If you let the app play the notes while you sing, use headphones.</p>
+      <p className="hint">{sungName(range[0])} to {sungName(range[1])} is your range. You can change it under <strong>Your range</strong>. If you let the app play the notes while you sing, use headphones.</p>
       {error && <p role="alert" className="error">{error}</p>}
     </div>
   )

@@ -11,6 +11,8 @@ import { arpeggioFingers, CHORD_FORMS, formsFor, isMinorChord, PIANO_CHORDS, pia
 import { exerciseKey, inKey } from '../../src/core/technique/pianoExercises'
 import { judge } from '../../src/core/quiz/common'
 import type { ExerciseDefinition } from '../../src/core/quiz/types'
+import { INTERVALS } from '../../src/core/theory/intervals'
+import type { Note } from '../../src/core/theory/notes'
 import { READING_EXERCISES, SIGNATURES } from '../../src/core/quiz/reading'
 import { stepOf } from '../../src/core/technique/piano'
 import { HANDS, isMinor, PIANO_SCALES, pianoScaleId, pianoScalePattern, rootName, scaleFingers } from '../../src/core/technique/pianoScales'
@@ -218,7 +220,29 @@ describe('piano exercises in other keys', () => {
 describe('reading quizzes', () => {
   let seed = 7
   const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-  const [chord, play, key] = READING_EXERCISES as [ExerciseDefinition, ExerciseDefinition, ExerciseDefinition]
+  const [chord, play, interval, key] = READING_EXERCISES as [ExerciseDefinition, ExerciseDefinition, ExerciseDefinition, ExerciseDefinition]
+
+  it('write intervals with the right letters, close to the staff', () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 2000; i++) {
+      const q = interval.generate({ ...interval.defaults, items: interval.presets.at(-1)!.items }, rng)
+      const { hand, notes, apart } = q.sheet!
+      const [low, high] = [...notes].sort((a, b) => toMidi(a) - toMidi(b)) as [Note, Note]
+      const found = INTERVALS.find((x) => x.id === q.answers[0])!
+      expect(toMidi(high) - toMidi(low)).toBe(found.semitones)
+      const steps = stepOf(high) - stepOf(low)
+      expect(found.id === 'TT' ? [3, 4] : [found.steps]).toContain(steps)
+      expect(Math.max(...notes.map((n) => Math.abs(n.accidental)))).toBeLessThanOrEqual(1)
+      const bottom = hand === 'R' ? 30 : 18
+      expect(stepOf(low)).toBeGreaterThanOrEqual(bottom - 3)
+      expect(stepOf(high)).toBeLessThanOrEqual(bottom + 11)
+      expect(q.events.map((e) => e.beat)).toEqual(apart ? [0, 1] : [0, 0])
+      if (!apart) expect(notes[0]).toBe(low)
+      seen.add(`${hand}${apart}${q.itemId}${notes[0] === low}`)
+    }
+    // Both clefs, twelve intervals: together, going up and going down
+    expect(seen.size).toBe(72)
+  })
 
   it('draw the chord that is the answer, close to the staff of either clef', () => {
     const seen = new Set<string>()

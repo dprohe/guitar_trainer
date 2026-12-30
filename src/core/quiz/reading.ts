@@ -1,6 +1,7 @@
 import { CHORDS, chordType, type ChordType } from '../theory/chords'
 import { parseNote, pitchName, spell, toMidi, transpose, type Note } from '../theory/notes'
 import { fifthsOf, stepOf, type Hand } from '../technique/piano'
+import { INTERVALS } from '../theory/intervals'
 import { SCALES } from '../theory/scales'
 import { chordChoices, chosen, inOrder, named, pick, readableRoot, together } from './common'
 import type { Dimension, ExerciseDefinition, Option, Question, QuizSettings, Rng } from './types'
@@ -114,6 +115,48 @@ const nameKey: ExerciseDefinition = {
   },
 }
 
+const INTERVAL_STYLES = withClefs([{ id: 'melody', label: 'one after the other' }, { id: 'together', label: 'together' }])
+/** Every note with at most one sharp or flat, apart from rare spellings such as E# */
+const PLAIN_NOTES: readonly Note[] = [2, 3, 4, 5].flatMap((octave) => ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'].map((name) => parseNote(`${name}${octave}`)))
+const samePlace = (a: Note, b: Note) => a.letter === b.letter && a.accidental === b.accidental && a.octave === b.octave
+
+const nameInterval: ExerciseDefinition = {
+  module: 'reading', id: 'reading-interval', title: 'Name the interval',
+  itemsTitle: 'Intervals', stylesTitle: 'Clefs, and how the notes are written', styles: INTERVAL_STYLES,
+  dimensions: [BY_CLEF, { id: 'shown', title: 'Written', label: (v) => (v === 'melody' ? 'One after the other' : 'Together') }],
+  presets: [
+    { name: '2nds and 3rds', items: ['m2', 'M2', 'm3', 'M3'] }, { name: 'Up to a 5th', items: ['m2', 'M2', 'm3', 'M3', 'P4', 'P5'] },
+    { name: 'All', items: INTERVALS.map((i) => i.id) },
+  ],
+  defaults: { items: ['m2', 'M2', 'm3', 'M3', 'P4', 'P5'], styles: INTERVAL_STYLES.map((s) => s.id), tempo: 80 },
+  adjustableTempo: false, showConfusions: true, itemHelp: 'interval',
+  catalogue: () => named(INTERVALS),
+  generate(settings, rng = Math.random) {
+    const options = chosen(named(INTERVALS), settings.items, 2)
+    const { clef, choice } = pickStyle(INTERVAL_STYLES, settings.styles, rng)
+    const { id } = pick(options, rng)
+    const interval = INTERVALS.find((i) => i.id === id)!
+    // A tritone is written as an augmented 4th or as a diminished 5th.
+    const steps = interval.id === 'TT' && rng() < 0.5 ? 3 : interval.steps
+    const [bottom, top] = LINES[clef.hand]
+    const places = PLAIN_NOTES.flatMap((low) => {
+      const high = transpose(low, { steps, semitones: interval.semitones })
+      const fits = stepOf(low) >= bottom - 3 && stepOf(high) <= top + 3 && PLAIN_NOTES.some((n) => samePlace(n, high))
+      return fits ? [[low, high] as const] : []
+    })
+    const pair = pick(places, rng)
+    const apart = choice === 'melody'
+    const notes = apart && rng() < 0.5 ? [pair[1], pair[0]] : [...pair]
+    const midi = notes.map(toMidi)
+    return {
+      ask: 'Which interval is this?', itemId: interval.id, response: 'choice', options, answers: [interval.id],
+      sheet: { hand: clef.hand, fifths: 0, notes, apart }, events: apart ? inOrder(midi, 1) : together(midi), listen: false, tempo: settings.tempo,
+      dimensions: { clef: clef.id, shown: choice },
+      reveal: `${notes.map(pitchName).join(' to ')}: ${interval.id === 'TT' ? `tritone, written as ${steps === 3 ? 'an augmented 4th' : 'a diminished 5th'}` : interval.name.toLowerCase()}`,
+    }
+  },
+}
+
 const PLAY_STYLES: readonly Option[] = [
   { id: 'treble', label: 'From the treble clef' }, { id: 'bass', label: 'From the bass clef' }, { id: 'name', label: 'From its name' },
 ]
@@ -154,4 +197,6 @@ const playChord: ExerciseDefinition = {
   },
 }
 
-export const READING_EXERCISES: readonly ExerciseDefinition[] = [staffChord, playChord, nameKey]
+export const READING_EXERCISES: readonly ExerciseDefinition[] = [staffChord, playChord, nameInterval, nameKey]
+/** What a singer reads. Pressing keys is for piano. */
+export const VOICE_READING_EXERCISES: readonly ExerciseDefinition[] = [nameInterval, nameKey, staffChord]

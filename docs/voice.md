@@ -5,9 +5,22 @@ title: Voice
 You can also practice singing. Open the menu at the top right (**☰ Menu** on a phone) and choose **Voice** under **Instrument**. The app
 remembers this for each profile on each device. It needs a microphone. What you sing is only listened to, not saved.
 
+## Reading
+
+These quizzes need no singing, so you can do them anywhere.
+
+- **Name the interval:** see two notes in the treble or bass clef and choose the distance between them. This is the first half of
+  [singing at sight](#sight-singing). They are written one after the other, as in a melody, or together, as in two parts of a choir.
+- **Name the key:** see a key signature and choose its major or minor key.
+- **Name the chord:** see a chord and choose its name. It helps to find the notes that fit when you sing with others.
+
+Their results are shared with [piano](piano.md).
+
+Everything below is in **Technique**, because you sing it.
+
 ## Your range
 
-Open **Singing**, then **Your range**, and press **Find it by singing**. Hold your lowest comfortable note for two seconds, then your highest.
+Open **Technique**, then **Your range**, and press **Find it by singing**. Hold your lowest comfortable note for two seconds, then your highest.
 You can also choose both notes from the lists. Exercises only use notes in between. The range belongs to your profile and is synced.
 
 ## Match the note
@@ -63,6 +76,7 @@ The chords are played softly along with the melody. Switch off **Play the chords
 It is right if at least 8 of 10 notes are in tune. The app also tells you on how many notes you slipped to the melody. If you lose your part,
 tick **Play my part softly while I sing** in the setup, or lower the tempo.
 
+(sight-singing)=
 ## Sight-singing
 
 You see a short melody on the staff and sing it without having heard it.
@@ -78,9 +92,9 @@ sing, as in choir music. So another octave is right too.
 Switch off **Play the first note** to begin on a note of your own. Then any key is right, as long as the notes fit together. The app tells you
 which key you sang in, so you can also test whether you find the written one by yourself.
 
-## Technique: warm-ups and patterns
+## Warm-ups and patterns
 
-**Technique** has warm-ups, scales, arpeggios and leaps to sing in time.
+Warm-ups, scales, arpeggios and leaps are sung in time.
 
 1. Choose a pattern and press **Play**. The first time you only listen.
 2. Then it is your turn. Each round begins with a bar of the chord, which gives you the key and time to breathe.
@@ -105,8 +119,8 @@ The app does not listen while it plays the note. A quiet room helps, and so does
 | Module | For voice |
 |---|---|
 | Ear training, Theory | The same as on guitar, without the quizzes about chord shapes. Results are shared. |
-| Singing | In place of Fretboard |
-| Technique | Warm-ups and patterns to sing, and the metronome |
+| Reading | In place of Fretboard: name intervals, keys and chords from the staff |
+| Technique | Everything you sing: notes, intervals, harmonies, melodies at sight, warm-ups and scales |
 | Songs, Licks, Improv | What you have [marked for voice](songs.md#instruments), with scores and speeds of their own. You rate yourself. |
 
 ## What is not there yet

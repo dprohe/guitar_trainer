@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { checkRange, HoldFinder, RANGE_LIMITS, sungName, type VoiceRange } from '../../core/voice/voice'
-import { errorText } from '../../ui/services'
+import { useEffect, useState } from 'react'
+import { checkRange, HoldFinder, RANGE_LIMITS, sungName, USUAL_RANGE, type VoiceRange } from '../../core/voice/voice'
+import { errorText, repository } from '../../ui/services'
 import { usePitch } from './usePitch'
 
 const NOTES = Array.from({ length: RANGE_LIMITS[1] - RANGE_LIMITS[0] + 1 }, (_, i) => RANGE_LIMITS[0] + i)
@@ -50,8 +50,20 @@ function Measure({ onDone }: { onDone: (range?: VoiceRange) => void }) {
   )
 }
 
-export function RangeScreen({ range, onChange }: { range: VoiceRange; onChange: (range: VoiceRange) => void }) {
+/** Belongs to the profile, and is used by everything that is sung. */
+export function RangeScreen({ profileId }: { profileId: string }) {
   const [measuring, setMeasuring] = useState(false)
+  const [range, setRange] = useState<VoiceRange>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    repository.preference<VoiceRange>(profileId, 'voiceRange', USUAL_RANGE).then(setRange, (e: unknown) => setError(errorText(e)))
+  }, [profileId])
+  if (error) return <p role="alert" className="error">{error}</p>
+  if (!range) return <p>Loading…</p>
+  const onChange = (next: VoiceRange) => {
+    setRange(next)
+    repository.savePreference(profileId, 'voiceRange', next).catch((e: unknown) => setError(errorText(e)))
+  }
   const problem = problemOf(range)
   const select = (label: string, index: 0 | 1) => (
     <label>{label}{' '}

@@ -10,12 +10,12 @@
   **Rhythm** has quizzes about reading and hearing rhythms. Scores, tempos, goals and sessions are kept apart.
 - **Piano:** choose **Piano** under **Instrument**. Scales, chords, arpeggios and exercises for two hands are written on treble and bass staves with
   fingerings, and keys on the screen show what to press. The exercises can be played in every key, and so can **chord progressions**, common ones or your
-  own. **Reading** has quizzes about chords and key signatures in the treble and bass clef. Scores, tempos, goals and sessions are kept apart.
+  own. **Reading** has quizzes about chords, intervals and key signatures in the treble and bass clef. Scores, tempos, goals and sessions are kept apart.
 - **Piano keyboards:** connect one by USB to see wrong keys and how early or late you are, get scores by themselves, and answer
   **Play the chord** by playing it.
 - **Voice:** choose **Voice** under **Instrument** to practice singing. Find your range, then match notes, sing intervals, move from one note to
   another without sliding, sing a harmony while the melody plays, and sing at sight: the app hears your voice and shows how flat or sharp you are.
-  **Technique** has warm-ups, scales and arpeggios that move up through your range.
+  Warm-ups, scales and arpeggios move up through your range. **Reading** has quizzes about intervals, keys and chords that need no singing.
 - **Recorded drums:** drums are now recordings of real ones, also in backing tracks. Choose between Unruly Drums and the drums of MuseScore.
 - **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
 - **Electronic drum kits:** connect a kit by USB to see how early or late each stroke is. The app knows the signals of the Alesis Nitro

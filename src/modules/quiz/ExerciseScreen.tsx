@@ -5,7 +5,6 @@ import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import type { SessionControl } from '../practice/session'
 import { USUAL_RANGE, type VoiceRange } from '../../core/voice/voice'
-import { RangeScreen } from '../voice/RangeScreen'
 import { Progress } from './Progress'
 import { Quiz } from './Quiz'
 import { Setup } from './Setup'
@@ -30,7 +29,7 @@ function usable(exercise: ExerciseDefinition, settings: QuizSettings, custom: st
 export function ExerciseScreen({ profileId, exercise, session }: Props) {
   const inSession = session !== undefined
   const sings = exercise.module === 'singing'
-  const [view, setView] = useState<'setup' | 'quiz' | 'progress' | 'range'>('setup')
+  const [view, setView] = useState<'setup' | 'quiz' | 'progress'>('setup')
   const [settings, setSettings] = useState<QuizSettings>()
   const [custom, setCustom] = useState<string[]>([])
   const [tone, setTone] = useState<Tone>('pluck')
@@ -65,10 +64,6 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
     setSettings(next)
     repository.saveSettings(profileId, exercise.id, next).catch((e: unknown) => setError(errorText(e)))
   }
-  const changeRange = (range: VoiceRange) => {
-    setSettings({ ...settings!, range })
-    repository.savePreference(profileId, 'voiceRange', range).catch((e: unknown) => setError(errorText(e)))
-  }
   const changeTone = (next: Tone) => {
     setTone(next)
     repository.saveTone(next).catch((e: unknown) => setError(errorText(e)))
@@ -99,9 +94,8 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
       <div className="row tabs">
         <button aria-pressed={view === 'setup'} onClick={() => show('setup')}>Practice</button>
         <button aria-pressed={view === 'progress'} onClick={() => show('progress')}>Progress</button>
-        {sings && <button aria-pressed={view === 'range'} onClick={() => show('range')}>Your range</button>}
       </div>
-      {view === 'range' ? <RangeScreen range={settings.range!} onChange={changeRange} /> : view === 'setup'
+      {view === 'setup'
         ? <Setup exercise={exercise} settings={settings} custom={custom} onChange={change}
             onCustomAdded={(text) => setCustom([...custom, text])} onCustomDeleted={(text) => setCustom(custom.filter((c) => c !== text))} onStart={() => show('quiz')} />
         : <Progress profileId={profileId} exercise={exercise} custom={custom} onDeleted={() => setVersion((v) => v + 1)} />}

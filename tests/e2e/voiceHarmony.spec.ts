@@ -16,7 +16,7 @@ test('a harmony is sung while the melody plays', async ({}, info) => {
 
   await page.locator('header button[aria-expanded]').click()
   await page.getByLabel('Instrument').selectOption('Voice')
-  await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Singing' }).click()
+  await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Technique' }).click()
   await button('Sing the harmony').click()
   await page.getByLabel('Above, mostly 3rds').uncheck()
   await expect(page.getByLabel('Play the chords')).toBeChecked()

@@ -76,7 +76,9 @@ export interface Question {
   /** The lowest and highest piano key that can be pressed on the screen */
   keys?: readonly [number, number]
   /** A chord or only a key signature on the staff of one hand */
-  sheet?: { hand: Hand; fifths: number; notes: readonly Note[] }
+  sheet?: { hand: Hand; fifths: number; notes: readonly Note[]
+    /** Written one after the other instead of as a chord */
+    apart?: boolean }
   /** A note to sing */
   sing?: {
     target: number; tolerance: number; anyOctave: boolean

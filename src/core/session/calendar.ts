@@ -1,5 +1,5 @@
 import { dayKey } from '../stats/stats'
-import { SESSION_MODULES, type SessionModule } from './activities'
+import { placeOf, SESSION_MODULES, type SessionModule } from './activities'
 import { CLOSING, type SessionRecord } from './record'
 
 export type DaySeconds = Partial<Record<SessionModule, number>>
@@ -21,7 +21,8 @@ export function practiceByDay({ sessions, plays, answers }: PracticeData): Map<s
   const days = new Map<string, DaySeconds>()
   const add = (at: number, module: SessionModule, seconds: number) => {
     const day = days.get(dayKey(at)) ?? {}
-    day[module] = (day[module] ?? 0) + seconds
+    const place = placeOf(module)
+    day[place] = (day[place] ?? 0) + seconds
     days.set(dayKey(at), day)
   }
   const steps = sessions.flatMap((s) => s.steps).sort((a, b) => a.startedAt - b.startedAt)
@@ -36,7 +37,7 @@ export function practiceByDay({ sessions, plays, answers }: PracticeData): Map<s
   }
   for (const p of outside(plays)) add(p.at, p.module, p.seconds)
   const loose = outside(answers)
-  for (const { id } of SESSION_MODULES) {
+  for (const id of [...SESSION_MODULES.map((m) => m.id), 'singing'] as const) {
     let last = -Infinity
     for (const a of loose.filter((x) => x.module === id)) {
       const gap = a.at - last
