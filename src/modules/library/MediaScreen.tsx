@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
-import { sourceKey, type MediaItem } from '../../core/library/media'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { siteOf, sourceKey, type MediaItem } from '../../core/library/media'
 import { DEFAULT_AUTO, PERCENT, type AutoTempo } from '../../core/technique/coach'
 import { scoresAtTempo } from '../../core/technique/history'
 import { useBack } from '../../ui/back'
+import { openLink } from '../../ui/links'
 import { errorText, repository, stopAudio, warmUpRecorder } from '../../ui/services'
+import { isPhone } from '../../ui/syncDevice'
 import { BackingPlayer } from '../backing/BackingPlayer'
 import { GoalPanel } from '../practice/GoalPanel'
 import { DEFAULT_KEYS } from '../practice/keys'
@@ -59,6 +61,19 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
     return () => { current = false }
   }, [view, load])
 
+  const { reference } = item
+  const site = reference ? siteOf(reference.url) : undefined
+  const open = useCallback((url: string) => { openLink(url).catch((e: unknown) => setError(errorText(e))) }, [])
+  /** Opened once per visit, however often the song is played */
+  const opened = useRef('')
+  const autoOpen = reference?.open ? reference.url : ''
+  const onStarted = useCallback(() => {
+    // On a phone the browser would cover the app, which stops videos.
+    if (!autoOpen || isPhone() || opened.current === autoOpen) return
+    opened.current = autoOpen
+    open(autoOpen)
+  }, [autoOpen, open])
+
   const show = (next: typeof view) => {
     if (next === view) return
     setStart(undefined)
@@ -75,6 +90,14 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
         <button aria-pressed={view === 'edit'} onClick={() => show('edit')}>Edit or delete</button>
       </div>}
       <h2>{item.title || 'Loading title…'}{item.artist && ` – ${item.artist}`}</h2>
+      {reference && site && view === 'practice' && (
+        <p><a href={reference.url} target="_blank" rel="noreferrer" title={reference.url} onClick={(e) => {
+          // A phone opens links by itself.
+          if (isPhone()) return
+          e.preventDefault()
+          open(reference.url)
+        }}>Lyrics or chords on {site}</a></p>
+      )}
       {error && <p role="alert" className="error">{error}</p>}
       {lick && (
         <p role="status">Saved “{lick.title}” in Licks.{' '}
@@ -88,7 +111,7 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
           <MediaForm start={item} folders={folders} isNew={false} onCancel={() => show('practice')} onDeleted={onBack}
             onSaved={(saved) => { setItem(saved); show('practice') }} />
         ) : start ? (
-          <Player key={sourceKey(item.source)} profileId={profileId} item={item} start={start} autoPlay={autoPlay} onItemSaved={setItem}
+          <Player key={sourceKey(item.source)} profileId={profileId} item={item} start={start} autoPlay={autoPlay} onItemSaved={setItem} onStarted={onStarted}
             session={session} onFinished={onFinished} onLickMade={onOpenLick && setLick} />
         ) : <p>Loading…</p>}
     </section>

@@ -92,6 +92,55 @@ test('part of a song can be sent to Licks, looped, rated and sped up', async ({}
   await app.close()
 })
 
+test('a link to lyrics opens in the browser, by itself if asked, once for each song', async ({}, info) => {
+  const { app, page } = await open(info.outputPath('data'))
+  // Instead of the real browser
+  await app.evaluate(({ shell }) => {
+    const links: string[] = []
+    Object.assign(globalThis, { links })
+    shell.openExternal = async (url) => { links.push(url) }
+  })
+  const links = () => app.evaluate(() => (globalThis as unknown as { links: string[] }).links)
+  await page.getByRole('button', { name: 'Songs' }).click()
+  const addLinked = async (letter: string, link: string, byItself: boolean) => {
+    await page.getByRole('button', { name: 'Add a song' }).click()
+    await page.getByLabel('YouTube link').fill(`https://youtu.be/${letter.repeat(11)}`)
+    await page.getByLabel('Link to lyrics or chords').fill('javascript:alert(1)')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('not a link to a web page')
+    await page.getByLabel('Link to lyrics or chords').fill(link)
+    if (byItself) await page.getByLabel(/Open this link/).check()
+    await page.screenshot({ path: info.outputPath('form.png'), fullPage: true })
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('heading', { name: `Video ${letter}` })).toBeVisible()
+  }
+  await addLinked('A', 'www.example.com/a', false)
+  await page.screenshot({ path: info.outputPath('linked.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Play (Space)' }).click()
+  await page.getByRole('button', { name: 'Pause (Space)' }).click()
+  expect(await links()).toEqual([])
+  await page.getByRole('link', { name: 'Lyrics or chords on example.com' }).click()
+  await expect.poll(links).toEqual(['https://www.example.com/a'])
+  await page.getByRole('button', { name: 'Back' }).click()
+
+  await addLinked('B', 'https://example.org/b?x=1', true)
+  expect(await links()).toHaveLength(1)
+  for (const name of ['Play (Space)', 'Pause (Space)', 'Play (Space)', 'Pause (Space)', 'Progress', 'Practice', 'Play (Space)', 'Pause (Space)']) {
+    await page.getByRole('button', { name, exact: true }).click()
+  }
+  await expect.poll(links).toEqual(['https://www.example.com/a', 'https://example.org/b?x=1'])
+  await page.getByRole('button', { name: 'Back' }).click()
+
+  await page.getByRole('button', { name: 'Setlists' }).click()
+  await page.getByRole('button', { name: 'New setlist' }).click()
+  await page.getByLabel('Name').fill('Linked')
+  await page.getByLabel('Add a song').selectOption('Video B')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Play Linked' }).click()
+  await expect.poll(links).toHaveLength(3)
+  await app.close()
+})
+
 test('a setlist moves on by itself, and improv never changes speed', async ({}, info) => {
   const { app, page } = await open(info.outputPath('data'))
   await page.getByRole('button', { name: 'Songs' }).click()

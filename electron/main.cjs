@@ -1,4 +1,4 @@
-const { app, BrowserWindow, net, protocol, session, shell, systemPreferences } = require('electron')
+const { app, BrowserWindow, ipcMain, net, protocol, session, shell, systemPreferences } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { handleMediaFiles, serveFile } = require('./mediaFiles.cjs')
@@ -53,6 +53,15 @@ function openOutside({ url }) {
   return { action: 'deny' }
 }
 
+/** Links that the user added to songs. Only the app itself can ask for this, and only for web pages. */
+function handleLinks() {
+  ipcMain.handle('link:open', async (_event, link) => {
+    const url = new URL(link)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Not a web page')
+    await shell.openExternal(url.href)
+  })
+}
+
 function createWindow() {
   const window = new BrowserWindow({
     width: 1100,
@@ -85,6 +94,7 @@ if (!app.requestSingleInstanceLock()) {
     limitPermissions()
     handleMediaFiles()
     handleSync()
+    handleLinks()
     createWindow()
   })
   app.on('window-all-closed', () => app.quit())

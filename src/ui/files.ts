@@ -23,6 +23,8 @@ declare global {
     /** Provided by the Windows and Mac app; missing in a plain browser */
     desktop?: {
       isMac: boolean
+      /** Opens a web page in the normal browser */
+      openLink(url: string): Promise<void>
       pickFiles(many: boolean, type: FileType | 'any'): Promise<Omit<PickedFile, 'name'>[]>
       fileExists(path: string): Promise<boolean>
       fileSize: FileStore['size']

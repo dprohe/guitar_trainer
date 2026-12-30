@@ -21,6 +21,8 @@ export interface PlayerProps {
   /** Start playing as soon as the recording is ready */
   autoPlay: boolean
   onItemSaved: (item: MediaItem) => void
+  /** Called when it plays for the first time */
+  onStarted: () => void
   /** Called when a recording that does not repeat has reached its end */
   onFinished?: () => void
   onLickMade?: ((lick: MediaItem) => void) | undefined
@@ -30,8 +32,8 @@ export interface PlayerProps {
 const TICK_MS = 25
 /** Moving further than this between two looks at the clock means that the player was moved by hand */
 const JUMP = 1
-export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onFinished, onLickMade, session }: PlayerProps) {
-  const practice = usePractice(profileId, item, start)
+export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFinished, onLickMade, session }: PlayerProps) {
+  const practice = usePractice(profileId, item, start, onStarted)
   const { coach, speed, hasPlayed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [realRate, setRealRate] = useState<number>()
   const [deck, setDeck] = useState<Deck>()

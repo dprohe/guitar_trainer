@@ -39,8 +39,8 @@ export function BackingPlayer(props: PlayerProps) {
   return <Player {...props} backing={backing} arrangement={made.arrangement} />
 }
 
-function Player({ profileId, item, start, autoPlay, onItemSaved, onFinished, session, backing, arrangement }: PlayerProps & { backing: Backing; arrangement: Arrangement }) {
-  const practice = usePractice(profileId, item, start)
+function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFinished, session, backing, arrangement }: PlayerProps & { backing: Backing; arrangement: Arrangement }) {
+  const practice = usePractice(profileId, item, start, onStarted)
   const { coach, speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [playing, setPlaying] = useState(false)
   const [mix, setMix] = useState<Mix>()

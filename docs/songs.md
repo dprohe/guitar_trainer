@@ -31,6 +31,15 @@ they are. If a file has moved, the app asks you to find it.
 Under **Edit or delete** you can add tags and a folder. Use `/` for folders inside folders, such as `Rock/Seventies`. Click a
 column to sort; **Last played** shows what you have not touched in a while.
 
+### Lyrics, chords and other pages
+
+Under **Edit or delete** you can also add a **link to lyrics or chords**, or any other web page. It then appears below the title,
+and opens in your normal browser.
+
+Tick **Open this link in the browser when it starts playing** to have that done for you the first time you play it, also in a
+setlist or a practice session. The browser then comes to the front, so put the two windows side by side to see both. Click the
+app before you use its keys. On a phone the link never opens by itself, because videos stop when another app covers them.
+
 ## Playing at your own speed
 
 ```{image} images/song.png

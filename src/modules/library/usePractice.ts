@@ -15,7 +15,7 @@ export interface PlayerStart {
 export const MIN_PLAY_SECONDS = 20
 
 /** Speed, ratings and automatic speed changes, which work the same for every kind of recording. */
-export function usePractice(profileId: string, item: MediaItem, start: PlayerStart) {
+export function usePractice(profileId: string, item: MediaItem, start: PlayerStart, onStarted?: () => void) {
   const [coach] = useState(() => new TempoCoach(start.speed, start.auto, start.scores, PERCENT))
   const [speed, setSpeed] = useState(start.speed)
   const [auto, setAuto] = useState(start.auto)
@@ -28,6 +28,8 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
   const seconds = useRef(0)
 
   const report = useCallback((e: unknown) => setError(`Not saved: ${errorText(e)}`), [])
+  useEffect(() => { if (hasPlayed) onStarted?.() }, [hasPlayed, onStarted])
+
   const saveSpeed = useCallback((value: number) => {
     repository.savePreference(profileId, `speed/${item.id}`, value).catch(report)
   }, [profileId, item.id, report])

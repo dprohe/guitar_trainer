@@ -37,8 +37,8 @@ export function TabPlayer(props: PlayerProps) {
   )
 }
 
-function Player({ profileId, item, start, autoPlay, path, onItemSaved, onFinished, onLickMade, session }: PlayerProps & { path: string }) {
-  const practice = usePractice(profileId, item, start)
+function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted, onFinished, onLickMade, session }: PlayerProps & { path: string }) {
+  const practice = usePractice(profileId, item, start, onStarted)
   const { speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const box = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)

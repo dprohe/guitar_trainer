@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  checkSection, cleanFolder, cleanTags, formatTime, moveFolder, parseTime, parseYouTube, subfolders, visibleRows,
+  checkSection, cleanFolder, cleanTags, formatTime, moveFolder, parseTime, parseWebLink, parseYouTube, siteOf, subfolders, visibleRows,
   type MediaItem, type MediaRow, type View,
 } from '../../src/core/library/media'
 import { DEFAULT_AUTO, PERCENT, TempoCoach } from '../../src/core/technique/coach'
@@ -99,5 +99,20 @@ describe('speed in percent', () => {
   })
   it('never slows below the minimum', () => {
     expect(rate(new TempoCoach(30, DEFAULT_AUTO, [], PERCENT), 1, 60)).toBe(25)
+  })
+})
+
+describe('links to other pages', () => {
+  it('are completed and checked', () => {
+    expect(parseWebLink(' example.com/a ')).toBe('https://example.com/a')
+    expect(parseWebLink('http://www.example.com/?q=1#x')).toBe('http://www.example.com/?q=1#x')
+    expect(parseWebLink('  ')).toBeNull()
+    for (const bad of ['javascript:alert(1)', 'file:///C:/x.exe', 'ms-settings:x', 'mailto:a@example.com', 'my lyrics', 'lyrics', 'https://']) {
+      expect(() => parseWebLink(bad), bad).toThrow('not a link')
+      expect(siteOf(bad), bad).toBeUndefined()
+    }
+  })
+  it('are named after their site', () => {
+    expect(siteOf('https://www.example.com/a')).toBe('example.com')
   })
 })

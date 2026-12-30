@@ -14,6 +14,13 @@ export interface BarRange {
   to: number
 }
 
+/** A web page that goes with a song, such as its lyrics or chords */
+export interface Reference {
+  url: string
+  /** Open it by itself when the song starts */
+  open: boolean
+}
+
 export interface MediaItem {
   id: string
   kind: MediaKind
@@ -33,6 +40,7 @@ export interface MediaItem {
   bars?: BarRange | null
   /** For tabs, the part that is shown */
   track?: number
+  reference?: Reference | null
   /** The song a lick was taken from */
   parentId?: string
   createdAt: number
@@ -100,6 +108,30 @@ export function parseYouTube(text: string): { videoId: string; start: number | n
   const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(time)
   const start = m && time ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0
   return { videoId: id, start: start || null }
+}
+
+/** Completes a web address such as "example.com/song". Empty means null. Other kinds of link could start something on the device. */
+export function parseWebLink(text: string): string | null {
+  const input = text.trim()
+  if (!input) return null
+  let url: URL | undefined
+  try {
+    url = new URL(/^[a-z][a-z\d+.-]*:/i.test(input) ? input : `https://${input}`)
+  } catch { /* Reported below */ }
+  if (!url || !/^https?:$/.test(url.protocol) || !url.hostname.includes('.') || /\s/.test(input)) {
+    throw new Error('That is not a link to a web page. Copy it from the address bar of the browser.')
+  }
+  return url.href
+}
+
+/** What to call a link: the site it leads to. Undefined if it is not safe to open, which only a changed backup or sync could cause. */
+export function siteOf(link: string): string | undefined {
+  try {
+    const url = parseWebLink(link)
+    return url ? new URL(url).hostname.replace(/^www\./, '') : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export const youTubeLink = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`

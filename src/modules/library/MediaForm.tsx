@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import {
-  cleanTags, formatTime, parseTime, parseYouTube, youTubeLink, type MediaItem, type MediaKind,
+  cleanTags, formatTime, parseTime, parseWebLink, parseYouTube, youTubeLink, type MediaItem, type MediaKind,
 } from '../../core/library/media'
 import { backingTitle, checkBacking } from '../../core/backing/backing'
 import { useBack } from '../../ui/back'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { tidyCopies } from '../../ui/files'
 import { errorText, repository } from '../../ui/services'
+import { isPhone } from '../../ui/syncDevice'
 import { BackingFields } from '../backing/BackingFields'
 
 interface Props {
@@ -29,7 +30,9 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
     link: source.type === 'youtube' && source.videoId ? youTubeLink(source.videoId) : '', title: start.title, artist: start.artist,
     genre: start.genre, tags: start.tags.join(', '), folder: start.folder, bpm: start.bpm ? String(start.bpm) : '',
     from: start.start === null ? '' : formatTime(start.start), to: start.end === null ? '' : formatTime(start.end),
+    reference: start.reference?.url ?? '',
   })
+  const [openReference, setOpenReference] = useState(start.reference?.open ?? false)
   const [backing, setBacking] = useState(source.type === 'backing' ? source.backing : undefined)
   const [error, setError] = useState('')
   useBack(onCancel)
@@ -56,6 +59,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
         checkBacking(backing)
         if (bpm === null) throw new Error('A backing track needs a tempo.')
       }
+      const url = parseWebLink(text.reference)
       // A name made from the chords keeps up with them.
       const automatic = backing && (!text.title.trim() || (source.type === 'backing' && text.title === backingTitle(source.backing)))
       onSaved(await repository.saveMedia({
@@ -63,6 +67,7 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
         title: automatic ? backingTitle(backing) : text.title, artist: text.artist.trim(),
         genre: text.genre.trim(), tags: cleanTags(text.tags), folder: text.folder, bpm,
         start: parseTime(text.from) ?? (isNew && link ? link.start : null), end: parseTime(text.to),
+        reference: url ? { url, open: openReference } : null,
       }))
     })
   }
@@ -84,7 +89,12 @@ export function MediaForm({ start, folders, isNew, onSaved, onCancel, onDeleted 
         {field('bpm', 'Tempo at full speed (BPM)', backing ? '' : 'optional')}
         {hasTimes && field('from', 'Play from', 'start')}
         {hasTimes && field('to', 'Play to', 'end')}
+        {field('reference', 'Link to lyrics or chords', 'optional')}
       </div>
+      {text.reference.trim() && !isPhone() && (
+        <label className="line"><input type="checkbox" checked={openReference} onChange={(e) => setOpenReference(e.target.checked)} />{' '}
+          Open this link in the browser when it starts playing</label>
+      )}
       {'fileId' in source && <p>File: {source.name}</p>}
       <datalist id="folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
       <p className="hint">Separate tags with commas. Use / for folders inside folders.</p>
