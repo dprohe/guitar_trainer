@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useKeyDown } from '../../ui/useKeyDown'
 import type { MediaItem } from '../../core/library/media'
 import { clampTempo, PERCENT, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { errorText, repository } from '../../ui/services'
@@ -103,16 +104,12 @@ export const ratingOf = ({ keys, hasPlayed, pending, coach, rate }: Practice, pl
 
 /** Space plays and pauses; the rating keys rate. */
 export function usePracticeKeys({ keys, rate }: Practice, playing: boolean, toggle: () => void) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
-      const score = keys[e.code]
-      if (e.code === 'Space') toggle()
-      else if (score !== undefined) rate(score, playing)
-      else return
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [keys, rate, playing, toggle])
+  useKeyDown((e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
+    const score = keys[e.code]
+    if (e.code === 'Space') toggle()
+    else if (score !== undefined) rate(score, playing)
+    else return
+    e.preventDefault()
+  })
 }

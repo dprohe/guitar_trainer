@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useKeyDown } from '../../ui/useKeyDown'
 import { TONES, type Tone } from '../../audio/tones'
 import type { Focus } from '../../core/quiz/focus'
 import { judge } from '../../core/quiz/common'
@@ -147,32 +148,28 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     return () => clearTimeout(timer)
   }, [correct, autoAdvance, next])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLSelectElement || helpIsOpen()) return
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
-      const isPress = e.key === ' ' || e.key === 'Enter'
-      // Lets the fretboard be used with Tab and Enter. While drawing, Space marks and Enter checks.
-      const presses = question.response === 'shape' ? e.key === ' ' : isPress
-      if (presses && !answered && e.target instanceof HTMLElement && e.target.classList.contains('spot')) return
-      if (e.key === ' ') replay()
-      else if (e.key === 'Enter') {
-        if (answered) next()
-        else if (builds) submit(picked)
-        else return
-      } else if (e.key === 'Escape') onExit?.()
-      else {
-        const index = HOTKEYS.indexOf(e.key.toLowerCase())
-        const option = e.key.length === 1 && index >= 0 ? question.options[index] : undefined
-        if (!option) return
-        choose(option.id)
-      }
-      // Otherwise Space and Enter would also press the focused button.
-      e.preventDefault()
+  useKeyDown((e) => {
+    if (e.target instanceof HTMLSelectElement || helpIsOpen()) return
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
+    const isPress = e.key === ' ' || e.key === 'Enter'
+    // Lets the fretboard be used with Tab and Enter. While drawing, Space marks and Enter checks.
+    const presses = question.response === 'shape' ? e.key === ' ' : isPress
+    if (presses && !answered && e.target instanceof HTMLElement && e.target.classList.contains('spot')) return
+    if (e.key === ' ') replay()
+    else if (e.key === 'Enter') {
+      if (answered) next()
+      else if (builds) submit(picked)
+      else return
+    } else if (e.key === 'Escape') onExit?.()
+    else {
+      const index = HOTKEYS.indexOf(e.key.toLowerCase())
+      const option = e.key.length === 1 && index >= 0 ? question.options[index] : undefined
+      if (!option) return
+      choose(option.id)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [replay, next, choose, submit, picked, onExit, answered, question, builds])
+    // Otherwise Space and Enter would also press the focused button.
+    e.preventDefault()
+  })
 
   const mark = (id: string) =>
     !answered ? '' : question.answers.includes(id) ? 'right' : response.includes(id) ? 'wrong' : ''

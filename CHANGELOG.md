@@ -5,6 +5,7 @@
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
   Edit a session and open **What may come up**.
 - **Change the tempo with the + and - keys:** once for 1 BPM or 1%, twice quickly for 5.
+- A key pressed at the very moment a player or quiz appears is no longer lost.
 - **Link to lyrics or chords:** songs, licks and improv can have a link to a web page. On a computer it can open by itself when the
   song starts, also in a setlist.
 

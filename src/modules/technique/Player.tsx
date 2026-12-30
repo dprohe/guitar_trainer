@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useKeyDown } from '../../ui/useKeyDown'
 import { TONES, type Tone } from '../../audio/tones'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
 import { parseChordChangeId } from '../../core/technique/chordChanges'
@@ -163,20 +164,16 @@ export function Player({ profileId, pattern, start, session }: Props) {
     else record(coach.settle())
   }, [coach, hasPlayed, playing, record])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
-      const score = keys[e.code]
-      if (e.code === 'Space') {
-        if (playing) stop()
-        else void play()
-      } else if (score !== undefined) rate(score)
-      else return
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [keys, playing, play, stop, rate])
+  useKeyDown((e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
+    const score = keys[e.code]
+    if (e.code === 'Space') {
+      if (playing) stop()
+      else void play()
+    } else if (score !== undefined) rate(score)
+    else return
+    e.preventDefault()
+  })
 
   const changeAuto = (next: AutoTempo) => {
     coach.auto = next
