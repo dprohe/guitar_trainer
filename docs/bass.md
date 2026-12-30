@@ -38,5 +38,5 @@ A **×** in place of the fret is a ghost note: mute the string with the fretting
 
 ## What is shared
 
-Profiles, answers in Ear training and Theory, songs that are marked for both, and the practice calendar count for both instruments.
+Profiles, answers in Ear training and Theory, songs that are marked for both, and the practice calendar are shared with guitar.
 Scores, tempos, goals, setlists and recordings are kept apart, so playing a song well on guitar does not make it look finished on bass.

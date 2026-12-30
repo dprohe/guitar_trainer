@@ -1,5 +1,4 @@
-import { GUITAR, NECKS, pitchAt, type Neck } from '../theory/fretboard'
-import { instrumentOf, markFor, type ForInstrument } from '../instrument'
+import { GUITAR, NECKS, pitchAt, type Neck, type StringedId } from '../theory/fretboard'
 import { fingerstyle } from './fingerstyle'
 import { COMMON_ROOTS, parseDegree, parseNote, toMidi } from '../theory/notes'
 import { SCALES, type ScaleType } from '../theory/scales'
@@ -8,7 +7,9 @@ import { buildPattern, legato, type Fingering, type Pattern } from './patterns'
 export type System = 'caged' | '3nps' | '7pos'
 export type Sequence = 'straight' | 'thirds' | 'threes' | 'fours'
 
-export interface ScaleSpec extends ForInstrument {
+export interface ScaleSpec {
+  /** Missing for a guitar */
+  instrument?: 'bass'
   system: System
   /** CAGED: index into CAGED_SHAPES. Others: the scale degree it starts on, from 0. */
   position: number
@@ -49,7 +50,9 @@ const PARENT_MAJOR: Record<string, number> = {
 }
 
 const mod = (n: number, m: number) => ((n % m) + m) % m
-const neckFor = (spec: ForInstrument): Neck => NECKS[instrumentOf(spec)]
+export const neckFor = (spec: Pick<ScaleSpec, 'instrument'>): Neck => NECKS[spec.instrument ?? 'guitar']
+/** Marks a scale for an instrument with strings */
+export const scaleMark = (id: StringedId): Pick<ScaleSpec, 'instrument'> => (id === 'bass' ? { instrument: id } : {})
 
 export function scaleOf(id: string): ScaleType {
   const found = SCALES.find((s) => s.id === id)
@@ -138,7 +141,7 @@ export function parseScalePatternId(id: string): ScaleSpec | undefined {
   if (kind !== 'scale') return undefined
   const spec = {
     system, position: Number(position), root, scale, sequence: seq, perBeat: Number(perBeat), articulation,
-    start: start ?? 'lowest', ...markFor(onBass ? 'bass' : 'guitar'),
+    start: start ?? 'lowest', ...scaleMark(onBass ? 'bass' : 'guitar'),
   } as ScaleSpec
   const known = SYSTEMS.some((s) => s.id === system) && SEQUENCES.some((s) => s.id === seq)
     && SUBDIVISIONS.some((s) => s.id === spec.perBeat) && (COMMON_ROOTS as readonly string[]).includes(spec.root)

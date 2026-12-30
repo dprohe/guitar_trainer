@@ -41,6 +41,10 @@ was saved before there was a choice is for guitar, and its ids have not changed.
 `bass`, such as `bass|scale|…` for a pattern and `bass:` plus the id of a song. Screens learn the instrument from `useInstrument`. Anything
 that several instruments share has to use `pitchAt` with a neck, since `midiAt` is for guitar.
 
+Drums have no neck: `hasStrings` tells them apart. Their patterns hold a `DrumPart` (`src/core/technique/drums.ts`) in place of notes, and
+`engrave` decides how it is written. Where each drum goes on the staff is the user's choice, kept in a `DrumKey`, so drawing always asks
+`placeOf`. `DrumJudge` compares strokes with a part. It only gets a drum and a time, so other kinds of input can use it too.
+
 ## Timing
 
 The audio hardware keeps the time, not the screen. `src/audio/scheduler.ts` hands over every note about a second before it is

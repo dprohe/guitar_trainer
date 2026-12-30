@@ -35,6 +35,13 @@ test('bass has its own exercises, scores and sessions, and shares the songs', as
   await expect(page.getByLabel(/^Guitar: /)).toBeDisabled()
   await page.getByLabel(/^Bass: /).check()
   await expect(page.getByLabel(/^Guitar: /)).toBeEnabled()
+  // Two ticks right after each other are both kept.
+  await page.evaluate(() => {
+    for (const name of ['Bass: ', 'Drums: ']) document.querySelector<HTMLInputElement>(`input[aria-label^="${name}"]`)!.click()
+  })
+  await expect(page.getByLabel(/^Bass: /)).not.toBeChecked()
+  await expect(page.getByLabel(/^Drums: /)).toBeChecked()
+  await page.getByLabel(/^Bass: /).check()
   await button('Instrument').click()
   await expect(page.getByRole('columnheader', { name: /Instrument/ })).toHaveAttribute('aria-sort', 'ascending')
   await shot('instruments')

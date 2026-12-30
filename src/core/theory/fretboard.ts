@@ -7,11 +7,11 @@ export const STRING_NAMES: Record<number, string> = {
 }
 export const MAX_FRET = 24
 
-export type InstrumentId = 'guitar' | 'bass'
+export type StringedId = 'guitar' | 'bass'
 
 /** The strings of an instrument. Strings are numbered from the thinnest, which is 1. */
 export interface Neck {
-  id: InstrumentId
+  id: StringedId
   /** From the thickest string to the thinnest */
   strings: readonly number[]
   /** The pitch of each open string */
@@ -23,7 +23,7 @@ export const GUITAR: Neck = { id: 'guitar', strings: STRINGS, open: OPEN_STRINGS
 export const BASS: Neck = {
   id: 'bass', strings: [4, 3, 2, 1], open: { 4: 28, 3: 33, 2: 38, 1: 43 }, names: { 4: 'E', 3: 'A', 2: 'D', 1: 'G' },
 }
-export const NECKS: Record<InstrumentId, Neck> = { guitar: GUITAR, bass: BASS }
+export const NECKS: Record<StringedId, Neck> = { guitar: GUITAR, bass: BASS }
 
 export const pitchAt = ({ string, fret }: Position, neck: Neck) => neck.open[string]! + fret
 

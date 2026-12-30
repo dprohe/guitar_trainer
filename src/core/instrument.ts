@@ -1,8 +1,10 @@
-import type { InstrumentId } from './theory/fretboard'
+import type { StringedId } from './theory/fretboard'
 
-export type { InstrumentId }
+export type InstrumentId = StringedId | 'drums'
+export const hasStrings = (id: InstrumentId): id is StringedId => id !== 'drums'
 
-export const INSTRUMENTS: readonly { id: InstrumentId; name: string }[] = [{ id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }]
+export const INSTRUMENTS: readonly { id: InstrumentId; name: string }[] = [{ id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' }]
+export const instrumentName = (id: InstrumentId) => INSTRUMENTS.find((i) => i.id === id)!.name
 
 /** Something saved for one instrument. It is missing on everything from before there was a choice, which is for guitar. */
 export interface ForInstrument {
@@ -17,7 +19,7 @@ export const markFor = (id: InstrumentId): ForInstrument => (id === 'guitar' ? {
  */
 export const resultId = (instrument: InstrumentId, itemId: string) => (instrument === 'guitar' ? itemId : `${instrument}:${itemId}`)
 /** Told from the id of a pattern, song or quiz that something was practiced on */
-export const playedOn = (id: string): InstrumentId => (/^bass[|:-]/.test(id) ? 'bass' : 'guitar')
+export const playedOn = (id: string): InstrumentId => INSTRUMENTS.find((i) => new RegExp(`^${i.id}[|:-]`).test(id))?.id ?? 'guitar'
 /** Choices that make no sense on another instrument are remembered apart. */
 export const choiceKey = (instrument: InstrumentId, key: string) => (instrument === 'guitar' ? key : `${key}/${instrument}`)
 /** The song behind such an id */

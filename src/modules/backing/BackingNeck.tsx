@@ -1,16 +1,14 @@
 import { useState } from 'react'
 import type { Advice } from '../../core/backing/advice'
 import type { BackingChord } from '../../core/backing/backing'
-import { useInstrument } from '../../ui/instrument'
-import { NECKS, pitchAt } from '../../core/theory/fretboard'
+import { pitchAt, type Neck } from '../../core/theory/fretboard'
 import { parseNote, pitchName, spell, toMidi } from '../../core/theory/notes'
 import { Fretboard } from '../../ui/Fretboard'
 
 const FRETS = [0, 15] as const
 
 /** The notes to improvise with. Those of the chord that is playing stand out. */
-export function BackingNeck({ keyNote, advice, chord }: { keyNote: string; advice: Advice; chord: BackingChord }) {
-  const neck = NECKS[useInstrument()]
+export function BackingNeck({ neck, keyNote, advice, chord }: { neck: Neck; keyNote: string; advice: Advice; chord: BackingChord }) {
   const [chosen, setChosen] = useState<string>()
   const scale = advice.scales.find((s) => s.id === chosen) ?? advice.scales[0]!
   const names = new Map(spell(parseNote(keyNote), scale.degrees).map((n) => [toMidi(n) % 12, pitchName(n)]))

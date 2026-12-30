@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DRUM_GAIN } from '../../src/audio/engine'
 import { renderDrum } from '../../src/audio/drums'
 import { renderMuted } from '../../src/audio/pluck'
 import { renderBass, renderNote } from '../../src/audio/tones'
@@ -6,6 +7,7 @@ import { scalesFor } from '../../src/core/backing/advice'
 import {
   arrange, backingPass, backingTitle, BACKING_PROGRESSIONS, BASSES, checkBacking, DRUMS, firstBacking, STYLES, voicing, type Backing,
 } from '../../src/core/backing/backing'
+import { DRUM_KINDS } from '../../src/core/technique/drumKey'
 import type { DrumEvent, NoteEvent } from '../../src/core/events'
 import { STRUMS_READY } from '../../src/core/technique/strumming'
 import { CHORDS } from '../../src/core/theory/chords'
@@ -128,7 +130,7 @@ describe('scale advice', () => {
 describe('band sounds', () => {
   const RATE = 24000
   it('stay within limits and end in silence', () => {
-    for (const kind of ['kick', 'snare', 'hat', 'rim'] as const) {
+    for (const { id: kind } of DRUM_KINDS) {
       const s = renderDrum(kind, 48000)
       expect(Math.max(...s.map(Math.abs))).toBeCloseTo(1)
       expect(Math.abs(s.at(-1)!)).toBeLessThan(0.001)
@@ -136,7 +138,7 @@ describe('band sounds', () => {
   })
   it('are balanced, and leave the limiter little to do', () => {
     // The levels in engine.ts
-    const [NOTE, DRUM] = [0.93, { kick: 0.6, snare: 0.32, hat: 0.1, rim: 0.22 }]
+    const [NOTE, DRUM] = [0.93, DRUM_GAIN]
     for (const s of STYLES) {
       const a = arrange(make(style(s.id)))
       const { events, beats } = backingPass(a, s.bpm, false)

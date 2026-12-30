@@ -250,6 +250,31 @@ dialog::backdrop { background: #0008; }
 .backing-chords .on { background: #2370cd; color: #fff; border-color: #2370cd; }
 .backing-chords .on small { color: #fff; }
 
+@font-face { font-family: Bravura; src: url('/font/Bravura.woff2') format('woff2'); font-display: block; }
+svg.staff:not(.at-surface-svg) .music { fill: var(--text); font: 40px Bravura; }
+svg.staff:not(.at-surface-svg) .music.small { font-size: 25px; }
+svg.staff:not(.at-surface-svg) .music.sign { font-size: 32px; }
+.staff .ink { fill: var(--text); }
+.staff .stem { fill: none; stroke: var(--text); stroke-width: 1.3; }
+.staff .thin { stroke-width: 1; }
+.drum-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.drum-legend span { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; }
+svg.drum-sign { flex: none; width: 31px; height: 62px; }
+.drum-key td { padding-top: 0; padding-bottom: 0; }
+.sign { padding: 0 4px; line-height: 0; }
+.answers.rhythms { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+.rhythms button > span { display: block; line-height: 0; }
+.rhythms svg { max-width: 100%; height: auto; }
+.pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 12px 0; }
+.pads button { display: grid; place-items: center; align-content: center; min-height: 84px; touch-action: none; user-select: none; }
+/* Two of the same, so that a second stroke starts it again */
+.pads .struck0 { animation: struck0 180ms; }
+.pads .struck1 { animation: struck1 180ms; }
+@keyframes struck0 { from { background: #2370cd; } }
+@keyframes struck1 { from { background: #2370cd; } }
+.drum-step { width: 34px; height: 30px; min-height: 0; padding: 0; border-radius: 3px; font-size: 0.8rem; }
+.drum-step.on { background: #2370cd; color: #fff; }
+
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {
   :root { --names: 2.1rem; --fret: 25px; }

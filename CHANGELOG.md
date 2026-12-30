@@ -6,7 +6,11 @@
   bass, grooves, slap and pop, bass tunings, and backing tracks with the bass turned down. Scores, tempos, goals
   and sessions are kept apart from guitar. Your guitar progress does not change. If you sync, update both devices first: older versions
   show bass songs, patterns and sessions among those for guitar.
-- **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass or both. Lists and sessions show those for the instrument
+- **Drums:** choose **Drums** under **Instrument**. Rudiments, grooves, fills and independence exercises are written on a staff, and
+  **Rhythm** has quizzes about reading and hearing rhythms. Scores, tempos, goals and sessions are kept apart.
+- **Your own drum key:** choose which drums are in your kit, and the line and notehead of each.
+- **Drums without a kit:** play drum exercises with the keyboard or by tapping pads, and see how early or late you are.
+- **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass and drums. Lists and sessions show those for the instrument
   you play. Choose **All instruments** in a list to sort by instrument or change the marks.
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
   Edit a session and open **What may come up**.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { moduleTitle, partsOf, SESSION_MODULES, type Activity, type SessionModule } from '../../core/session/activities'
+import { moduleTitle, modulesFor, partsOf, type Activity, type SessionModule } from '../../core/session/activities'
 import {
   choosingOf, DEFAULT_WEIGHTS, MAX_AMOUNT, MAX_WEIGHT, modulesOf, newBlock, skippedParts, type Block, type Choosing, type SessionTemplate,
   type Weights,
@@ -104,7 +104,7 @@ function BlockEditor({ number, block, activities, onChange, children }: {
     // An empty list would mean anything, so the last one stays.
     if (modules.length > 0) change({ source: { type: 'modules', modules } })
   }
-  const withParts = modulesOf(block).filter((m) => partsOf(m, instrument).length > 0)
+  const withParts = modulesOf(block, instrument).filter((m) => partsOf(m, instrument).length > 0)
   const skipped = skippedParts(block, instrument)
   const setParts = (module: SessionModule, on: readonly string[]) => {
     const ids = partsOf(module, instrument).map((p) => p.id)
@@ -139,7 +139,7 @@ function BlockEditor({ number, block, activities, onChange, children }: {
         <select aria-label="Activity" className="wide" value={source.id}
           onChange={(e) => choose(activities.find((a) => a.id === e.target.value)!)}>
           {!activities.some((a) => a.id === source.id) && <option value={source.id}>{source.title} (no longer there)</option>}
-          {SESSION_MODULES.map((m) => (
+          {modulesFor(instrument).map((m) => (
             <optgroup key={m.id} label={moduleTitle(m.id)}>
               {activities.filter((a) => a.module === m.id && (a.known || !/^(bass\|)?scale\|/.test(a.itemId)))
                 .map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
@@ -149,7 +149,7 @@ function BlockEditor({ number, block, activities, onChange, children }: {
       )}
       {kind === 'modules' && source.type === 'modules' && (
         <div className="row">
-          {SESSION_MODULES.map((m) => (
+          {modulesFor(instrument).map((m) => (
             <label key={m.id}><input type="checkbox" checked={source.modules.includes(m.id)} onChange={() => toggle(m.id)} /> {m.title}</label>
           ))}
         </div>

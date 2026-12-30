@@ -1,11 +1,10 @@
-import { scaleOf, scaleShape, type ScaleSpec } from '../../core/technique/scalePatterns'
-import { instrumentOf } from '../../core/instrument'
-import { NECKS, pitchAt } from '../../core/theory/fretboard'
+import { neckFor, scaleOf, scaleShape, type ScaleSpec } from '../../core/technique/scalePatterns'
+import { pitchAt } from '../../core/theory/fretboard'
 import { parseDegree, parseNote, spell, pitchName, toMidi } from '../../core/theory/notes'
 import { Fretboard } from '../../ui/Fretboard'
 
 export function ScaleNeck({ spec }: { spec: ScaleSpec }) {
-  const neck = NECKS[instrumentOf(spec)]
+  const neck = neckFor(spec)
   const shape = scaleShape(spec)
   const frets = shape.map((p) => p.fret)
   const root = parseNote(spec.root)

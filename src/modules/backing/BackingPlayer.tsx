@@ -3,10 +3,10 @@ import { TONES, type Tone } from '../../audio/tones'
 import { scalesFor } from '../../core/backing/advice'
 import { arrange, backingPass, type Arrangement, type Backing } from '../../core/backing/backing'
 import { PERCENT } from '../../core/technique/coach'
-import { midiAt } from '../../core/theory/fretboard'
+import { midiAt, NECKS } from '../../core/theory/fretboard'
 import { COMMON_ROOTS } from '../../core/theory/notes'
 import { Panel } from '../../ui/Panel'
-import { choiceKey } from '../../core/instrument'
+import { choiceKey, hasStrings, type InstrumentId } from '../../core/instrument'
 import { useInstrument } from '../../ui/instrument'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import type { PlayerProps } from '../library/MediaPlayer'
@@ -22,8 +22,8 @@ import { BackingNeck } from './BackingNeck'
 
 interface Mix { guitar: number; bass: number; drums: number }
 const EVEN: Mix = { guitar: 1, bass: 1, drums: 1 }
-/** Who plays bass does not need one that is played for them. */
-const WITHOUT_BASS: Mix = { ...EVEN, bass: 0 }
+/** Who plays bass or drums does not need them to be played. Improvising on guitar goes well over another one. */
+const USUAL: Record<InstrumentId, Mix> = { guitar: EVEN, bass: { ...EVEN, bass: 0 }, drums: { ...EVEN, drums: 0 } }
 const PARTS: readonly { id: keyof Mix; name: string }[] = [
   { id: 'guitar', name: 'Guitar' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' },
 ]
@@ -46,7 +46,7 @@ export function BackingPlayer(props: PlayerProps) {
 function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFinished, session, backing, arrangement }: PlayerProps & { backing: Backing; arrangement: Arrangement }) {
   const instrument = useInstrument()
   const mixKey = choiceKey(instrument, 'backingMix')
-  const usual = instrument === 'bass' ? WITHOUT_BASS : EVEN
+  const usual = USUAL[instrument]
   const practice = usePractice(profileId, item, start, onStarted)
   const { coach, speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [playing, setPlaying] = useState(false)
@@ -202,7 +202,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
         </div>
       </Panel>
       <PracticePanel practice={practice} playing={playing} improv={item.kind === 'improv'} />
-      <BackingNeck keyNote={backing.key} advice={advice} chord={chord} />
+      {hasStrings(instrument) && <BackingNeck neck={NECKS[instrument]} keyNote={backing.key} advice={advice} chord={chord} />}
       {instrument === 'guitar' && <Panel id="backing-shapes" title="Chord shapes" open={false}><ChordBoxes shapes={arrangement.shapes} /></Panel>}
     </>
   )

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { INSTRUMENTS, type InstrumentId } from '../core/instrument'
+import { hasStrings, instrumentName, INSTRUMENTS, type InstrumentId } from '../core/instrument'
 import type { MediaItem, MediaKind } from '../core/library/media'
-import { MODULES, quizModules } from '../core/quiz/modules'
+import { quizModules } from '../core/quiz/modules'
+import { USUAL_KEY, type DrumKey } from '../core/technique/drumKey'
 import type { Profile } from '../data/db'
 import { Guide } from '../modules/help/Help'
 import { LibraryScreen } from '../modules/library/LibraryScreen'
@@ -11,6 +12,7 @@ import { TechniqueScreen } from '../modules/technique/TechniqueScreen'
 import { AboutScreen } from './AboutScreen'
 import { useBack } from './back'
 import { useNarrow } from './device'
+import { DrumKeyContext } from './drumKey'
 import { InstrumentContext } from './instrument'
 import { ProfileBar } from './ProfileBar'
 import { SectionPicker } from './SectionPicker'
@@ -21,23 +23,27 @@ const TITLES: Record<string, string> = { sync: 'Sync', about: 'About', guide: 'G
 const LIBRARIES: readonly { id: MediaKind; title: string }[] = [
   { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' }, { id: 'improv', title: 'Improv' },
 ]
-const PLACES = [
+const placesFor = (instrument: InstrumentId) => [
   { id: 'session', title: 'Sessions' },
-  ...MODULES.map(({ id, title }) => ({ id, title })), { id: 'technique', title: 'Technique' }, ...LIBRARIES,
+  ...quizModules(instrument).map(({ id, title }) => ({ id, title })), { id: 'technique', title: 'Technique' }, ...LIBRARIES,
 ]
 
-/** Remembered on this device only: the keyboard may be at the computer and the guitar with the phone. */
+/** Remembered on this device only: the drums may be at the computer and the guitar with the phone. */
 const instrumentKey = (profile: Profile) => `instrument/${profile.id}`
 async function loadStart() {
   const { profiles, active } = await repository.loadProfiles()
-  return { profiles, active, instrument: await repository.localSetting<InstrumentId>(instrumentKey(active), 'guitar') }
+  const [instrument, drumKey] = await Promise.all([
+    repository.localSetting<InstrumentId>(instrumentKey(active), 'guitar'), repository.preference<DrumKey>(active.id, 'drumKey', USUAL_KEY),
+  ])
+  return { profiles, active, instrument, drumKey }
 }
 
 export function App() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [active, setActive] = useState<Profile>()
   const [instrument, setInstrument] = useState<InstrumentId>('guitar')
-  const [place, setPlace] = useState(PLACES[0]!.id)
+  const [place, setPlace] = useState('session')
+  const [drumKey, setDrumKey] = useState(USUAL_KEY)
   const [exerciseId, setExerciseId] = useState<string>()
   const [openItem, setOpenItem] = useState<MediaItem>()
   /** A practice session has its own way out */
@@ -53,10 +59,11 @@ export function App() {
     setProfiles(loaded.profiles)
     setActive(loaded.active)
     setInstrument(loaded.instrument)
+    setDrumKey(loaded.drumKey)
   }
   useEffect(() => {
     loadStart().then(
-      (loaded) => { setProfiles(loaded.profiles); setActive(loaded.active); setInstrument(loaded.instrument) },
+      (loaded) => { setProfiles(loaded.profiles); setActive(loaded.active); setInstrument(loaded.instrument); setDrumKey(loaded.drumKey) },
       (e: unknown) => setError(errorText(e)),
     )
   }, [])
@@ -64,6 +71,7 @@ export function App() {
   if (error) return <p role="alert" className="error page">Could not open saved data: {error}</p>
   if (!active) return <p className="page">Loading…</p>
 
+  const places = placesFor(instrument)
   const quiz = quizModules(instrument).find((m) => m.id === place)
   const exercise = quiz && (quiz.exercises.find((e) => e.id === exerciseId) ?? quiz.exercises[0]!)
   const library = LIBRARIES.find((l) => l.id === place)
@@ -75,28 +83,33 @@ export function App() {
   }
   const changeInstrument = (next: InstrumentId) => {
     setInstrument(next)
+    if (place !== 'guide' ? !TITLES[place] && !placesFor(next).some((p) => p.id === place) : !hasStrings(next)) setPlace('session')
     // What was open may not exist for the other instrument.
     setExerciseId(undefined)
     setOpenItem(undefined)
     repository.saveLocalSetting(instrumentKey(active), next).catch((e: unknown) => setError(errorText(e)))
   }
+  const changeDrumKey = (next: DrumKey) => {
+    setDrumKey(next)
+    repository.savePreference(active.id, 'drumKey', next).catch((e: unknown) => setError(errorText(e)))
+  }
   const player = `${active.id}/${instrument}`
   const modules = (
     <nav aria-label="Modules" className="modules">
-      {PLACES.map((p) => (
+      {places.map((p) => (
         <button key={p.id} aria-current={p.id === place ? 'page' : undefined} onClick={() => go(p.id)}>{p.title}</button>
       ))}
     </nav>
   )
   return (
-    <InstrumentContext value={instrument}><div className="page">
+    <InstrumentContext value={instrument}><DrumKeyContext value={{ key: drumKey, change: changeDrumKey }}><div className="page">
       {/* A practice session has a bar of its own */}
       {!running && (
         <header onKeyDown={(e) => { if (e.key === 'Escape') closeMenu() }}>
           <div className="top">
-            {narrow ? <h1>{PLACES.find((p) => p.id === place)?.title ?? TITLES[place]}</h1> : modules}
+            {narrow ? <h1>{places.find((p) => p.id === place)?.title ?? TITLES[place]}</h1> : modules}
             <button aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-              {narrow ? '☰ Menu' : <><span className="profile-name">{active.name}</span>{instrument !== 'guitar' && ` · ${INSTRUMENTS.find((i) => i.id === instrument)!.name}`} ▾</>}
+              {narrow ? '☰ Menu' : <><span className="profile-name">{active.name}</span>{instrument !== 'guitar' && ` · ${instrumentName(instrument)}`} ▾</>}
             </button>
           </div>
           {menuOpen && (
@@ -108,7 +121,8 @@ export function App() {
                 </select>
               </label>
               <ProfileBar profiles={profiles} active={active} onChange={reload} />
-              <button aria-current={place === 'guide' ? 'page' : undefined} onClick={() => go('guide')}>Guide</button>
+              {/* It explains notes, chords and scales */}
+              {hasStrings(instrument) && <button aria-current={place === 'guide' ? 'page' : undefined} onClick={() => go('guide')}>Guide</button>}
               <button aria-current={place === 'sync' ? 'page' : undefined} onClick={() => go('sync')}>Sync or back up</button>
               <button aria-current={place === 'about' ? 'page' : undefined} onClick={() => go('about')}>About</button>
             </div>
@@ -128,6 +142,6 @@ export function App() {
             initial={openItem} onOpenLick={(lick) => go('lick', lick)} />
         )}
       </main>
-    </div></InstrumentContext>
+    </div></DrumKeyContext></InstrumentContext>
   )
 }

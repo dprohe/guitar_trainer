@@ -1,10 +1,13 @@
-import type { NoteEvent } from '../events'
+import type { NoteEvent, SoundEvent } from '../events'
 import type { TopicKind } from '../help/topics'
+import type { DrumPart } from '../technique/drums'
 import type { Neck } from '../theory/fretboard'
 
 export interface Option {
   id: string
   label: string
+  /** Shown in place of the label */
+  rhythm?: DrumPart
 }
 
 export interface QuizSettings {
@@ -53,7 +56,11 @@ export interface Question {
   /** Notes to read, shown large */
   notes?: string[]
   board?: BoardView
+  /** A rhythm to read */
+  rhythm?: DrumPart
   events: NoteEvent[]
+  /** Heard in place of the notes, if there are drums or clicks */
+  sounds?: SoundEvent[]
   /** True if the sound is the question; otherwise it is played after answering */
   listen: boolean
   tempo: number

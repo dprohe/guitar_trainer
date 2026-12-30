@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { choiceKey, instrumentOf, markFor, playedOn, type InstrumentId } from '../../core/instrument'
+import { choiceKey, hasStrings, instrumentOf, playedOn, type InstrumentId } from '../../core/instrument'
 import { emptyPattern, type CustomPattern } from '../../core/technique/customPattern'
 import { COMMON_CHANGES } from '../../core/technique/chordChanges'
 import { findPattern, plainExercisesFor, sectionOf, sectionsFor } from '../../core/technique/library'
 import type { PickSpec } from '../../core/technique/fingerpicking'
 import type { Pattern } from '../../core/technique/patterns'
 import type { StrumSpec } from '../../core/technique/strumming'
-import type { ScaleSpec } from '../../core/technique/scalePatterns'
+import { scaleMark, type ScaleSpec } from '../../core/technique/scalePatterns'
 import { dayKey } from '../../core/stats/stats'
 import { SectionPicker } from '../../ui/SectionPicker'
 import { useInstrument } from '../../ui/instrument'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { Tuner } from '../tuner/Tuner'
 import { ChordPicker, FIRST_CHANGES, type ChordChoice } from './ChordPicker'
+import { DrumKeyEditor } from './DrumKeyEditor'
 import { Metronome } from './Metronome'
 import { PatternEditor } from './PatternEditor'
 import { PatternScreen } from './PatternScreen'
@@ -34,7 +35,7 @@ const CONTINUE = { id: 'continue', title: 'Continue' }
 const allSections = (instrument: InstrumentId) => [
   ...sectionsFor(instrument),
   { id: 'metronome', title: 'Metronome' },
-  { id: 'tuner', title: 'Tuner' },
+  hasStrings(instrument) ? { id: 'tuner', title: 'Tuner' } : { id: 'drumkey', title: 'Drum key' },
 ]
 
 async function loadLibrary(profileId: string, instrument: InstrumentId) {
@@ -57,7 +58,7 @@ async function loadLibrary(profileId: string, instrument: InstrumentId) {
       tempo: await repository.preference(profileId, `tempo/${id}`, pattern.defaultTempo),
     }]
   }))).flat().sort((a, b) => b.at - a.at)
-  return { custom, rated, scale: { ...FIRST_SCALE, ...scale, ...markFor(instrument) }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums, picking: { ...FIRST_PICK, ...picking } }
+  return { custom, rated, scale: { ...FIRST_SCALE, ...scale, ...(hasStrings(instrument) ? scaleMark(instrument) : {}) }, chords: { ...FIRST_CHANGES, ...chords }, strum: { ...FIRST_STRUM, ...strum }, strums, picking: { ...FIRST_PICK, ...picking } }
 }
 
 function PatternTable({ rows, onOpen }: { rows: readonly Rated[]; onOpen: (pattern: Pattern) => void }) {
@@ -137,7 +138,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   const sections = library.rated.length > 0 ? [CONTINUE, ...allSections(instrument)] : allSections(instrument)
   // Continue goes away when the last score is deleted.
   const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
-  const hasProgress = !['continue', 'metronome', 'tuner'].includes(current)
+  const hasProgress = !['continue', 'metronome', 'tuner', 'drumkey'].includes(current)
   /** The section whose patterns are there to choose from */
   const choosing = hasProgress && view === 'progress' ? undefined : current
   const exercises = plainExercisesFor(instrument).find((g) => g.title === choosing)
@@ -163,6 +164,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       )}
       {current === 'metronome' && <Metronome profileId={profileId} />}
       {current === 'tuner' && <Tuner profileId={profileId} />}
+      {current === 'drumkey' && <section><DrumKeyEditor /></section>}
       {current === 'continue' && (
         <section>
           <PatternTable rows={library.rated.slice(0, RECENT)} onOpen={(pattern) => setOpen({ pattern })} />

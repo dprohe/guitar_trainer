@@ -12,6 +12,7 @@ import { audio, errorText, repository, stopAudio } from '../../ui/services'
 import { Shortcut } from '../../ui/Shortcut'
 import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
+import { Rhythm } from '../technique/DrumStaff'
 import { QuestionBoard } from './QuestionBoard'
 
 interface Props {
@@ -76,7 +77,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   useEffect(() => {
     audio().setTone(exercise.neck ? 'bass' : tone)
     if (!playNow) return
-    audio().play(question.events, question.tempo).then(
+    audio().play(question.sounds ?? question.events, question.tempo).then(
       (playback) => {
         if (!playback) return
         readyAt.current ??= playback.lastOnset
@@ -103,7 +104,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   const replay = useCallback(() => {
     if (!canPlay || readyAt.current === null) return
     if (!answered) replays.current++
-    audio().play(question.events, question.tempo).then(
+    audio().play(question.sounds ?? question.events, question.tempo).then(
       (playback) => { if (playback) soundEnd.current = playback.end },
       (e: unknown) => setError(errorText(e)),
     )
@@ -214,11 +215,12 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
         <p className="notes" data-testid="notes">{question.notes.map((n, i) => <span key={i}>{n}</span>)}</p>
       )}
       {question.board && <QuestionBoard neck={exercise.neck} question={question} response={response} picked={picked} onChoose={choose} />}
-      <div className="answers">
+      {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
+      <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>
         {question.options.map((o, i) => (
           <button key={o.id} className={mark(o.id)} disabled={answered} onClick={() => choose(o.id)}
             aria-pressed={question.response === 'notes' ? (response ?? picked).includes(o.id) : undefined}>
-            {keyboard && <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd>} {o.label}
+            {keyboard && <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd>} {o.rhythm ? <span role="img" aria-label={o.label}><Rhythm part={o.rhythm} /></span> : o.label}
           </button>
         ))}
       </div>
@@ -230,7 +232,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
           onChange={(e) => onFocusChange(e.target.checked)} /> Ask more about weak spots</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        {!exercise.neck && <label>Sound{' '}
+        {!exercise.neck && !question.sounds && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             onToneChange(e.target.value as Tone)
             e.target.blur() // gives the answer keys back to the quiz

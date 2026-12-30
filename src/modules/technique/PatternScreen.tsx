@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_AUTO, MAX_TEMPO, MIN_TEMPO, type AutoTempo } from '../../core/technique/coach'
+import { forKit } from '../../core/technique/drumKey'
 import { scoresAtTempo } from '../../core/technique/history'
 import type { Pattern } from '../../core/technique/patterns'
 import { useBack } from '../../ui/back'
+import { useDrumKey } from '../../ui/drumKey'
 import { errorText, repository, warmUpRecorder } from '../../ui/services'
 import { GoalPanel } from '../practice/GoalPanel'
 import { DEFAULT_KEYS } from '../practice/keys'
@@ -26,6 +28,9 @@ export function PatternScreen({ profileId, pattern, onBack, session, showProgres
   const [corrected, setCorrected] = useState(0)
   const [error, setError] = useState('')
   useBack(onBack)
+  const { key } = useDrumKey()
+  /** Without the drums that the user does not have */
+  const playable = useMemo(() => (pattern.drums ? { ...pattern, drums: forKit(pattern.drums, key) } : pattern), [pattern, key])
 
   // Read again on each visit, since practicing changes the tempo and scores.
   const load = useCallback(async (): Promise<PlayerStart> => {
@@ -61,7 +66,7 @@ export function PatternScreen({ profileId, pattern, onBack, session, showProgres
           suggested={pattern.defaultTempo + 20} limits={{ min: MIN_TEMPO, max: MAX_TEMPO }} />
       )}
       {view === 'progress' ? <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" onDeleted={() => setCorrected((n) => n + 1)} />
-        : start ? <Player profileId={profileId} pattern={pattern} start={start} session={session} /> : <p>Loading…</p>}
+        : start ? <Player profileId={profileId} pattern={playable} start={start} session={session} /> : <p>Loading…</p>}
     </section>
   )
 }

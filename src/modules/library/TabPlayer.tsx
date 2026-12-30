@@ -13,7 +13,8 @@ import { useRecording } from '../recording/useRecording'
 import { LinkedFile } from './LinkedFile'
 import type { PlayerProps } from './MediaPlayer'
 import { PracticePanel } from './PracticePanel'
-import { bestTrack, loadAlphaTab, loadScore, trackName } from './tabFile'
+import { useDrumKey } from '../../ui/drumKey'
+import { applyDrumKey, bestTrack, loadAlphaTab, loadScore, trackName } from './tabFile'
 import { ratingOf, usePractice, usePracticeKeys } from './usePractice'
 import { VolumeSlider } from './VolumeSlider'
 
@@ -84,6 +85,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const to = section.bars?.to
 
   // Open the file.
+  const { key: drumKey } = useDrumKey()
   const savedTrack = useRef(trackOf(item, instrument))
   useEffect(() => {
     let closed = false
@@ -95,6 +97,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
         repository.preference(profileId, 'tabMetronome', false),
       ])
       if (closed) return
+      applyDrumKey(at, loaded, drumKey)
       created = new at.AlphaTabApi(box.current!, {
         core: { fontDirectory: '/font/' },
         player: {
@@ -118,7 +121,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
       closed = true
       created?.destroy()
     }
-  }, [path, profileId, itemId, instrument, setError])
+  }, [path, profileId, itemId, instrument, setError, drumKey])
 
   // Show the chosen part.
   useEffect(() => {

@@ -1,6 +1,8 @@
 import { markFor, type ForInstrument, type InstrumentId } from '../instrument'
 import { MAX_FRET, NECKS } from '../theory/fretboard'
 import { fingerstyle } from './fingerstyle'
+import { DRUM_KINDS } from './drumKey'
+import type { Hit } from './drums'
 import type { Pattern, TabNote } from './patterns'
 
 /** A pattern written by the user, as a grid of steps. */
@@ -10,7 +12,7 @@ export interface CustomPattern extends ForInstrument {
   beatsPerBar: number
   bars: number
   stepsPerBeat: number
-  /** "string/step" to a fret, with h or p in front for hammer-ons and pull-offs, e.g. "h7" */
+  /** For drums, "snare/step" to x, X for an accent or g for a ghost note. Otherwise "string/step" to a fret, with h or p in front for hammer-ons and pull-offs, e.g. "h7" */
   cells: Record<string, string>
   updatedAt: number
   /** Kept as a marker so that a later sync does not bring the pattern back */
@@ -27,7 +29,26 @@ export function parseCell(text: string): { fret: number; slur?: 'h' | 'p' } | un
 /** The id under which it is played, scored and recorded */
 export const customId = (id: string) => `custom|${id}`
 
+const TOUCHES: Record<string, Hit['touch']> = { x: 'normal', X: 'accent', g: 'ghost' }
+
+function customDrums(c: CustomPattern): Pattern {
+  const beats = c.bars * c.beatsPerBar
+  const hits = DRUM_KINDS.flatMap(({ id }) => Array.from({ length: beats * c.stepsPerBeat }, (_, step): Hit[] => {
+    const touch = TOUCHES[c.cells[`${id}/${step}`] ?? '']
+    return touch ? [{ beat: step / c.stepsPerBeat, drum: id, touch }] : []
+  }).flat()).sort((a, b) => a.beat - b.beat)
+  if (hits.length === 0) throw new Error('Add at least one note.')
+  return {
+    id: customId(c.id), name: c.name.trim(), beatsPerBar: c.beatsPerBar, bars: c.bars, notes: [], defaultTempo: 60,
+    drums: { perBeat: Array<number>(beats).fill(c.stepsPerBeat), hits },
+  }
+}
+
 export function customToPattern(c: CustomPattern): Pattern {
+  if (c.instrument === 'drums') {
+    if (!c.name.trim()) throw new Error('Give the pattern a name.')
+    return customDrums(c)
+  }
   const total = c.bars * c.beatsPerBar * c.stepsPerBeat
   const found: { string: number; step: number; fret: number; slur?: 'h' | 'p' }[] = []
   for (const [key, text] of Object.entries(c.cells)) {
@@ -62,9 +83,9 @@ export const emptyPattern = (instrument: InstrumentId): CustomPattern => ({
 export function changeSteps(c: CustomPattern, stepsPerBeat: number): CustomPattern {
   const cells: Record<string, string> = {}
   for (const [key, text] of Object.entries(c.cells)) {
-    const [string, step] = key.split('/').map(Number) as [number, number]
-    const moved = (step * stepsPerBeat) / c.stepsPerBeat
-    if (Number.isInteger(moved)) cells[`${string}/${moved}`] = text
+    const [row, step] = key.split('/')
+    const moved = (Number(step) * stepsPerBeat) / c.stepsPerBeat
+    if (Number.isInteger(moved)) cells[`${row}/${moved}`] = text
   }
   return { ...c, stepsPerBeat, cells }
 }

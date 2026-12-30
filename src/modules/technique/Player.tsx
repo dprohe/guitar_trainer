@@ -20,6 +20,9 @@ import { RatingRow } from '../practice/RatingRow'
 import { RecordingPanel } from '../recording/RecordingPanel'
 import { useRecording } from '../recording/useRecording'
 import { ChordBoxes } from './ChordBox'
+import { DrumKeyEditor } from './DrumKeyEditor'
+import { DrumLegend } from './DrumStaff'
+import { useDrumPads } from './useDrumPads'
 import { ScaleNeck } from './ScaleNeck'
 import { StrumView } from './StrumGrid'
 import { TabView } from './TabView'
@@ -125,6 +128,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
     let lastTempo: number | null = null
     try {
       audio().setTone(neckOf(pattern) === GUITAR ? tone : 'bass')
+      audio().prepareDrums([...new Set(pattern.drums?.hits.map((h) => h.drum))])
       const started = await audio().loop(() => {
         record(coach.settle())
         if (control.current?.due) return null
@@ -140,7 +144,11 @@ export function Player({ profileId, pattern, start, session }: Props) {
     }
   }, [coach, pattern, record, tone, stop, control])
 
-  useEffect(() => { if (playing) audio().setAudible({ notes, clicks }) }, [playing, notes, clicks])
+  useEffect(() => {
+    if (!playing) return
+    audio().setAudible({ notes, clicks })
+    audio().setBand({ bass: 1, drums: Number(notes) })
+  }, [playing, notes, clicks])
   useEffect(() => audio().setVolume(volume), [volume])
 
   useEffect(() => {
@@ -175,8 +183,10 @@ export function Player({ profileId, pattern, start, session }: Props) {
     else record(coach.settle())
   }, [coach, hasPlayed, playing, record])
 
+  const pads = useDrumPads(pattern, playing, position)
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
+    if (pads.onKey(e)) return
     const score = keys[e.code]
     if (e.code === 'Space') {
       if (playing) stop()
@@ -206,10 +216,10 @@ export function Player({ profileId, pattern, start, session }: Props) {
       <RecordingPanel recording={recording} name={pattern.name} playing={playing} />
       <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
-        <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> Play the notes</label>
+        <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : 'Play the notes'}</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        {neckOf(pattern) === GUITAR && <label>Sound{' '}
+        {!pattern.drums && neckOf(pattern) === GUITAR && <label>Sound{' '}
           <select value={tone} onChange={(e) => {
             stop()
             setTone(e.target.value as Tone)
@@ -220,9 +230,13 @@ export function Player({ profileId, pattern, start, session }: Props) {
           </select>
         </label>}
       </div></Panel>
+      {pattern.about && <p>{pattern.about}</p>}
       {shapes && shapes.length > 0 && <ChordBoxes shapes={shapes} />}
       {strum ? <StrumView pattern={pattern} strumming={strum} position={position} /> : <TabView pattern={pattern} position={position} />}
       {neckOf(pattern) !== GUITAR && <p className="hint">{bassLegend(pattern)}</p>}
+      {pattern.drums && <DrumLegend part={pattern.drums} />}
+      {pattern.drums && <Panel id="drum-key" title="Change where drums are written" open={false}><DrumKeyEditor /></Panel>}
+      {pads.panel}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

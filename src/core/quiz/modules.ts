@@ -1,6 +1,7 @@
 import { EAR_EXERCISES } from './ear'
 import type { InstrumentId } from '../instrument'
 import { BASS_FRETBOARD_EXERCISES, FRETBOARD_EXERCISES } from './fretboard'
+import { RHYTHM_EXERCISES } from './rhythm'
 import { THEORY_EXERCISES } from './theory'
 import type { ExerciseDefinition } from './types'
 
@@ -21,8 +22,11 @@ const GUITAR_ONLY = ['theory-name-shape', 'theory-draw-shape']
 const BASS_MODULES: readonly ModuleDefinition[] = MODULES.map((m) => ({
   ...m, exercises: m.id === 'fretboard' ? BASS_FRETBOARD_EXERCISES : m.exercises.filter((e) => !GUITAR_ONLY.includes(e.id)),
 }))
-export const quizModules = (instrument: InstrumentId) => (instrument === 'bass' ? BASS_MODULES : MODULES)
+/** Drums have no notes to name, so they have only this. */
+const DRUM_MODULES: readonly ModuleDefinition[] = [{ id: 'rhythm', title: 'Rhythm', exercises: RHYTHM_EXERCISES }]
+const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guitar: MODULES, bass: BASS_MODULES, drums: DRUM_MODULES }
+export const quizModules = (instrument: InstrumentId) => BY_INSTRUMENT[instrument]
 
 /** Any exercise by its id, whatever it is for */
 export const findExercise = (id: string): ExerciseDefinition | undefined =>
-  [...MODULES, ...BASS_MODULES].flatMap((m) => m.exercises).find((e) => e.id === id)
+  Object.values(BY_INSTRUMENT).flat().flatMap((m) => m.exercises).find((e) => e.id === id)

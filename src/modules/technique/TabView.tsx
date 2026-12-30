@@ -1,5 +1,7 @@
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PassInfo } from '../../audio/scheduler'
+import { useDrumKey } from '../../ui/drumKey'
+import { DrumBar, openings, padOf, staffHeight } from './DrumStaff'
 import { neckOf, type Pattern, type TabNote } from '../../core/technique/patterns'
 
 const LINE = 16
@@ -16,10 +18,22 @@ interface Props {
   position: () => PassInfo | null
 }
 
-/** The whole pattern as tab, with a line that follows the sound. */
+/** The whole pattern as tab, or on a staff for drums, with a line that follows the sound. */
 export function TabView({ pattern, position }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const cursor = useRef<HTMLDivElement>(null)
+  const { key } = useDrumKey()
+  const { drums } = pattern
+  /** Decides which bars begin a line */
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const measure = () => setWidth(box.current?.clientWidth ?? 0)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box.current!)
+    return () => observer.disconnect()
+  }, [])
+  const starts = useMemo(() => (drums ? openings(drums, pattern.bars, pattern.beatsPerBar, width) : []), [drums, pattern, width])
 
   useEffect(() => {
     let frame = 0
@@ -35,21 +49,24 @@ export function TabView({ pattern, position }: Props) {
       const bar = beat < 0 ? undefined : bars[index]
       line.hidden = !bar
       if (!bar) { shownBar = -1; return }
+      const pad = starts[index] ? padOf(starts[index]) : PAD
       const share = beat / pattern.beatsPerBar - index
-      line.style.transform = `translate(${bar.offsetLeft + PAD + share * (bar.offsetWidth - PAD)}px, ${bar.offsetTop}px)`
+      line.style.transform = `translate(${bar.offsetLeft + pad + share * (bar.offsetWidth - pad)}px, ${bar.offsetTop}px)`
       if (index !== shownBar) bar.scrollIntoView({ block: 'nearest' })
       shownBar = index
     }
     draw()
     return () => cancelAnimationFrame(frame)
-  }, [pattern, position])
+  }, [pattern, position, starts])
 
   return (
     <div className="tab" ref={box}>
       {Array.from({ length: pattern.bars }, (_, bar) => (
-        <div key={bar} className="bar-tab"><Bar pattern={pattern} bar={bar} /></div>
+        <div key={bar} className="bar-tab">{drums
+          ? <DrumBar part={drums} drumKey={key} start={bar * pattern.beatsPerBar} beats={pattern.beatsPerBar} opening={starts[bar]} />
+          : <Bar pattern={pattern} bar={bar} />}</div>
       ))}
-      <div className="cursor" ref={cursor} style={{ height: heightOf(pattern) }} hidden />
+      <div className="cursor" ref={cursor} style={{ height: drums ? staffHeight(drums, key) : heightOf(pattern) }} hidden />
     </div>
   )
 }

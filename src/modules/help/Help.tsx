@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { FORMS, shapesIn } from '../../core/theory/chordShapes'
 import { comparison, KINDS, pickingExample, topic, topicsOf, type Topic, type TopicKind, type TopicRef } from '../../core/help/topics'
 import type { System } from '../../core/technique/scalePatterns'
-import { markFor } from '../../core/instrument'
+import { hasStrings } from '../../core/instrument'
+import { scaleMark } from '../../core/technique/scalePatterns'
 import { useInstrument } from '../../ui/instrument'
 import { useBack } from '../../ui/back'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
@@ -150,7 +151,7 @@ function Diagram({ of: { kind, id } }: { of: Topic }) {
   if (kind === 'scale' || kind === 'fingering') {
     return <ScaleNeck spec={{
       system: kind === 'fingering' ? id as System : 'caged', position: 0, root: 'C', scale: kind === 'scale' ? id : 'ionian',
-      sequence: 'straight', perBeat: 2, articulation: 'picked', start: 'lowest', ...markFor(instrument),
+      sequence: 'straight', perBeat: 2, articulation: 'picked', start: 'lowest', ...(hasStrings(instrument) ? scaleMark(instrument) : {}),
     }} />
   }
   if (kind === 'picking') return <TabView pattern={pickingExample(id)} position={stopped} />

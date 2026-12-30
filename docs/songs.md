@@ -32,12 +32,12 @@ Under **Edit or delete** you can add tags and a folder. Use `/` for folders insi
 column to sort; **Last played** shows what you have not touched in a while.
 
 (instruments)=
-### Guitar, bass or both
+### Songs for each instrument
 
 Songs, Licks and Improv show what you play on the instrument chosen in the menu, and practice sessions only choose from that. What you add
 is marked for that instrument, and everything from before there was a choice is marked for guitar.
 
-To change it, choose **All instruments** next to **Show**, and tick **Guitar**, **Bass** or both in the list. Click the column
+To change it, choose **All instruments** next to **Show**, and tick **Guitar**, **Bass** and **Drums** in the list as you like. Click the column
 **Instrument** to sort by it. The same boxes are under **Edit or delete**.
 
 ### Lyrics, chords and other pages

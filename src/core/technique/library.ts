@@ -1,5 +1,6 @@
 import type { InstrumentId } from '../instrument'
 import { BASS_EXERCISES } from './bass'
+import { DRUM_EXERCISES } from './drumExercises'
 import { chordChangePattern, COMMON_CHANGES, parseChordChangeId } from './chordChanges'
 import { customToPattern, type CustomPattern } from './customPattern'
 import { TECHNIQUE_EXERCISES } from './exercises'
@@ -23,13 +24,21 @@ const PATTERN_SECTIONS: readonly { id: string; title: string }[] = [
 const BASS_SECTIONS: typeof PATTERN_SECTIONS = [
   { id: 'scales', title: 'Scales' }, ...BASS_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
 ]
-export const sectionsFor = (instrument: InstrumentId) => (instrument === 'bass' ? BASS_SECTIONS : PATTERN_SECTIONS)
+const DRUM_SECTIONS: typeof PATTERN_SECTIONS = [
+  ...DRUM_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
+]
+const BY_INSTRUMENT = {
+  guitar: { sections: PATTERN_SECTIONS, all: TECHNIQUE_EXERCISES, plain: PLAIN_EXERCISES },
+  bass: { sections: BASS_SECTIONS, all: BASS_EXERCISES, plain: BASS_EXERCISES },
+  drums: { sections: DRUM_SECTIONS, all: DRUM_EXERCISES, plain: DRUM_EXERCISES },
+}
+export const sectionsFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].sections
 /** Ready-made exercises, which practice sessions can choose from */
-export const exercisesFor = (instrument: InstrumentId) => (instrument === 'bass' ? BASS_EXERCISES : TECHNIQUE_EXERCISES)
+export const exercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].all
 /** Those that are listed in a section of their own */
-export const plainExercisesFor = (instrument: InstrumentId) => (instrument === 'bass' ? BASS_EXERCISES : PLAIN_EXERCISES)
+export const plainExercisesFor = (instrument: InstrumentId) => BY_INSTRUMENT[instrument].plain
 
-const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES]
+const READY = [...TECHNIQUE_EXERCISES, ...BASS_EXERCISES, ...DRUM_EXERCISES]
 
 /** The part of Technique that a pattern belongs to: one with a picker of its own, or the title of a group of exercises */
 export function sectionOf(id: string): string | undefined {
