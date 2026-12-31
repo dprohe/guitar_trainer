@@ -74,9 +74,9 @@ export function legato(steps: readonly Fingering[]): Fingering[] {
 
 const SLUR_GAIN = 0.7
 
-/** Everything heard in one pass: an optional bar of count-in, the notes and the clicks. */
-export function patternPass(pattern: Pattern, tempo: number, countIn: boolean): LoopPass {
-  const lead = countIn ? pattern.beatsPerBar : 0
+/** Everything heard in one pass: some bars of count-in, the notes and the clicks. */
+export function patternPass(pattern: Pattern, tempo: number, countInBars: number): LoopPass {
+  const lead = countInBars * pattern.beatsPerBar
   const beats = lead + pattern.bars * pattern.beatsPerBar
   const clicks = Array.from({ length: beats }, (_, beat): SoundEvent => ({
     beat, click: beat % pattern.beatsPerBar === 0 ? 'accent' : 'beat', ...(beat < lead ? { countIn: true } : {}),

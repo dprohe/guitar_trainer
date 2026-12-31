@@ -10,6 +10,7 @@ import { useBack } from '../../ui/back'
 import { useKeyboard, useNarrow } from '../../ui/device'
 import { Panel } from '../../ui/Panel'
 import { audio, errorText, repository, stopAudio } from '../../ui/services'
+import { CountInLength } from '../../ui/countIn'
 import { Shortcut } from '../../ui/Shortcut'
 import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
@@ -291,6 +292,7 @@ export function Quiz({ profileId, exercise, settings, onSettingsChange, custom, 
           onChange={(e) => setAutoAdvance(e.target.checked)} /> Continue when correct</label>
         <label><input type="checkbox" checked={focusOn}
           onChange={(e) => onFocusChange(e.target.checked)} /> Ask more about weak spots</label>
+        {(question.phrase ?? question.part) && <CountInLength />}
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
         {!exercise.neck && !exercise.tone && !question.sounds && question.phrase?.on !== 'drums' && <label>Sound{' '}

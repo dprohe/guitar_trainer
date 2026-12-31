@@ -77,7 +77,7 @@ describe('drum exercises', () => {
   })
   it('sound where they are written, with flams just before', () => {
     const flams = all.find((p) => p.id === 'drums|flam')!
-    const { events, lead, beats } = patternPass(flams, 60, true)
+    const { events, lead, beats } = patternPass(flams, 60, 1)
     const drums = events.filter((e) => 'drum' in e)
     expect(drums.every((e) => e.beat >= lead && e.beat < beats)).toBe(true)
     expect(drums.filter((e) => Number.isInteger(e.beat))).toHaveLength(4)

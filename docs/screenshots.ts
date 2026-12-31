@@ -164,7 +164,7 @@ test('songs, tabs and recording', async ({}, info) => {
 
   await button(page, 'Slow Blues Study').click()
   await expect(button(page, 'Play (Space)')).toBeEnabled({ timeout: 20_000 })
-  await page.getByLabel('Count-in').selectOption('Never')
+  await page.getByRole('combobox', { name: 'Count-in', exact: true }).selectOption('Never')
   await button(page, 'Play (Space)').click()
   await page.waitForTimeout(4500)
   await shoot(page, 'tab', 1000)

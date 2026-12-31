@@ -5,6 +5,7 @@ import { arrange, backingPass, type Arrangement, type Backing } from '../../core
 import { PERCENT } from '../../core/technique/coach'
 import { midiAt, NECKS } from '../../core/theory/fretboard'
 import { COMMON_ROOTS } from '../../core/theory/notes'
+import { CountInLength, Countdown, countInBars } from '../../ui/countIn'
 import { DrumSounds } from '../../ui/DrumSounds'
 import { Panel } from '../../ui/Panel'
 import { choiceKey, hasStrings, type InstrumentId } from '../../core/instrument'
@@ -95,7 +96,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
         const limits = control.current
         if (limits && (limits.plays === null ? limits.due : passes >= limits.plays)) return null
         passes++
-        const countIn = coach.tempo !== lastSpeed
+        const countIn = lastSpeed === null ? countInBars() : Number(coach.tempo !== lastSpeed)
         lastSpeed = coach.tempo
         return backingPass(arrangement, (bpm * coach.tempo) / 100, countIn)
       }, notes, () => {
@@ -139,7 +140,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
         marked = now.number
         recorder.mark(coach.tempo, clock - (beat * 60_000) / now.tempo)
       }
-      setCountdown(now && beat < 0 ? Math.floor(now.beat) + 1 : 0)
+      setCountdown(now && beat < 0 ? Math.ceil(-beat) : 0)
       setCurrent(beat < 0 ? -1 : arrangement.chords.findLastIndex((c) => c.beat <= beat))
     }, 30)
     return () => { clearInterval(timer); setCountdown(0); setCurrent(-1) }
@@ -170,7 +171,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
         } }}
         record={recording.button} rating={ratingOf(practice, playing)}
         info={<><span>{Math.round((bpm * speed) / 100)} BPM</span>{' '}
-          <span role="status">{countdown > 0 ? <strong className="count">{countdown}</strong> : practice.message}</span></>} />
+          <span role="status">{countdown > 0 ? <Countdown left={countdown} beatsPerBar={beatsPerBar} /> : practice.message}</span></>} />
       <div className="backing-chords" role="group" aria-label="Chords">
         {arrangement.chords.map((c, i) => (
           <span key={c.beat} className={`${i === current ? 'on' : ''} ${c.beat % beatsPerBar === 0 ? '' : 'inside'}`}>
@@ -192,6 +193,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
             }}>{TONES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           </label>
           <DrumSounds />
+          <CountInLength />
           <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
           <VolumeSlider onChange={(volume) => audio().setVolume(volume)} />
         </div>

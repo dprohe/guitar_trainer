@@ -144,8 +144,8 @@ describe('patterns', () => {
   })
   it('adds a bar of count-in only when asked', () => {
     const p = everyPattern()[0]!
-    const plain = patternPass(p, 100, false)
-    const counted = patternPass(p, 100, true)
+    const plain = patternPass(p, 100, 0)
+    const counted = patternPass(p, 100, 1)
     expect(plain.beats).toBe(p.bars * 4)
     expect(counted.beats).toBe(plain.beats + 4)
     expect(counted.events.filter((e) => 'countIn' in e)).toHaveLength(4)

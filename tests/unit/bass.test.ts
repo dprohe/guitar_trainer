@@ -112,7 +112,7 @@ describe('bass exercises', () => {
   })
   it('sound an octave below the same frets on a guitar', () => {
     const line = bassLine('x', 'X', 'E0 A0 D0 G0', { perBeat: 1 })
-    expect(patternPass(line, 60, false).events.flatMap((e) => ('midi' in e ? [e.midi] : []))).toEqual([28, 33, 38, 43])
+    expect(patternPass(line, 60, 0).events.flatMap((e) => ('midi' in e ? [e.midi] : []))).toEqual([28, 33, 38, 43])
     expect([6, 5, 4, 3].map((string) => pitchAt({ string, fret: 0 }, GUITAR))).toEqual([40, 45, 50, 55])
   })
   it('says what is wrong with a line', () => {

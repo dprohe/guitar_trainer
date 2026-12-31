@@ -94,7 +94,7 @@ describe('arranging', () => {
   })
   it('counts in once and moves everything along', () => {
     const a = arrange(make())
-    const [first, later] = [backingPass(a, 100, true), backingPass(a, 100, false)]
+    const [first, later] = [backingPass(a, 100, 1), backingPass(a, 100, 0)]
     expect([first.lead, first.beats, later.beats]).toEqual([4, 20, 16])
     expect(first.events.filter((e) => 'drum' in e && e.beat < 4)).toEqual([])
     expect(later.events).toHaveLength(first.events.length - 4)
@@ -140,7 +140,7 @@ describe('band sounds', () => {
     const [NOTE, DRUM] = [0.93, DRUM_GAIN]
     for (const s of STYLES) {
       const a = arrange(make(style(s.id)))
-      const { events, beats } = backingPass(a, s.bpm, false)
+      const { events, beats } = backingPass(a, s.bpm, 0)
       const second = 60 / s.bpm
       const tracks = { guitar: new Float32Array(Math.ceil((beats * second + 3) * RATE)), bass: new Float32Array(0), drums: new Float32Array(0) }
       tracks.bass = tracks.guitar.slice()

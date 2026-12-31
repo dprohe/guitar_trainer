@@ -29,9 +29,9 @@ export interface Phrase {
 
 export const BEATS_PER_BAR = 4
 
-/** A bar of clicks if `counted`, the phrase, and then only clicks while it is answered */
-export function phraseSounds({ notes, drums, length }: Phrase, tempo: number, counted: boolean): { events: SoundEvent[]; turn: number } {
-  const lead = counted ? BEATS_PER_BAR : 0
+/** Some bars of clicks, the phrase, and then only clicks while it is answered */
+export function phraseSounds({ notes, drums, length }: Phrase, tempo: number, countInBars: number): { events: SoundEvent[]; turn: number } {
+  const lead = countInBars * BEATS_PER_BAR
   const turn = lead + length
   const clicks = Array.from({ length: turn + length }, (_, beat): ClickEvent => ({ beat, click: beat % BEATS_PER_BAR === 0 ? 'accent' : 'beat', countIn: true }))
   const own = drums ? drumEvents(drums, tempo, length) : notes

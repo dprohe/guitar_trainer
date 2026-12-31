@@ -63,11 +63,11 @@ describe('call and response', () => {
 
   it('plays the phrase after a bar of clicks, and only clicks during the answer', () => {
     const { phrase } = all('piano')
-    const first = phraseSounds(phrase!, 60, true)
+    const first = phraseSounds(phrase!, 60, 1)
     expect(first.turn).toBe(4 + phrase!.length)
     const notes = (events: typeof first.events) => events.filter((e) => !('click' in e)).map((e) => e.beat)
     expect(notes(first.events)).toEqual(phrase!.notes.map((n) => n.beat + 4))
-    expect(notes(phraseSounds(phrase!, 60, false).events)).toEqual(phrase!.notes.map((n) => n.beat))
+    expect(notes(phraseSounds(phrase!, 60, 0).events)).toEqual(phrase!.notes.map((n) => n.beat))
     expect(Math.max(...first.events.map((e) => e.beat))).toBe(first.turn + phrase!.length - 1)
   })
 

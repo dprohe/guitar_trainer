@@ -106,14 +106,14 @@ export const isDemo = (pass: number) => pass === 1
 export const keyOf = (keys: readonly number[], pass: number) => keys[Math.max(0, pass - 2) % keys.length]!
 
 const CHORD_GAIN = 0.4
-/** One bar with the chord of the key, which is also the count-in, and then the pattern. */
-export function voicePass(pattern: Pattern, tempo: number, key: number, demo: boolean): LoopPass {
+/** One bar with the chord of the key, which is also the count-in, and then the pattern. With more bars, the chord comes in the last one. */
+export function voicePass(pattern: Pattern, tempo: number, key: number, demo: boolean, countInBars = 1): LoopPass {
   const { notes, chord } = pattern.voice!
-  const [lead, beats] = [BAR, BAR + pattern.bars * BAR]
+  const [lead, beats] = [countInBars * BAR, (countInBars + pattern.bars) * BAR]
   const events: SoundEvent[] = [
     ...Array.from({ length: beats }, (_, beat): SoundEvent => ({ beat, click: beat % BAR === 0 ? 'accent' : 'beat', ...(beat < lead && { countIn: true }) })),
     // What is always heard is kept apart from the notes, which can be switched off.
-    ...chord.map((step): SoundEvent => ({ beat: 0, duration: lead - 1, midi: key + step, gain: CHORD_GAIN, part: 'left' })),
+    ...chord.map((step): SoundEvent => ({ beat: lead - BAR, duration: BAR - 1, midi: key + step, gain: CHORD_GAIN, part: 'left' })),
     ...notes.map(({ beat, duration, step }): SoundEvent => ({ beat: lead + beat, duration, midi: key + step, ...(demo && { part: 'left' }) })),
   ]
   return { events, beats, lead, tempo }

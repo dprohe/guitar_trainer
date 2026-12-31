@@ -3,11 +3,11 @@ import type { LoopPass } from '../../core/events'
 import { CALIBRATION, measureDelay, UNEVEN } from '../../core/technique/midiKit'
 import { midi } from '../../ui/midi'
 import { audio, currentAudio, errorText, stopAudio } from '../../ui/services'
+import { CountInLength, countInBars } from '../../ui/countIn'
 import { useKeyDown } from '../../ui/useKeyDown'
 import { isTyping } from '../practice/keys'
 import { DRUM_OF } from './drumPadKeys'
 
-const LEAD = 4
 const beatNow = (at: number) => {
   const now = currentAudio()?.position()
   return now ? now.beat - now.lead - (Math.max(0, performance.now() - at) / 60_000) * now.tempo : undefined
@@ -64,9 +64,10 @@ export function TimingSetup({ source, strokes: outside, delay, onChange }: Props
     setCount(0)
     setMessage('')
     setRunning(true)
-    const beats = LEAD + CALIBRATION.beats
+    const lead = 4 * countInBars()
+    const beats = lead + CALIBRATION.beats
     const pass: LoopPass = {
-      beats, lead: LEAD, tempo: CALIBRATION.tempo,
+      beats, lead, tempo: CALIBRATION.tempo,
       events: Array.from({ length: beats }, (_, beat) => ({ beat, click: beat % 4 === 0 ? 'accent' as const : 'beat' as const, countIn: true })),
     }
     let planned = false
@@ -84,11 +85,12 @@ export function TimingSetup({ source, strokes: outside, delay, onChange }: Props
   }
   return (
     <div role="group" aria-label={{ kit: 'Timing of the kit', piano: 'Timing of the keyboard', strings: 'Timing of what is heard', keys: 'Timing of keys and pads' }[source]}>
-      <p>{{ kit: 'Hit your snare on every click', piano: 'Press any one key on every click', strings: 'Play any one note on every click', keys: 'Press F, or tap the pad, on every click' }[source]}, after four clicks to get ready. It takes about 15 seconds.</p>
+      <p>{{ kit: 'Hit your snare on every click', piano: 'Press any one key on every click', strings: 'Play any one note on every click', keys: 'Press F, or tap the pad, on every click' }[source]}, after the count-in. It takes about 15 seconds.</p>
       <div className="row">
         {running ? <button onClick={() => { stopAudio(); setRunning(false) }}>Stop</button> : <button className="primary" onClick={() => void start()}>Measure the delay</button>}
         {running && source === 'keys' && <button className="tap" onPointerDown={(e) => { e.preventDefault(); stroke(e.timeStamp) }}>Tap here</button>}
         {running && <span role="status">{count} heard</span>}
+        <CountInLength />
         <label>Delay{' '}<input type="number" className="amount" min={-200} max={400} value={delay} onChange={(e) => onChange(Math.min(400, Math.max(-200, Number(e.target.value) || 0)))} /> ms</label>
       </div>
       {message && <p role="status">{message}</p>}

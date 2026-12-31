@@ -5,6 +5,7 @@ import type { PassInfo } from '../../audio/scheduler'
 import { pianoPattern } from '../../core/technique/piano'
 import { beatsOf, chordEvents, describeKey, describePart, hearsApp, judgePart, lower, ownKey, partResponse, type NoteResult, type PartReading, type SungPart } from '../../core/voice/part'
 import { audio, errorText, repository } from '../../ui/services'
+import { countInBars } from '../../ui/countIn'
 import { Shortcut } from '../../ui/Shortcut'
 import { useKeyDown } from '../../ui/useKeyDown'
 import { helpIsOpen } from '../help/Help'
@@ -28,12 +29,12 @@ interface Props {
 const GUIDE = 0.35
 
 /** What is played while someone sings: a count-in, and the other part */
-function accompaniment(part: SungPart): SoundEvent[] {
-  const { melody, own, lead, beatsPerBar, guide, sheet, startNote } = part
+function accompaniment(part: SungPart, lead: number): SoundEvent[] {
+  const { melody, own, beatsPerBar, guide, sheet, startNote } = part
   // At sight there is no other part to keep the time.
   const clicks = Array.from({ length: lead + (sheet ? beatsOf(own) : 0) }, (_, beat): ClickEvent => ({ beat, click: beat % beatsPerBar === 0 ? 'accent' : 'beat', countIn: true }))
   const later = (notes: SungPart['own'], gain: number) => notes.map((n) => ({ ...n, beat: n.beat + lead, gain }))
-  return [...clicks, ...(startNote === undefined ? [] : [{ beat: 0, duration: 2, midi: startNote }]), ...later(melody, 1), ...(guide ? later(own, GUIDE) : []), ...chordEvents(part).map((n) => ({ ...n, beat: n.beat + lead }))]
+  return [...clicks, ...(startNote === undefined ? [] : [{ beat: lead - part.lead, duration: 2, midi: startNote }]), ...later(melody, 1), ...(guide ? later(own, GUIDE) : []), ...chordEvents(part).map((n) => ({ ...n, beat: n.beat + lead }))]
 }
 
 /** Plays the melody and listens to the harmony that is sung to it. After the answer it can be tried again without counting. */
@@ -111,9 +112,10 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     setResults(undefined)
     setSinging(true)
     recorded.begin(question.tempo)
-    const events = accompaniment(part)
+    const lead = part.lead + (countInBars() - 1) * part.beatsPerBar
+    const events = accompaniment(part, lead)
     audio().play(events, question.tempo).then((playback) => {
-      if (playback) own.start = playback.lastOnset - (Math.max(...events.map((e) => e.beat)) - part.lead) * msPerBeat
+      if (playback) own.start = playback.lastOnset - (Math.max(...events.map((e) => e.beat)) - lead) * msPerBeat
     }, (e: unknown) => { take.current = undefined; setSinging(false); onError(errorText(e)) })
   }
   useKeyDown((e) => {

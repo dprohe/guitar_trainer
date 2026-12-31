@@ -135,8 +135,8 @@ export function arrange(b: Backing): Arrangement {
 const mod12 = (n: number) => ((n % 12) + 12) % 12
 
 /** Everything heard in one time through. The clicks belong to the metronome, apart from the count-in. */
-export function backingPass({ pattern, band }: Arrangement, tempo: number, countIn: boolean): LoopPass {
-  const pass = patternPass(pattern, tempo, countIn)
+export function backingPass({ pattern, band }: Arrangement, tempo: number, countInBars: number): LoopPass {
+  const pass = patternPass(pattern, tempo, countInBars)
   return { ...pass, events: [...pass.events, ...band.map((e): SoundEvent => ({ ...e, beat: e.beat + pass.lead }))] }
 }
 

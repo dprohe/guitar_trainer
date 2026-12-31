@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Tone } from '../../audio/tones'
 import { phraseSounds } from '../../core/quiz/phrases'
 import type { Question } from '../../core/quiz/types'
+import { countInBars } from '../../ui/countIn'
 import { audio, errorText } from '../../ui/services'
 
 /** What came back: which notes were right, and the response to save */
@@ -18,7 +19,7 @@ export interface Listener {
   result: () => Outcome | null
 }
 
-export type Stage = 'call' | 'turn' | 'waiting' | 'right' | 'stopped'
+export type Stage = 'ready' | 'call' | 'turn' | 'waiting' | 'right' | 'stopped'
 
 /** Between a wrong answer and the next time through */
 const PAUSE_MS = 900
@@ -31,10 +32,12 @@ const PATIENCE = 4
  */
 export function useRounds(question: Question, tone: Tone, again: number, turn: { current: number | null }, listener: Listener,
   events: { onTurn: (at: number) => void; onAnswer: (outcome: Outcome) => boolean; onError: (text: string) => void }) {
-  const [stage, setStage] = useState<Stage>('call')
+  const [stage, setStage] = useState<Stage>('ready')
   const latest = useRef({ listener, events })
   useEffect(() => { latest.current = { listener, events } })
   const { ready } = listener
+  /** The value of `again` at the last long count-in. When one question follows another, the hands are already on the instrument. */
+  const begun = useRef<number>(undefined)
   useEffect(() => {
     if (!ready) return
     let current = true
@@ -43,17 +46,19 @@ export function useRounds(question: Question, tone: Tone, again: number, turn: {
     const phrase = question.phrase!
     const msPerBeat = 60_000 / question.tempo
     const later = (ms: number, then: () => void) => { timers.push(setTimeout(then, ms)) }
-    const round = (counted: boolean) => {
+    const round = (bars: number) => {
       timers = []
       turn.current = null
-      setStage('call')
+      setStage(bars > 0 ? 'ready' : 'call')
       latest.current.listener.begin()
-      const { events: sounds, turn: turnBeat } = phraseSounds(phrase, question.tempo, counted)
+      const { events: sounds, turn: turnBeat } = phraseSounds(phrase, question.tempo, bars)
       audio().setTone(tone)
       audio().play(sounds, question.tempo).then((playback) => {
         if (!playback || !current) return
         const at = playback.lastOnset - (Math.max(...sounds.map((s) => s.beat)) - turnBeat) * msPerBeat
         turn.current = at
+        begun.current = again
+        if (bars > 0) later(at - phrase.length * msPerBeat - performance.now(), () => setStage('call'))
         later(at - performance.now(), () => { setStage('turn'); latest.current.events.onTurn(at) })
         later(at + phrase.length * msPerBeat + latest.current.listener.wait - performance.now(), finish)
       }, (e: unknown) => { if (current) latest.current.events.onError(errorText(e)) })
@@ -66,9 +71,9 @@ export function useRounds(question: Question, tone: Tone, again: number, turn: {
         if (latest.current.events.onAnswer(outcome)) { setStage('right'); return }
       } else if (++silent >= PATIENCE) { setStage('stopped'); return }
       setStage('waiting')
-      later(outcome ? PAUSE_MS : 0, () => round(false))
+      later(outcome ? PAUSE_MS : 0, () => round(0))
     }
-    round(true)
+    round(begun.current === again ? 1 : countInBars())
     return () => {
       current = false
       turn.current = null

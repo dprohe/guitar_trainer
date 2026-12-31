@@ -24,6 +24,7 @@ import { useSession, type SessionControl } from '../practice/session'
 import { RatingRow } from '../practice/RatingRow'
 import { RecordingPanel } from '../recording/RecordingPanel'
 import { useRecording } from '../recording/useRecording'
+import { CountInLength, Countdown, countInBars } from '../../ui/countIn'
 import { useStringInput } from '../listen/useStringInput'
 import { VoiceRounds } from '../voice/VoiceRounds'
 import { ChordBoxes } from './ChordBox'
@@ -149,10 +150,10 @@ export function Player({ profileId, pattern, start, session }: Props) {
         record(coach.settle())
         if (control.current?.due) return null
         // A new speed gets a bar of clicks to settle into.
-        const countIn = coach.tempo !== lastTempo
+        const countIn = lastTempo === null ? countInBars() : Number(coach.tempo !== lastTempo)
         lastTempo = coach.tempo
         pass++
-        if (voiceKeys) return voicePass(pattern, coach.tempo, keyOf(voiceKeys, pass), isDemo(pass))
+        if (voiceKeys) return voicePass(pattern, coach.tempo, keyOf(voiceKeys, pass), isDemo(pass), pass === 1 ? countInBars() : 1)
         return patternPass(pattern, coach.tempo, countIn)
       }, [...pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), ...(pattern.drums?.hits ?? []), ...(pattern.piano ? pianoEvents(pattern.piano) : []),
         ...(voiceKeys ?? []).flatMap((key) => [...partIn(pattern.voice!, key), ...pattern.voice!.chord.map((step) => ({ midi: key + step }))])], stop)
@@ -180,7 +181,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         const key = pattern.voice && !isDemo(now.number) ? keyOf(roundKeys(pattern.voice, start.voice.range, moves), now.number) : undefined
         recorder.mark(now.tempo, performance.now() - ((now.beat - now.lead) * 60_000) / now.tempo, key)
       }
-      setCountdown(now && now.beat < now.lead ? Math.floor(now.beat) + 1 : 0)
+      setCountdown(now && now.beat < now.lead ? Math.ceil(now.lead - now.beat) : 0)
     }, 40)
     return () => { clearInterval(timer); setCountdown(0) }
   }, [playing, pattern, start, moves])
@@ -247,12 +248,13 @@ export function Player({ profileId, pattern, start, session }: Props) {
         tempo={{ value: tempo, unit: 'BPM', min: MIN_TEMPO, max: MAX_TEMPO, onChange: changeTempo }}
         record={recording.button}
         rating={{ keys, disabled: !hasPlayed, pending, coach, onRate: rate }}
-        info={<span role="status">{countdown > 0 ? <strong className="count">{countdown}</strong> : message}</span>} />
+        info={<span role="status">{countdown > 0 ? <Countdown left={countdown} beatsPerBar={pattern.beatsPerBar} /> : message}</span>} />
       <RecordingPanel recording={recording} name={pattern.name} playing={playing} voice={pattern.voice} />
       <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
         <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : twoHands ? 'Play the right hand' : pattern.voice ? 'Play the notes while I sing' : 'Play the notes'}</label>
         {twoHands && <label><input type="checkbox" checked={left} onChange={(e) => setLeft(e.target.checked)} /> Play the left hand</label>}
+        <CountInLength />
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
         {pattern.drums && <DrumSounds />}

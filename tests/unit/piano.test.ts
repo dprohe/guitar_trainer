@@ -75,7 +75,7 @@ describe('piano patterns', () => {
 
   it('sounds each hand as written, after the count-in', () => {
     const p = findPattern('piano|two-one', [])!
-    const { events, lead } = patternPass(p, 60, true)
+    const { events, lead } = patternPass(p, 60, 1)
     const heard = events.filter((e) => 'midi' in e)
     expect(heard.length).toBe(p.piano!.notes.length)
     expect(heard.filter((e) => e.beat === lead).map((e) => [e.midi, e.part])).toEqual([[48, 'left'], [60, undefined]])

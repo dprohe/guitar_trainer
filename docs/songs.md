@@ -66,6 +66,9 @@ Slowing down does not change the pitch. To work on a part:
 2. Do the same for the end.
 3. Tick **Repeat**, or press **Send this part to Licks** to give it its own speed, scores and history.
 
+**Wait before starting** gives you some seconds to pick up your instrument after pressing Play. You see them count down, and hear a tick on each of the last
+three. It is one setting for all audio files and videos on this device. Repeats do not wait again; they have **Pause between repeats**.
+
 YouTube has small gaps when a part repeats, and some videos may only be played on YouTube itself.
 
 ## Tabs
@@ -77,7 +80,7 @@ YouTube has small gaps when a part repeats, and some videos may only be played o
 Choose bars by dragging across the music, or type their numbers. On a phone, tap a bar and press **Start at bar** or
 **End at bar**. Under **Tracks** you choose which parts to see and hear; mute the guitar to play its part yourself. The
 sound takes about a second to follow such a change. You can also show standard notation, add a metronome, and choose
-when to count in.
+when to count in and [for how many bars](#count-in).
 
 ### Having your playing checked
 

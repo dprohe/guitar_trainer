@@ -36,8 +36,13 @@ Press Space to start. The pattern repeats without a gap and starts with a bar of
 and the notes on or off. The buttons **−−** and **++** change the tempo by 5, and **−** and **+** by 1. On the keyboard, press
 **+** or **-** once for 1 and twice quickly for 5. Every pattern remembers its own tempo.
 
+(count-in)=
+**Count-in length,** under **Sound and metronome**, gives you more time to get from the computer to your instrument: up to 8 bars of clicks after you
+press Play. It is one setting for each device, and also applies to tabs, backing tracks, call and response, singing with a count-in, and measuring the delay.
+Audio files and YouTube videos have a [wait in seconds](songs.md) instead, because the app does not know their tempo.
+
 Rate a repeat whenever you like. See [](first-steps.md) for scores and automatic tempo. When the tempo changes, you get
-a new count-in. The next repeat is prepared about a second early, so a score given in the last second counts for the
+a new count-in of one bar. The next repeat is prepared about a second early, so a score given in the last second counts for the
 repeat after that.
 
 (strumming)=
@@ -105,7 +110,7 @@ Tick **Score me automatically** to get a score each time through, by the same ru
 
 The app plays a short phrase, and you play or sing it back by ear. Open **Call and response** in Technique, choose what may come up, and press **Start**.
 
-1. After four clicks you hear the phrase.
+1. After the [count-in](#count-in) you hear the phrase. From the second phrase on, it is always one bar.
 2. Your turn comes right after it, in the same time. The clicks go on.
 3. If something was wrong, the phrase comes again until you have it. Then the next one follows by itself, so you can keep your hands on the instrument.
 

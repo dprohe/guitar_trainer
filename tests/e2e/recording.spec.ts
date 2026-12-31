@@ -248,7 +248,7 @@ test('songs and tabs: the very start is recorded, also when the screen is left a
   await page.evaluate(() => { delete (window as { clicks?: boolean }).clicks })
   await page.getByRole('button', { name: 'Test Tune' }).click()
   await expect(page.getByRole('button', { name: 'Play (Space)' })).toBeEnabled({ timeout: 20_000 })
-  await page.getByLabel('Count-in').selectOption('Never')
+  await page.getByRole('combobox', { name: 'Count-in', exact: true }).selectOption('Never')
   await page.getByLabel('To bar').fill('2')
   await page.getByRole('button', { name: 'Play (Space)' }).click()
   await page.waitForTimeout(8000)

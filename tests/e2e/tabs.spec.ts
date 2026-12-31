@@ -41,7 +41,7 @@ test('tabs play a chosen range of bars, with ratings, muting and licks', async (
   await expect(play).toBeEnabled({ timeout: 20_000 })
 
   // Without a count-in the repeats follow on, and only the chosen bars are heard.
-  await page.getByLabel('Count-in').selectOption('Never')
+  await page.getByRole('combobox', { name: 'Count-in', exact: true }).selectOption('Never')
   await play.click()
   await page.waitForTimeout(500)
   expect(await watch(page, 5000)).toEqual([3, 4])
@@ -58,7 +58,7 @@ test('tabs play a chosen range of bars, with ratings, muting and licks', async (
   expect(await watch(page, 3000)).toEqual([3, 4])
 
   // With a count-in before every repeat it also keeps going.
-  await page.getByLabel('Count-in').selectOption('Before every repeat')
+  await page.getByRole('combobox', { name: 'Count-in', exact: true }).selectOption('Before every repeat')
   expect(await watch(page, 8000)).toEqual([3, 4])
   await expect(page.getByRole('button', { name: 'Pause (Space)' })).toBeVisible()
   await box('Mute Lead').check()

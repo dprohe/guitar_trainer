@@ -47,7 +47,7 @@ const SLACK_MS = 260
 /** How long a key on the screen sounds */
 const KEY_MS = 450
 
-const SAYS: Record<Stage, string> = { call: 'Listen…', turn: 'Your turn!', waiting: 'Once more…', right: 'That was it!', stopped: 'I did not hear an answer. Press Play again to go on.' }
+const SAYS: Record<Stage, string> = { ready: 'Get ready…', call: 'Listen…', turn: 'Your turn!', waiting: 'Once more…', right: 'That was it!', stopped: 'I did not hear an answer. Press Play again to go on.' }
 
 interface Common extends Props { turn: { current: number | null } }
 

@@ -3,10 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { INSTRUMENTS, type InstrumentId } from '../../core/instrument'
 import { isFor, parseBars, trackOf, withTrack, type BarRange } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
+import { CountInLength, Countdown, countInBars } from '../../ui/countIn'
 import { useNarrow, useTouch } from '../../ui/device'
 import { Panel } from '../../ui/Panel'
 import { useInstrument } from '../../ui/instrument'
-import { errorText, recorder, repository } from '../../ui/services'
+import { audio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import { useSession } from '../practice/session'
 import { PlayerControls } from '../practice/PlayerControls'
 import { RecordingPanel } from '../recording/RecordingPanel'
@@ -30,6 +31,15 @@ interface Mix { mute: number[]; solo: number[] }
  */
 const BUFFER_MS = 1200
 const CLICK_VOLUME = 0.8
+/** Milliseconds from starting alphaTab until its first click is heard, as measured. The very first time it takes a little longer. */
+const START_MS = 56
+
+/** The beats of a bar as they are counted, and how long one takes in milliseconds at the original speed */
+function beatsIn(score: model.Score, bar: number): { beats: number; ms: number } {
+  const { timeSignatureNumerator: beats, timeSignatureDenominator: unit } = score.masterBars[bar - 1]!
+  const bpm = score.masterBars.slice(0, bar).findLast((b) => b.tempoAutomations.length > 0)?.tempoAutomations.at(-1)!.value ?? score.tempo
+  return { beats, ms: (60_000 / bpm) * (4 / unit) }
+}
 
 export function TabPlayer(props: PlayerProps) {
   const { source } = props.item
@@ -70,10 +80,21 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const recording = useRecording({ profileId, module: item.kind, itemId: practice.itemId, unit: '%', tempo: speed, playing })
   /** The next sign of movement is where a time through begins, for the recording */
   const beginning = useRef(false)
-  const pause = useCallback(() => api?.pause(), [api])
-  const control = useSession(session, playing, pause)
-  /** What to do as soon as the player has stopped */
-  const restart = useRef<'no' | 'plain' | 'counted'>('no')
+  /** Bars of clicks before alphaTab counts the last one itself */
+  const [counting, setCounting] = useState<{ left: number; beats: number }>()
+  const timers = useRef<number[]>([])
+  const stopCounting = useCallback(() => {
+    if (timers.current.length === 0) return
+    for (const t of timers.current) clearTimeout(t)
+    timers.current = []
+    stopAudio()
+    setCounting(undefined)
+  }, [])
+  useEffect(() => stopCounting, [stopCounting])
+  const pause = useCallback(() => { stopCounting(); api?.pause() }, [api, stopCounting])
+  const control = useSession(session, playing || counting !== undefined, pause)
+  /** With how many bars of count-in to begin again as soon as the player has stopped */
+  const restart = useRef<number | null>(null)
 
   const total = score?.masterBars.length ?? 0
   const section = useMemo((): { bars: BarRange | null; problem: string } => {
@@ -201,19 +222,39 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
     return () => off.forEach((stop) => stop())
   }, [api, score, highlight, setMessage])
 
-  const play = useCallback((counted: boolean) => {
-    if (!api) return
-    api.countInVolume = counted ? CLICK_VOLUME : 0
-    api.play()
-    beginning.current = true
+  const play = useCallback((bars: number) => {
+    if (!api || !score) return
+    stopCounting()
+    const begin = () => {
+      timers.current = []
+      setCounting(undefined)
+      api.countInVolume = bars > 0 ? CLICK_VOLUME : 0
+      api.play()
+      beginning.current = true
+    }
     setHasPlayed(true)
-  }, [api, setHasPlayed])
+    if (bars <= 1) return begin()
+    const at = api.tickCache?.masterBars.findLast((b) => b.start <= api.tickPosition)?.masterBar.index ?? 0
+    const { beats, ms } = beatsIn(score, at + 1)
+    const beatMs = (ms * 100) / speed
+    const clicks = Array.from({ length: (bars - 1) * beats }, (_, beat) => ({ beat, click: beat % beats === 0 ? 'accent' as const : 'beat' as const, countIn: true }))
+    const later = (when: number, then: () => void) => { timers.current.push(window.setTimeout(then, when - performance.now())) }
+    timers.current = [0]
+    setCounting({ left: bars * beats, beats })
+    audio().play(clicks, 60_000 / beatMs).then((playback) => {
+      if (!playback || timers.current.length === 0) return
+      const first = playback.lastOnset - (clicks.length - 1) * beatMs
+      clicks.forEach((c) => later(first + c.beat * beatMs, () => setCounting({ left: bars * beats - c.beat, beats })))
+      later(first + clicks.length * beatMs - START_MS, begin)
+    }, (e: unknown) => { stopCounting(); setError(errorText(e)) })
+  }, [api, score, speed, setHasPlayed, setError, stopCounting])
 
   /** Goes back to the start of the section and plays from there. */
-  const playFromStart = useCallback((counted: boolean) => {
-    restart.current = counted ? 'counted' : 'plain'
+  const playFromStart = useCallback((bars: number) => {
+    stopCounting()
+    restart.current = bars
     api?.stop()
-  }, [api])
+  }, [api, stopCounting])
 
   useEffect(() => {
     if (!api) return
@@ -233,15 +274,15 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
           }
         }
         // A new speed always gets a count-in, as in Technique.
-        else if (countIn === 'every') restart.current = 'counted'
-        else if (changed) playFromStart(true)
-        else if (limits && limits.plays !== null) restart.current = 'plain'
+        else if (countIn === 'every') restart.current = 1
+        else if (changed) playFromStart(1)
+        else if (limits && limits.plays !== null) restart.current = 0
       }),
       api.playerStateChanged.on((e) => {
         const next = restart.current
-        if (e.stopped && next !== 'no') {
-          restart.current = 'no'
-          play(next === 'counted')
+        if (e.stopped && next !== null) {
+          restart.current = null
+          play(next)
         } else setPlaying(e.state === 1)
       }),
       api.playerPositionChanged.on((e) => {
@@ -271,7 +312,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
     api, score, track, bars: section.bars, instrument, playing, speed, wanted: item.kind !== 'improv',
     onPass: (timing, playedAt) => {
       // A new speed always gets a count-in.
-      if (practice.scoreWith(timing, playedAt) && api?.playerState === 1) playFromStart(true)
+      if (practice.scoreWith(timing, playedAt) && api?.playerState === 1) playFromStart(1)
     },
     onBar: (bar) => { setFromText(String(bar)); setToText(String(bar)) },
   })
@@ -279,19 +320,19 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const usable = ready && !section.problem
   const toggle = useCallback(() => {
     if (!api || !usable) return
-    if (playing) api.pause()
+    if (playing || counting) pause()
     else {
       control.current?.onPlay()
-      play(countIn !== 'never')
+      play(countIn === 'never' ? 0 : countInBars())
     }
-  }, [api, usable, playing, play, countIn, control])
+  }, [api, usable, playing, counting, pause, play, countIn, control])
   usePracticeKeys(practice, playing, toggle)
 
   const wantsPlay = useRef(autoPlay)
   useEffect(() => {
     if (!usable || !wantsPlay.current) return
     wantsPlay.current = false
-    play(countIn !== 'never')
+    play(countIn === 'never' ? 0 : countInBars())
   }, [usable, play, countIn])
 
   const setVolume = useCallback((volume: number) => { if (api) api.masterVolume = volume }, [api])
@@ -333,17 +374,17 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   return (
     <>
       {practice.error && <p role="alert" className="error">{practice.error}</p>}
-      <PlayerControls playing={playing} stopName="Pause" disabled={!usable} onToggle={toggle}
+      <PlayerControls playing={playing || counting !== undefined} stopName="Pause" disabled={!usable} onToggle={toggle}
         onRestart={() => {
           control.current?.onPlay()
-          playFromStart(countIn !== 'never')
+          playFromStart(countIn === 'never' ? 0 : countInBars())
         }}
         tempo={{ value: speed, unit: '%', min: PERCENT.min, max: PERCENT.max, onChange: practice.changeSpeed }}
         record={recording.button}
         rating={ratingOf(practice, playing)}
         info={<>
           <span data-testid="now">Bar {now.bar} of {total || '…'}{now.bpm > 0 && ` · ${playing ? now.bpm : Math.round((score!.tempo * speed) / 100)} BPM`}</span>
-          <span role="status">{practice.message}</span>
+          <span role="status">{counting ? <Countdown left={counting.left} beatsPerBar={counting.beats} /> : practice.message}</span>
         </>} />
       <RecordingPanel recording={recording} name={item.title} playing={playing} />
       {check}
@@ -371,6 +412,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
             <option value="every">Before every repeat</option><option value="start">Only at the start</option><option value="never">Never</option>
           </select>
         </label>
+        {countIn !== 'never' && <CountInLength />}
         <label><input type="checkbox" checked={metronome} onChange={(e) => {
           setMetronome(e.target.checked)
           repository.savePreference(profileId, 'tabMetronome', e.target.checked).catch(report)

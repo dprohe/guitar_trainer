@@ -203,7 +203,7 @@ test('a session of your own runs through technique, a song, a tab lick and a bac
   // A tab, repeating until time is up. Pausing the session pauses the music.
   await expect(page.getByText(/3 of 4/)).toBeVisible()
   await expect(button(page, 'Play (Space)')).toBeEnabled({ timeout: 20_000 })
-  await page.getByLabel('Count-in').selectOption('Never')
+  await page.getByRole('combobox', { name: 'Count-in', exact: true }).selectOption('Never')
   await page.keyboard.press('Space')
   await expect(button(page, 'Pause (Space)')).toBeVisible()
   await button(page, 'Pause session').click()

@@ -3,7 +3,8 @@ import { checkSection, formatTime, parseTime, type MediaItem } from '../../core/
 import { PERCENT } from '../../core/technique/coach'
 import { Panel } from '../../ui/Panel'
 import { useInstrument } from '../../ui/instrument'
-import { errorText, recorder, repository } from '../../ui/services'
+import { StartWait, startWait } from '../../ui/countIn'
+import { audio, errorText, recorder, repository } from '../../ui/services'
 import { PlayerControls } from '../practice/PlayerControls'
 import { useSession, type SessionControl } from '../practice/session'
 import { RecordingPanel } from '../recording/RecordingPanel'
@@ -31,6 +32,8 @@ export interface PlayerProps {
 }
 
 const TICK_MS = 25
+/** The last seconds before it starts can be heard, so that nobody has to look at the screen. */
+const HEARD = 3
 /** Moving further than this between two looks at the clock means that the player was moved by hand */
 const JUMP = 1
 export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFinished, onLickMade, session }: PlayerProps) {
@@ -58,6 +61,9 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
     beyond: false,
   })
   const gapTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** Seconds until it starts */
+  const [counting, setCounting] = useState(0)
+  const countTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const section = useMemo(() => {
     try {
@@ -69,15 +75,20 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
     }
   }, [startText, endText])
 
-  useEffect(() => () => clearTimeout(gapTimer.current), [])
+  useEffect(() => () => { clearTimeout(gapTimer.current); clearTimeout(countTimer.current) }, [])
+  const stopCounting = useCallback(() => {
+    clearTimeout(countTimer.current)
+    setCounting(0)
+  }, [])
 
   const halt = useCallback(() => {
     clearTimeout(gapTimer.current)
+    stopCounting()
     live.current.waiting = false
     deck?.pause()
     setPlaying(false)
-  }, [deck])
-  const control = useSession(session, playing, halt)
+  }, [deck, stopCounting])
+  const control = useSession(session, playing || counting > 0, halt)
 
   const run = useCallback((target: Deck, fromStart: boolean) => {
     live.current.waiting = false
@@ -95,19 +106,34 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
     setHasPlayed(true)
   }, [coach, section, setHasPlayed])
 
+  /** Plays after the wait that was chosen. `fromStart` is asked at the end of it, because the position may change meanwhile. */
+  const begin = (target: Deck, fromStart: () => boolean) => {
+    stopCounting()
+    setHasPlayed(true)
+    const step = (left: number) => {
+      setCounting(left)
+      if (left === 0) return run(target, fromStart())
+      if (left <= HEARD) audio().play([{ beat: 0, click: left === 1 ? 'accent' : 'beat', countIn: true }], 60).catch(console.error)
+      countTimer.current = setTimeout(() => step(left - 1), 1000)
+    }
+    step(startWait())
+  }
+
   const endOf = useCallback((target: Deck) => section.to ?? (target.duration() || Infinity), [section.to])
 
-  const toggle = useCallback(() => {
+  const toggle = () => {
     if (!deck || section.problem) return
-    if (playing) {
+    if (playing || counting > 0) {
       halt()
       return
     }
     control.current?.onPlay()
-    const time = deck.time()
-    const outside = time < (section.from ?? 0) - 0.3 || time >= endOf(deck) - 0.3
-    run(deck, live.current.ended || (outside && !live.current.moved))
-  }, [deck, playing, section, run, endOf, halt, control])
+    begin(deck, () => {
+      const time = deck.time()
+      const outside = time < (section.from ?? 0) - 0.3 || time >= endOf(deck) - 0.3
+      return live.current.ended || (outside && !live.current.moved)
+    })
+  }
 
   const seek = (target: number) => {
     if (!deck) return
@@ -191,13 +217,15 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
       if (!item.title && title) repository.saveMedia({ ...item, title }).then(onItemSaved, report)
       if (live.current.wantsPlay) {
         live.current.wantsPlay = false
-        run(ready, true)
+        begin(ready, () => true)
       }
     },
     onState: (state) => {
       if (state === 'ended') live.current.ended = true
       else if (state === 'playing') {
         live.current.ended = false
+        // It may have been started inside the video.
+        stopCounting()
         setHasPlayed(true)
         setPlaying(true)
       } else if (!live.current.waiting && !live.current.ended) setPlaying(false)
@@ -236,18 +264,20 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
         ? <YouTubeDeck videoId={item.source.videoId} events={events} />
         : item.source.type === 'audio' && <AudioDeck fileId={item.source.fileId} name={item.source.name} events={events} />}
       {practice.error && <p role="alert" className="error">{practice.error}</p>}
-      <PlayerControls playing={playing} stopName="Pause" disabled={!deck || section.problem !== ''} onToggle={toggle}
+      <PlayerControls playing={playing || counting > 0} stopName="Pause" disabled={!deck || section.problem !== ''} onToggle={toggle}
         onRestart={() => {
           clearTimeout(gapTimer.current)
           control.current?.onPlay()
-          if (deck) run(deck, true)
+          if (!deck) return
+          if (playing) run(deck, true)
+          else begin(deck, () => true)
         }}
         tempo={{ value: speed, unit: '%', min: PERCENT.min, max: PERCENT.max, onChange: practice.changeSpeed }}
         record={recording.button}
         rating={ratingOf(practice, playing)}
         info={<>
           {item.bpm && <span>{Math.round((item.bpm * speed) / 100)} BPM</span>}
-          <span role="status">{practice.message}</span>
+          <span role="status">{counting > 0 ? <>Starts in <strong className="count">{counting}</strong></> : practice.message}</span>
         </>} />
       <RecordingPanel recording={recording} name={item.title} playing={playing} />
       <PositionBar now={now} duration={deck?.duration() || 0} from={section.from} to={section.to}
@@ -269,6 +299,7 @@ export function MediaPlayer({ profileId, item, start, autoPlay, onItemSaved, onS
             </select>
           </label>
         )}
+        <StartWait />
         {timesChanged && !section.problem && <button onClick={saveTimes}>Save these times</button>}
         {onLickMade && !section.problem && (section.from !== null || section.to !== null) && (
           <button onClick={makeLick}>Send this part to Licks</button>

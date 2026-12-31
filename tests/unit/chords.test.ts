@@ -122,7 +122,7 @@ describe('chord changes', () => {
     expect(p.bars).toBe(3)
     expect(p.chords!.map((c) => c.name)).toEqual(['G', 'C', 'D', 'G', 'C', 'D'])
     expect(p.notes.filter((n) => n.stroke).slice(0, 3).map((n) => [n.beat, n.stroke])).toEqual([[0, 'down'], [0.5, 'up'], [1, 'down']])
-    expect(patternPass(p, 60, true).beats).toBe(16)
+    expect(patternPass(p, 60, 1).beats).toBe(16)
   })
   it('share a history between identical ways of playing', () => {
     const chords = ['G:maj:open', 'C:maj:open']

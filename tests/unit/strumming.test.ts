@@ -33,7 +33,7 @@ describe('strumming', () => {
   })
   it('spreads a strum by the same time at every tempo', () => {
     const gap = (tempo: number) => {
-      const beats = patternPass(strumPattern(spec()), tempo, false).events.filter((e) => 'midi' in e).slice(0, 2).map((e) => e.beat)
+      const beats = patternPass(strumPattern(spec()), tempo, 0).events.filter((e) => 'midi' in e).slice(0, 2).map((e) => e.beat)
       return ((beats[1]! - beats[0]!) * 60) / tempo
     }
     expect(gap(60)).toBeCloseTo(0.006)
