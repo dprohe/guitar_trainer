@@ -124,6 +124,9 @@ Press **Record** next to Play to [record yourself](recording.md). When you liste
 - **In songs, licks and improv** the app does not know the melody, so you see only what you sang, with the names of the notes at the side.
   Use headphones, or the music gets mixed up with your voice.
 
+In **Sing the harmony**, **Sight-singing** and **Move between notes** there is nothing to switch on. After you have sung, press **Hear yourself**, or press a note that was off.
+These recordings are not saved: they are gone when you go on to the next question.
+
 If your line comes later than the notes, use **Move repeat points**. In recordings, notes count as in tune within the limit that you chose
 for the patterns.
 

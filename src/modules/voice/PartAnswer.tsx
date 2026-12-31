@@ -11,6 +11,8 @@ import { helpIsOpen } from '../help/Help'
 import { TabView } from '../technique/TabView'
 import { PartChart } from './PartChart'
 import { DELAY, EVERY } from './timing'
+import { missesOf } from '../../core/voice/recorded'
+import { HearYourself, useOwnTake } from './useOwnTake'
 import { usePitch } from './usePitch'
 
 interface Props {
@@ -45,6 +47,9 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
   const [results, setResults] = useState<NoteResult[]>()
   const [moved, setMoved] = useState(0)
   const [singing, setSinging] = useState(false)
+  const reportError = useCallback((e: unknown) => onError(errorText(e)), [onError])
+  const recorded = useOwnTake(reportError)
+  const { drop, stop: stopListening } = recorded
   const written = useMemo(() => part.sheet && pianoPattern('sight', '', part.sheet.notes, { fifths: part.sheet.fifths, beatsPerBar: part.beatsPerBar }), [part])
   /** For the line on the staff */
   const position = useCallback((): PassInfo | null => {
@@ -62,12 +67,14 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     setEcho(false)
     setResults(undefined)
     setSinging(false)
-  }, [question])
+    drop()
+  }, [question, drop])
 
   const { ready, microphone } = usePitch((at, midi) => {
     const quiet = isQuiet()
     const own = take.current
     if (!own) {
+      if (!quiet) stopListening()
       setView({ quiet, readings: readings.current })
       return
     }
@@ -75,6 +82,7 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     if (!quiet) {
       take.current = undefined
       setSinging(false)
+      drop()
       return
     }
     if (own.start === null) return
@@ -83,6 +91,7 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     setView({ quiet, beat, readings: readings.current })
     if (beat < total) return
     take.current = undefined
+    recorded.finish(own.start, question.tempo)
     const by = ownKey(part, readings.current)
     const found = judgePart(part, lower(readings.current, by), EVERY / msPerBeat)
     setMoved(by)
@@ -92,8 +101,8 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     if (!answered) onSung(partResponse(found))
   }, true)
 
-  const canStart = ready && !singing && view?.quiet === true
-  const start = useCallback(() => {
+  const canStart = ready && !singing && view?.quiet === true && recorded.now === undefined
+  const start = () => {
     // It may have begun to play since the last look.
     if (!isQuiet()) return
     const own: { start: number | null } = { start: null }
@@ -101,24 +110,28 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
     readings.current = []
     setResults(undefined)
     setSinging(true)
+    recorded.begin(question.tempo)
     const events = accompaniment(part)
     audio().play(events, question.tempo).then((playback) => {
       if (playback) own.start = playback.lastOnset - (Math.max(...events.map((e) => e.beat)) - part.lead) * msPerBeat
     }, (e: unknown) => { take.current = undefined; setSinging(false); onError(errorText(e)) })
-  }, [part, question, msPerBeat, isQuiet, onError])
+  }
   useKeyDown((e) => {
     if (e.key !== 'Enter' || answered || !canStart || e.repeat || helpIsOpen() || e.target instanceof HTMLSelectElement) return
     e.preventDefault()
     start()
   })
 
+  /** Where the recording is, as the line of the voice shows it */
+  const heardBeat = recorded.now === undefined ? undefined : (recorded.now * 1000 - DELAY) / msPerBeat
+  const misses = results ? missesOf({ own: part.own, results }, { from: DELAY / 1000, tempo: question.tempo }) : []
   const count = singing && view?.beat !== undefined && view.beat < 0 ? Math.ceil(-view.beat) : undefined
   return (
     <div className="sing">
       {microphone}
       {written && <TabView pattern={written} position={position} />}
       {/* It would show how high the notes are. */}
-      {(!written || results) && <PartChart part={part} readings={lower(view?.readings ?? [], results ? moved : 0)} beat={singing ? view?.beat : undefined} results={results} showVoice={live || results !== undefined} />}
+      {(!written || results) && <PartChart part={part} readings={lower(view?.readings ?? [], results ? moved : 0)} beat={singing ? view?.beat : heardBeat} results={results} showVoice={live || results !== undefined} />}
       {!written && <p className="hint">Green is your part, and gray is the melody. The chords are at the top.</p>}
       {ready && view && (
         <p data-testid="sing-status">
@@ -128,6 +141,12 @@ export function PartAnswer({ question, part, answered, isQuiet, onSung, onError 
       )}
       <div className="row"><button className="primary" disabled={!canStart} onClick={start}>{answered ? 'Sing it again' : <>Sing<Shortcut k="Enter" /></>}</button></div>
       {results && <ul data-testid="sung">{[...describePart(results), describeKey(part, moved)].filter((line) => line !== undefined).map((line) => <li key={line}>{line}</li>)}</ul>}
+      {results && recorded.ready && (
+        <div className="row" role="group" aria-label="Your recording">
+          <HearYourself own={recorded} from={-0.3} />
+          {misses.length > 0 && <>Listen to {misses.map((m) => <button key={m.at} onClick={() => recorded.play(m.at)}>{m.text}</button>)}</>}
+        </div>
+      )}
       {echo && <p role="alert">Most of what the microphone heard was the melody. If you did sing your part, use headphones, so that it does not hear the app.</p>}
       {!written && <label><input type="checkbox" checked={live} onChange={(e) => {
         setLive(e.target.checked)

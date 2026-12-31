@@ -25,7 +25,7 @@ export function sungRound(part: VoicePart, { from, to, tempo, key }: Repeat, pit
 
 export interface Miss { at: number; text: string }
 /** The notes that were off, and when to start listening to hear each of them, in seconds */
-export function missesOf({ own, results }: SungRound, { from, tempo }: Repeat): Miss[] {
+export function missesOf({ own, results }: { own: readonly PartNote[]; results: readonly NoteResult[] }, { from, tempo }: Pick<Repeat, 'from' | 'tempo'>): Miss[] {
   return results.flatMap(({ cents, right }, i) => {
     const { midi, beat } = own[i]!
     if (right) return []

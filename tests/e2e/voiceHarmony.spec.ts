@@ -51,6 +51,17 @@ test('a harmony is sung while the melody plays', async ({}, info) => {
   await expect(page.getByTestId('score')).toHaveText('1 of 1 correct', { timeout: 12000 })
   await expect(sung).toContainText(/\d+ of \d+ notes in tune\./)
   await shot('sung')
+  await sing(null)
+  await button('Hear yourself').click()
+  await expect(button('Sing it again')).toBeDisabled()
+  const line = chart.locator('line.note')
+  const at = async () => Number(await line.getAttribute('x1'))
+  const before = await at()
+  await page.waitForTimeout(600)
+  expect(await at()).toBeGreaterThan(before)
+  await shot('heard')
+  await button('Stop').click()
+  await expect(line).toHaveCount(0)
 
   // Again, not counted, and stopped by hearing both parts once more
   await sing(null)

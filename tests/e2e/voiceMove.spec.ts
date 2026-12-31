@@ -53,6 +53,11 @@ test('two notes in a row are checked for sliding', async ({}, info) => {
   await expect(status).toHaveText('Now go to the second note.')
   await sing(43)
   await expect(page.getByTestId('score')).toHaveText('0 of 1 correct')
+  await expect(button('Hear yourself')).toBeVisible()
+  await sing(null)
+  await button('Hear yourself').click()
+  await expect(button('Stop')).toBeVisible()
+  await expect(button('Hear yourself')).toBeVisible({ timeout: 8000 })
   const [, a, x, b, y] = /From ([A-G][#b]?)(\d) (?:up|down) to ([A-G][#b]?)(\d)\./.exec(await page.getByRole('status').filter({ hasText: 'From' }).innerText())!
   const [from, to] = [NOTE_NAMES.indexOf(a!) + 12 * (Number(x) + 1), NOTE_NAMES.indexOf(b!) + 12 * (Number(y) + 1)]
   await sing(null)
