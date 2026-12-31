@@ -15,6 +15,7 @@ project:
         - file: ear-training.md
         - file: fretboard.md
         - file: theory.md
+        - file: rhythm.md
         - file: technique.md
         - file: songs.md
     - title: Instruments

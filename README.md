@@ -9,6 +9,7 @@ A free practice app for guitar, bass, drums, piano and voice, for Windows, Mac a
 - **Fretboard:** name a note, find a note, name a triad
 - **Theory:** name chords and scales, fill in missing notes, write scales and chords, chords in a key,
   name and draw chord shapes (open and movable) by root, chord type and shape
+- **Rhythm:** find the rhythm you hear, and count the one you read
 - **Songs, Licks and Improv:** YouTube videos and your own audio files (MP3, M4A, FLAC, WAV, OGG)
   and tabs (Guitar Pro 3 to 8, MusicXML) at any speed, looped sections, folders, tags and setlists.
   Backing tracks with guitar, bass and drums, made from a chord progression

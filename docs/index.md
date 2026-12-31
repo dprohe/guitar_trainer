@@ -3,7 +3,7 @@ title: Guitar Trainer
 ---
 
 Guitar Trainer is a free practice app for guitar, bass, drums, piano and voice, for Windows, Mac and Android. It covers ear training, the
-fretboard, theory, technique, and playing along with songs. It can also put a practice session together for you.
+fretboard, theory, rhythm, technique, and playing along with songs. It can also put a practice session together for you.
 
 ```{image} images/sessions.png
 :alt: The opening screen, with practice sessions to choose from
@@ -19,6 +19,7 @@ fretboard, theory, technique, and playing along with songs. It can also put a pr
 | [Ear training](ear-training.md) | Recognize intervals, chords, scales, progressions and notes |
 | [Fretboard](fretboard.md) | Learn where the notes and triads are |
 | [Theory](theory.md) | Name, write and draw scales and chords |
+| [Rhythm](rhythm.md) | Read and recognize rhythms |
 | [Technique](technique.md) | Loop scales, chord changes and exercises with a metronome |
 | [Songs, Licks and Improv](songs.md) | Play along with YouTube, audio files and tabs at any speed |
 

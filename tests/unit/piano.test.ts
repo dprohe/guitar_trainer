@@ -175,7 +175,7 @@ describe('piano keys', () => {
 
 describe('piano sessions', () => {
   it('share ear training and theory, without anything about necks', () => {
-    expect(quizModules('piano').map((m) => m.id)).toEqual(['ear', 'reading', 'theory'])
+    expect(quizModules('piano').map((m) => m.id)).toEqual(['ear', 'reading', 'theory', 'rhythm'])
     const activities = buildActivities({ instrument: 'piano', attempts: new Map(), ratings: [], plays: [], media: [], custom: [], speeds: new Map(), sessions: [] }, () => 0.4)
     expect(activities.filter((a) => a.module === 'technique').every((a) => a.itemId.startsWith('piano|'))).toBe(true)
     expect(activities.some((a) => a.itemId.startsWith('piano|scale|'))).toBe(true)

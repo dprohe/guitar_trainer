@@ -296,6 +296,8 @@ svg.drum-sign { flex: none; width: 31px; height: 62px; }
 .answers.rhythms { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
 .rhythms button > span { display: block; line-height: 0; }
 .rhythms svg { max-width: 100%; height: auto; }
+/* A single beat, larger than in a bar but not as wide as the screen */
+.one-beat svg { display: block; width: auto; height: 170px; }
 .pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 12px 0; }
 .pads button { display: grid; place-items: center; align-content: center; min-height: 84px; touch-action: none; user-select: none; }
 /* Two of the same, so that a second stroke starts it again */

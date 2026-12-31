@@ -142,7 +142,7 @@ The app does not listen while it plays the note. A quiet room helps, and so does
 
 | Module | For voice |
 |---|---|
-| Ear training, Theory | The same as on guitar, without the quizzes about chord shapes. Results are shared. |
+| Ear training, Theory, Rhythm | The same as on guitar, without the quizzes about chord shapes. Results are shared. |
 | Reading | In place of Fretboard: name intervals, keys and chords from the staff |
 | Technique | Everything you sing: notes, intervals, harmonies, melodies at sight, warm-ups and scales |
 | Songs, Licks, Improv | What you have [marked for voice](songs.md#instruments), with scores and speeds of their own. You rate yourself. |

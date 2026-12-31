@@ -2,7 +2,7 @@ import * as alphaTab from '@coderline/alphatab'
 import { describe, expect, it } from 'vitest'
 import { INSTRUMENTS, playedOn } from '../../src/core/instrument'
 import { findExercise } from '../../src/core/quiz/modules'
-import { BEATS, RHYTHM_EXERCISES } from '../../src/core/quiz/rhythm'
+import { BEATS, DRUM_RHYTHM_EXERCISES, RHYTHM_EXERCISES } from '../../src/core/quiz/rhythm'
 import { modulesFor, partsOf } from '../../src/core/session/activities'
 import { withStarters } from '../../src/core/session/template'
 import { customToPattern, emptyPattern } from '../../src/core/technique/customPattern'
@@ -167,28 +167,41 @@ describe('checking the timing', () => {
 
 describe('rhythm quizzes', () => {
   it('always have one right answer among different rhythms', () => {
-    for (const e of RHYTHM_EXERCISES) {
+    for (const e of [...DRUM_RHYTHM_EXERCISES, ...RHYTHM_EXERCISES]) {
       expect(findExercise(e.id)).toBe(e)
       for (const preset of [...e.presets.map((p) => p.items), ['x', '.']]) for (let i = 0; i < 60; i++) {
         const q = e.generate({ ...e.defaults, items: preset }, Math.random)
         expect(q.options.filter((o) => o.id === q.answers[0])).toHaveLength(1)
         expect(new Set(q.options.map((o) => o.label)).size).toBe(q.options.length)
-        const heard = q.sounds!.filter((s) => 'drum' in s).map((s) => s.beat - 4)
+        const heard = q.sounds!.filter((s) => ('drum' in s) || ('midi' in s)).map((s) => s.beat - 4)
         const shown = q.options.find((o) => o.id === q.answers[0])!.rhythm ?? undefined
         if (shown) expect(heard).toEqual(shown.hits.map((h) => expect.closeTo(h.beat)))
       }
     }
     expect(new Set(BEATS.map((b) => b.id)).size).toBe(BEATS.length)
   })
+  it('use the snare on drums and notes as long as written elsewhere, with results of their own', () => {
+    const heard = (e: (typeof RHYTHM_EXERCISES)[number], id: string) => {
+      const q = e.generate({ ...e.defaults, items: [id, id === 'x' ? 'xx' : 'x'] }, () => (id === 'x' || id === '.' ? 0 : 0.99))
+      return { q, notes: q.sounds!.filter((s) => !('click' in s)).slice(0, 3) }
+    }
+    const [drums, notes] = [DRUM_RHYTHM_EXERCISES[1]!, RHYTHM_EXERCISES[1]!]
+    expect(heard(drums, 'x..x').notes.every((s) => 'drum' in s && s.drum === 'snare')).toBe(true)
+    const { q, notes: played } = heard(notes, 'x..x')
+    expect(q.itemId).toBe('x..x')
+    expect(played.map((s) => ('duration' in s ? s.duration / 0.9 : 0))).toEqual([0.75, 0.25, 0.75].map((n) => expect.closeTo(n)))
+    const ids = [...DRUM_RHYTHM_EXERCISES, ...RHYTHM_EXERCISES].map((e) => e.id)
+    expect(ids).toEqual(['rhythm-hear', 'rhythm-count', 'rhythm-notes-hear', 'rhythm-notes-count'])
+  })
 })
 
 describe('drum sessions', () => {
   it('only offer what there is for drums, and leave those of guitar and bass as they were', () => {
     expect(INSTRUMENTS.map((i) => modulesFor(i.id).map((m) => m.id).join())).toEqual([
-      'ear,fretboard,theory,technique,song,lick,improv', 'ear,fretboard,theory,technique,song,lick,improv', 'rhythm,technique,song,lick,improv', 'ear,reading,theory,technique,song,lick,improv', 'ear,reading,theory,technique,song,lick,improv'])
+      'ear,fretboard,theory,rhythm,technique,song,lick,improv', 'ear,fretboard,theory,rhythm,technique,song,lick,improv', 'rhythm,technique,song,lick,improv', 'ear,reading,theory,rhythm,technique,song,lick,improv', 'ear,reading,theory,rhythm,technique,song,lick,improv'])
     for (const t of withStarters([], 'drums')) for (const b of t.blocks) {
       if (b.source.type === 'modules') for (const m of b.source.modules) expect(modulesFor('drums').map((x) => x.id)).toContain(m)
     }
-    expect(withStarters([], 'guitar')[0]!.blocks[0]!.source).toEqual({ type: 'modules', modules: ['ear', 'fretboard', 'theory'] })
+    expect(withStarters([], 'guitar')[0]!.blocks[0]!.source).toEqual({ type: 'modules', modules: ['ear', 'fretboard', 'theory', 'rhythm'] })
   })
 })

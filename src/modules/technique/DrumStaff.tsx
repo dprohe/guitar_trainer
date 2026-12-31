@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import type { DrumKind } from '../../core/events'
-import { DRUM_KINDS, drumKind, placeOf, type DrumKey, type Head } from '../../core/technique/drumKey'
+import { DRUM_KINDS, drumKind, placeOf, setPlace, USUAL_KEY, type DrumKey, type Head } from '../../core/technique/drumKey'
 import { engrave, tupletOf, type DrumPart, type Figure } from '../../core/technique/drums'
 import { useDrumKey } from '../../ui/drumKey'
 
@@ -59,21 +59,24 @@ interface Props {
   /** Numbers the beats. A question about a rhythm leaves them out. */
   counts?: boolean
   opening?: Opening
+  /** Draws the middle line only, without a clef */
+  oneLine?: boolean
 }
 
-export const DrumBar = memo(function DrumBar({ part, drumKey, start, beats, counts = true, opening = 'clef' }: Props) {
+export const DrumBar = memo(function DrumBar({ part, drumKey, start, beats, counts = true, opening = 'clef', oneLine = false }: Props) {
   const { top, stemTop, hands, handsAt, height } = layout(part, drumKey, counts)
   const y = (line: number) => top + line * STEP
   const beatWidth = beatWidthOf(part)
-  const pad = PADS[opening]
+  // Without a clef, the time signature moves to its place.
+  const pad = PADS[opening] - (oneLine && opening !== 'none' ? 26 : 0)
   const width = pad + beats * beatWidth
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} className="staff" aria-hidden="true">
-      {[0, 2, 4, 6, 8].map((l) => <line key={l} x1={0} x2={width} y1={y(l)} y2={y(l)} className="axis" />)}
+      {(oneLine ? [4] : [0, 2, 4, 6, 8]).map((l) => <line key={l} x1={0} x2={width} y1={y(l)} y2={y(l)} className="axis" />)}
       {[0.5, width - 0.5].map((at) => <line key={at} x1={at} x2={at} y1={y(0)} y2={y(8)} className="axis" />)}
-      {opening !== 'none' && <text x={10} y={y(4)} className="music">{CLEF}</text>}
+      {opening !== 'none' && !oneLine && <text x={10} y={y(4)} className="music">{CLEF}</text>}
       {opening === 'time' && [[part.compound ? beats * 3 : beats, 2], [part.compound ? 8 : 4, 6]].map(([n, line]) => (
-        <text key={line} x={44} y={y(line!)} textAnchor="middle" className="music">{digits(n!)}</text>
+        <text key={line} x={oneLine ? 18 : 44} y={y(line!)} textAnchor="middle" className="music">{digits(n!)}</text>
       ))}
       {Array.from({ length: beats }, (_, b) => {
         const beat = start + b
@@ -163,10 +166,14 @@ function Grace({ count, x, y }: { count: 1 | 2; x: number; y: number }) {
   )
 }
 
+/** Puts the snare on the middle line */
+const ONE_LINE = setPlace(USUAL_KEY, 'snare', { line: 4, head: 'round' })
+
 /** A rhythm by itself, for a question */
-export function Rhythm({ part }: { part: DrumPart }) {
+export function Rhythm({ part, oneLine }: { part: DrumPart; oneLine?: boolean }) {
   const { key } = useDrumKey()
-  return <DrumBar part={part} drumKey={key} start={0} beats={part.perBeat.length} counts={false} opening="time" />
+  return <DrumBar part={part} drumKey={oneLine ? ONE_LINE : key} oneLine={oneLine} start={0} beats={part.perBeat.length} counts={false}
+    opening={part.perBeat.length > 1 ? 'time' : oneLine ? 'none' : 'clef'} />
 }
 
 /** One drum on the staff */

@@ -62,3 +62,42 @@ test('every theory exercise accepts an answer', async ({}, info) => {
   expect(errors).toEqual([])
   await app.close()
 })
+
+test('rhythms can be heard and read on any instrument', async ({}, info) => {
+  const { app, page } = await launch(info.outputPath('data'))
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Rhythm').click()
+  await button('Triplets').click()
+  await button('Start').click()
+  await expect(page.locator('.answers button svg.staff')).toHaveCount(4)
+  await expect(page.getByLabel('Sound', { exact: true }).or(page.getByRole('combobox', { name: 'Sound' }))).toBeVisible()
+  await expect(async () => {
+    await page.keyboard.press('1')
+    await expect(page.getByTestId('score')).toHaveText(/of 1 correct/, { timeout: 300 })
+  }).toPass()
+  await page.screenshot({ path: info.outputPath('rhythm-hear.png'), fullPage: true })
+  await page.keyboard.press('Escape')
+  await button('Count what you read').click()
+  await button('Start').click()
+  await expect(page.getByTestId('rhythm').locator('svg.staff')).toHaveCount(1)
+  await page.keyboard.press('1')
+  await expect(page.getByTestId('score')).toHaveText(/of 1 correct/)
+  await page.screenshot({ path: info.outputPath('rhythm-count.png'), fullPage: true })
+  await page.keyboard.press('Escape')
+
+  // Bass has the same quiz with the same results, and drums have their own.
+  const answers = async (instrument: string) => {
+    await page.locator('header button[aria-expanded]').click()
+    await page.getByLabel('Instrument').selectOption(instrument)
+    await button('Rhythm').click()
+    await button('Progress').click()
+  }
+  await answers('Bass')
+  await expect(page.getByTestId('overall')).toContainText('1 answer')
+  await answers('Drums')
+  await expect(page.getByText('No answers yet')).toBeVisible()
+  expect(errors).toEqual([])
+  await app.close()
+})

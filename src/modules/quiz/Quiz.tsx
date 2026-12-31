@@ -277,12 +277,12 @@ export function Quiz({ profileId, exercise, settings, onSettingsChange, custom, 
       {question.phrase && <PhraseAnswer question={question} phrase={question.phrase} tone={tone} answered={answered} again={again}
         onTurn={(at) => { readyAt.current ??= at }} onAnswer={submit} onSolved={() => setSolved(question)} onError={setError} />}
       {question.keys && <QuestionKeys question={question} response={response} picked={picked} onChoose={choose} onPlayed={submit} onNext={next} />}
-      {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
+      {question.rhythm && <div className="scroll one-beat" data-testid="rhythm"><Rhythm part={question.rhythm} oneLine={exercise.oneLine} /></div>}
       <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>
         {question.options.map((o, i) => (
           <button key={o.id} className={mark(o.id)} disabled={answered} onClick={() => choose(o.id)}
             aria-pressed={question.response === 'notes' ? (response ?? picked).includes(o.id) : undefined}>
-            {keyboard && <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd>} {o.rhythm ? <span role="img" aria-label={o.label}><Rhythm part={o.rhythm} /></span> : o.label}
+            {keyboard && <kbd>{HOTKEYS[i]?.toUpperCase()}</kbd>} {o.rhythm ? <span role="img" aria-label={o.label}><Rhythm part={o.rhythm} oneLine={exercise.oneLine} /></span> : o.label}
           </button>
         ))}
       </div>
@@ -295,7 +295,7 @@ export function Quiz({ profileId, exercise, settings, onSettingsChange, custom, 
         {(question.phrase ?? question.part) && <CountInLength />}
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        {!exercise.neck && !exercise.tone && !question.sounds && question.phrase?.on !== 'drums' && <label>Sound{' '}
+        {!exercise.neck && !exercise.tone && (!question.sounds || exercise.oneLine) && question.phrase?.on !== 'drums' && <label>Sound{' '}
           <select value={chosenTone} onChange={(e) => {
             onToneChange(e.target.value as Tone)
             e.target.blur() // gives the answer keys back to the quiz

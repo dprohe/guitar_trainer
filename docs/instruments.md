@@ -9,7 +9,8 @@ remembered for each profile on each device.
 |---|---|---|---|---|---|
 | [Sessions](sessions.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Ear training](ear-training.md) and [Theory](theory.md) | ✓ | ✓ | – | ✓ | ✓ |
-| Notes on the instrument or on paper | [Fretboard](fretboard.md) | Fretboard | Rhythm | Reading | Reading |
+| [Rhythm](rhythm.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Notes on the instrument or on paper | [Fretboard](fretboard.md) | Fretboard | – | Reading | Reading |
 | [Technique](technique.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Your own patterns](technique.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Songs, Licks and Improv](songs.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -20,7 +21,7 @@ Only **Technique**, **Songs**, **Licks** and **Improv** need your instrument or 
 ## What the instruments share
 
 - **Profiles** and the practice **calendar**.
-- **Results in Ear training and Theory**, except on drums. Piano and voice also share their results in Reading.
+- **Results in Ear training, Theory and Rhythm**, except on drums. Piano and voice also share their results in Reading.
 - **The list of songs, licks and backing tracks.** You choose [which instruments each one is for](songs.md#instruments).
 
 Technique, scores, speeds, goals, sessions and setlists are kept apart, so practicing bass does not change anything for guitar.

@@ -11,6 +11,7 @@
   your playing, it tells you whether you speed up or slow down.
 - **Timing over time,** in Technique: if the app checks your playing, it shows from day to day how even you play, and how your left hand compares with your
   right, upstrokes with downstrokes, or the bass drum with the hi-hat.
+- **Rhythm** quizzes for every instrument, not only for drums: find the rhythm that you hear among written ones, and choose how a written one is counted.
 - **Count-in length:** up to 8 bars of clicks after pressing Play, to get from the computer to your instrument.
   Audio files and videos can wait up to 20 seconds instead.
 

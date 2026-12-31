@@ -132,7 +132,7 @@ describe('singing', () => {
     ])
   })
   it('has sessions with singing and technique', () => {
-    expect(quizModules('voice').map((m) => m.id)).toEqual(['ear', 'reading', 'theory'])
+    expect(quizModules('voice').map((m) => m.id)).toEqual(['ear', 'reading', 'theory', 'rhythm'])
     expect(findExercise('voice-match')).toBe(match)
     const activities = buildActivities({ instrument: 'voice', attempts: new Map(), ratings: [], plays: [], media: [], custom: [], speeds: new Map(), sessions: [] }, () => 0.4)
     expect(activities.filter((a) => a.module === 'technique').every((a) => a.itemId.startsWith('voice|'))).toBe(true)

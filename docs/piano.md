@@ -10,7 +10,7 @@ The app also works for piano or keyboard. Open the menu at the top right (**☰ 
 | Module | On piano |
 |---|---|
 | Sessions | Sessions of their own, filled with piano activities |
-| Ear training, Theory | The same as on guitar, without the quizzes about chord shapes |
+| Ear training, Theory, Rhythm | The same as on guitar, without the quizzes about chord shapes |
 | Reading | In place of Fretboard: name or play chords from the staff, and name intervals and keys |
 | Technique | Scales, chords, arpeggios, chord progressions and exercises for one or two hands |
 | Songs, Licks, Improv | What you have [marked for piano](songs.md#instruments), with scores and speeds of their own |
@@ -103,5 +103,5 @@ The pedal is not checked, since the exercises do not say where to use it. Play i
 
 ## What is shared
 
-Profiles, answers in Ear training and Theory, songs that are marked for both, and the practice calendar are shared with the other
+Profiles, answers in Ear training, Theory and Rhythm, songs that are marked for both, and the practice calendar are shared with the other
 instruments. Scores, tempos, goals, setlists and recordings are kept apart.

@@ -105,6 +105,7 @@ test('a kind of activity can be left out of a block', async ({}, info) => {
   const ear = page.getByRole('group', { name: /^Ear training/ })
   await button(page, 'None: Fretboard').click()
   await button(page, 'None: Theory').click()
+  await button(page, 'None: Rhythm').click()
   await button(page, 'None: Ear training').click()
   await button(page, 'Save').click()
   await expect(page.getByRole('alert')).toContainText('at least one kind')

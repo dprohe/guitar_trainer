@@ -140,6 +140,8 @@ export interface ExerciseDefinition {
   neck?: Neck
   /** The sound it is always played with, if not the one that was chosen */
   tone?: 'piano'
+  /** Rhythms are written on a single line, as for any instrument but drums. */
+  oneLine?: boolean
   /** More to ask from now on, after several right answers in a row */
   longer?: (settings: QuizSettings) => { settings: QuizSettings; text: string } | undefined
   /** Whether "played X, answered Y" is meaningful for this exercise */

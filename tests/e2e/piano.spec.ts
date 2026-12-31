@@ -17,7 +17,7 @@ test('piano has a grand staff, keys that follow the music, and its own scales an
 
   await page.locator('header button[aria-expanded]').click()
   await page.getByLabel('Instrument').selectOption('Piano')
-  await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('button')).toHaveText(['Sessions', 'Ear training', 'Reading', 'Theory', 'Technique', 'Songs', 'Licks', 'Improv'])
+  await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('button')).toHaveText(['Sessions', 'Ear training', 'Reading', 'Theory', 'Rhythm', 'Technique', 'Songs', 'Licks', 'Improv'])
 
   // The guide shows keys in place of a neck.
   await button('Guide').click()

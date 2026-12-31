@@ -14,7 +14,7 @@ test('a voice has a range, and is compared with the note that was heard', async 
 
   await page.locator('header button[aria-expanded]').click()
   await page.getByLabel('Instrument').selectOption('Voice')
-  await expect(nav.getByRole('button')).toHaveText(['Sessions', 'Ear training', 'Reading', 'Theory', 'Technique', 'Songs', 'Licks', 'Improv'])
+  await expect(nav.getByRole('button')).toHaveText(['Sessions', 'Ear training', 'Reading', 'Theory', 'Rhythm', 'Technique', 'Songs', 'Licks', 'Improv'])
   await nav.getByRole('button', { name: 'Technique' }).click()
 
   await button('Your range').click()

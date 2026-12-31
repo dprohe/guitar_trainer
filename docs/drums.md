@@ -117,7 +117,4 @@ themselves are not saved, only the score.
 
 ## Rhythm
 
-- **Find what you hear:** after four clicks you hear a bar. Choose the one that is written. The answers differ in one beat only.
-- **Count what you read:** choose how a beat is counted, such as *1 (e) & a*. What is in brackets is not played.
-
-You choose which rhythms may come up, from quarter notes to sixteenths and triplets.
+The [quizzes about rhythms](rhythm.md) are written on the staff, at the place that the snare has in your drum key, and played on the snare.
