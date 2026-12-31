@@ -11,6 +11,7 @@ import { useSession } from '../practice/session'
 import { PlayerControls } from '../practice/PlayerControls'
 import { RecordingPanel } from '../recording/RecordingPanel'
 import { useRecording } from '../recording/useRecording'
+import { useSongCheck } from '../listen/useSongCheck'
 import { LinkedFile } from './LinkedFile'
 import type { PlayerProps } from './MediaPlayer'
 import { PracticePanel } from './PracticePanel'
@@ -266,6 +267,15 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
     return () => clearInterval(timer)
   }, [playing, addSeconds])
 
+  const check = useSongCheck({
+    api, score, track, bars: section.bars, instrument, playing, speed, wanted: item.kind !== 'improv',
+    onPass: (timing, playedAt) => {
+      // A new speed always gets a count-in.
+      if (practice.scoreWith(timing, playedAt) && api?.playerState === 1) playFromStart(true)
+    },
+    onBar: (bar) => { setFromText(String(bar)); setToText(String(bar)) },
+  })
+
   const usable = ready && !section.problem
   const toggle = useCallback(() => {
     if (!api || !usable) return
@@ -336,6 +346,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
           <span role="status">{practice.message}</span>
         </>} />
       <RecordingPanel recording={recording} name={item.title} playing={playing} />
+      {check}
       <Panel id="section" title={<>Bars and playback{from && to && <span className="hint"> {from === to ? `bar ${from}` : `bars ${from}–${to}`}</span>}</>}>
       <div className="row">
         <label>Bars <input className="bar" aria-label="From bar" inputMode="numeric" value={fromText} placeholder="1"

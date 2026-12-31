@@ -79,6 +79,17 @@ Choose bars by dragging across the music, or type their numbers. On a phone, tap
 sound takes about a second to follow such a change. You can also show standard notation, add a metronome, and choose
 when to count in.
 
+### Having your playing checked
+
+On guitar and bass, the app can compare your playing with the tab, in Songs and in Licks. [Set up listening](#listening) first. Then tick **Listen to my guitar**
+or **Listen to my bass** under **Check my playing**, and choose your own part under **Tracks**. Mute it there if you want to hear only yourself.
+
+- **After each time through** you see how many notes you hit and how late or early you were. It has to be played from the beginning of the song or of the chosen bars.
+- **Hardest so far** names the bars where you missed the most. Press one to practice only that bar, or send it to Licks.
+- **Score me automatically** gives each time through a score, which also counts for the automatic speed.
+- **Only single notes are checked.** Chords and muted strings are left out.
+- **Audio files and YouTube videos** cannot be checked, because the app does not know their notes.
+
 (backing)=
 ## Making a backing track
 

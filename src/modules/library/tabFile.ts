@@ -2,6 +2,7 @@ import type { model } from '@coderline/alphatab'
 import type { DrumKind } from '../../core/events'
 import { drumKind, type DrumKey, type Head } from '../../core/technique/drumKey'
 import { hasStrings, type InstrumentId } from '../../core/instrument'
+import type { Expected } from '../../core/listen/stringJudge'
 import type { StringedId } from '../../core/theory/fretboard'
 import { fileUrl } from '../../ui/files'
 
@@ -114,6 +115,64 @@ export function bestTrack(score: model.Score, instrument: InstrumentId = 'guitar
   const [low, high] = PROGRAMS[instrument]
   const own = find((t) => hasTab(t) && t.playbackInfo.program >= low && t.playbackInfo.program <= high)
   return [own, find(hasTab), find(hasNotes)].find((i) => i >= 0) ?? 0
+}
+
+/** Notes that begin within this many seconds are a chord, or a grace note with its main note. */
+const TOGETHER = 0.045
+
+export interface SongPart {
+  notes: Expected[]
+  /** In seconds at the original speed */
+  length: number
+  /** Where this position of the player lies in the section */
+  secondsAt: (tick: number) => number
+}
+
+/** The notes of a track as they are heard, with repeats, swing and changes of tempo. Notes are only checked where there is one at a time. */
+export function songPart(at: typeof import('@coderline/alphatab'), score: model.Score, track: number, bars: { from: number; to: number } | null): SongPart {
+  const heard: { tick: number; midi: number }[] = []
+  const tempos: { tick: number; tempo: number }[] = []
+  const nothing = () => undefined
+  const generator = new at.midi.MidiFileGenerator(score, null, {
+    addTimeSignature: nothing, addRest: nothing, addControlChange: nothing, addProgramChange: nothing, addNoteBend: nothing, addBend: nothing,
+    finishTrack: nothing, addTickShift: nothing, addMetronome: nothing,
+    addNote: (of, tick, _length, midi) => { if (of === track) heard.push({ tick, midi }) },
+    addTempo: (tick, tempo) => tempos.push({ tick, tempo }),
+  })
+  generator.generate()
+  const lookup = generator.tickLookup
+  const start = bars ? lookup.getMasterBarStart(score.masterBars[bars.from - 1]!) : 0
+  const end = bars ? lookup.getMasterBar(score.masterBars[bars.to - 1]!).end : lookup.masterBars.at(-1)?.end ?? 0
+  tempos.sort((a, b) => a.tick - b.tick)
+  const QUARTER = 960
+  const fromZero = (tick: number) => {
+    let [seconds, before, tempo] = [0, 0, tempos[0]?.tempo ?? score.tempo]
+    for (const change of tempos) {
+      if (change.tick >= tick) break
+      seconds += ((change.tick - before) / QUARTER) * (60 / tempo)
+      before = change.tick
+      tempo = change.tempo
+    }
+    return seconds + ((tick - before) / QUARTER) * (60 / tempo)
+  }
+  const zero = fromZero(start)
+  const secondsAt = (tick: number) => fromZero(tick) - zero
+
+  // Muted strings have no pitch to check.
+  const dead = new Set<number>()
+  for (const bar of lookup.masterBars) for (const staff of score.tracks[track]!.staves) for (const voice of staff.bars[bar.masterBar.index]?.voices ?? []) {
+    for (const beat of voice.beats) if (beat.notes.some((n) => n.isDead)) dead.add(bar.start + beat.playbackStart)
+  }
+  const inside = heard.filter((n) => n.tick >= start && n.tick < end).sort((a, b) => a.tick - b.tick)
+    .map((n): Expected => ({
+      beat: secondsAt(n.tick), midi: n.midi, muted: dead.has(n.tick),
+      bar: (lookup.masterBars.find((b) => n.tick >= b.start && n.tick < b.end)?.masterBar.index ?? 0) + 1,
+    }))
+  const notes = inside.map((n, i) => {
+    const close = [inside[i - 1], inside[i + 1]].some((other) => other && Math.abs(other.beat - n.beat) < TOGETHER)
+    return close ? { ...n, muted: true } : n
+  })
+  return { notes, length: secondsAt(end), secondsAt }
 }
 
 export const trackName = (score: model.Score, index: number) => score.tracks[index]?.name.trim() || `Track ${index + 1}`

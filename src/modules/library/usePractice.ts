@@ -3,6 +3,7 @@ import { useKeyDown } from '../../ui/useKeyDown'
 import { resultId } from '../../core/instrument'
 import type { MediaItem } from '../../core/library/media'
 import { clampTempo, PERCENT, TempoCoach, type AutoTempo, type Settled } from '../../core/technique/coach'
+import { rate as rate10, type Timing } from '../../core/technique/timingJudge'
 import { useInstrument } from '../../ui/instrument'
 import { errorText, repository } from '../../ui/services'
 import { isTyping, type KeyBindings } from '../practice/keys'
@@ -31,6 +32,8 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const seconds = useRef(0)
+  /** The time through that has just ended has a score from the user, which counts instead of the automatic one. */
+  const byHand = useRef(false)
 
   const report = useCallback((e: unknown) => setError(`Not saved: ${errorText(e)}`), [])
   useEffect(() => { if (hasPlayed) onStarted?.() }, [hasPlayed, onStarted])
@@ -54,7 +57,10 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
   }, [coach, profileId, itemId, item.kind, report, saveSpeed])
 
   /** Call when a time through has ended. Returns whether the speed has changed. */
-  const settle = useCallback(() => record(coach.settle()), [coach, record])
+  const settle = useCallback(() => {
+    byHand.current = coach.pending !== null
+    return record(coach.settle())
+  }, [coach, record])
 
   const settleRef = useRef(settle)
   useEffect(() => { settleRef.current = settle }, [settle])
@@ -65,6 +71,14 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
     }
     seconds.current = 0
   }, [profileId, itemId, item.kind])
+
+  /** Scores the time through that has just ended, from what was heard. Returns whether the speed has changed. */
+  const scoreWith = useCallback((timing: Timing, playedAt: number) => {
+    if (byHand.current || coach.pending !== null || playedAt !== coach.tempo) return false
+    setMessage('')
+    coach.rate(rate10(timing))
+    return record(coach.settle())
+  }, [coach, record])
 
   const changeSpeed = (value: number) => {
     const next = clampTempo(value, PERCENT)
@@ -86,7 +100,7 @@ export function usePractice(profileId: string, item: MediaItem, start: PlayerSta
 
   return {
     itemId, coach, speed, auto, keys, pending, recent, hasPlayed, message, error,
-    setHasPlayed, setMessage, setError, report, settle, changeSpeed, rate,
+    setHasPlayed, setMessage, setError, report, settle, scoreWith, changeSpeed, rate,
     addSeconds: useCallback((value: number) => { seconds.current += value }, []),
     changeAuto: (next: AutoTempo) => {
       coach.auto = next

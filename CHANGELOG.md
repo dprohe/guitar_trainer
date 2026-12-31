@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Listening to guitar and bass:** connect your amplifier by USB, or use a microphone with headphones, and open **Listening** in Technique. In exercises with one
-  note at a time, **Check my playing** shows wrong and missed notes and your timing, and can score you automatically.
+  note at a time, **Check my playing** shows wrong and missed notes and your timing, and can score you automatically. In **Songs** and
+  **Licks** it does the same with tab files, and names the bars where you miss the most.
 
 ## 0.4.0
 
