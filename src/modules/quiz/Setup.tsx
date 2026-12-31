@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { IN_A_ROW } from '../../core/quiz/phrases'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { GUITAR, MAX_FRET } from '../../core/theory/fretboard'
 import { CLEAN_MOVES } from '../../core/voice/move'
@@ -177,6 +178,17 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
           <p className="hint">Without the first note you choose your own, and it is right in any key, as long as the notes fit together.</p>
         </fieldset>
       )}
+      {settings.showFirst !== undefined && (
+        <fieldset>
+          <legend>How it goes</legend>
+          <div className="row">
+            <label><input type="checkbox" checked={settings.showFirst} onChange={(e) => onChange({ ...settings, showFirst: e.target.checked })} /> Show the name of the first note</label>
+            <label><input type="checkbox" checked={settings.showKey ?? false} onChange={(e) => onChange({ ...settings, showKey: e.target.checked })} /> Show the key and scale</label>
+            <label><input type="checkbox" checked={settings.eighths ?? false} onChange={(e) => onChange({ ...settings, eighths: e.target.checked })} /> With eighth notes</label>
+            <label><input type="checkbox" checked={settings.grow ?? false} onChange={(e) => onChange({ ...settings, grow: e.target.checked })} /> Add longer phrases after {IN_A_ROW} right in a row</label>
+          </div>
+        </fieldset>
+      )}
       {settings.tolerance !== undefined && (
         <fieldset>
           <legend>What counts as right</legend>
@@ -197,7 +209,7 @@ export function Setup({ exercise, settings, custom, onChange, onCustomAdded, onC
           </div>
           <p className="hint">A half step has 100 cents. {exercise.defaults.tolerance} is a good start, and fewer is stricter.
             {settings.cleanMove !== undefined && ' For the move, 200 ms (a fifth of a second) is a good start.'}
-            {(settings.guide ?? settings.startNote) !== undefined && ' At least 8 of 10 notes have to be right.'}</p>
+            {(settings.guide ?? settings.startNote ?? settings.showFirst) !== undefined && ' At least 8 of 10 notes have to be right.'}</p>
         </fieldset>
       )}
       {exercise.adjustableTempo && (

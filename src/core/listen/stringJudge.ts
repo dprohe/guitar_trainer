@@ -30,8 +30,9 @@ export class StringJudge {
   private readonly judge: TimingJudge<Expected>
   private readonly ghosts: TimingJudge<Expected>
 
-  constructor(all: readonly Expected[], length: number) {
-    this.judge = new TimingJudge(all.filter((n) => !n.muted), length, true)
+  /** `window` is how many seconds off a note may be. */
+  constructor(all: readonly Expected[], length: number, window?: number) {
+    this.judge = new TimingJudge(all.filter((n) => !n.muted), length, true, window)
     this.ghosts = new TimingJudge(all.filter((n) => n.muted), length)
   }
 

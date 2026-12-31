@@ -19,12 +19,13 @@ export const SESSION_MODULES = [
   { id: 'technique', title: 'Technique' }, { id: 'song', title: 'Songs' }, { id: 'lick', title: 'Licks' },
   { id: 'improv', title: 'Improv' },
 ] as const
-/** Answers that are sung are filed under "singing", but everywhere else they are part of Technique. */
-export type SessionModule = (typeof SESSION_MODULES)[number]['id'] | 'singing'
-export const placeOf = (id: SessionModule) => (id === 'singing' ? 'technique' : id)
+/** Answers that are sung or played are filed under "singing" and "calls", but everywhere else they are part of Technique. */
+export const PLAYED = ['singing', 'calls'] as const
+export type SessionModule = (typeof SESSION_MODULES)[number]['id'] | (typeof PLAYED)[number]
+export const placeOf = (id: SessionModule) => (id === 'singing' || id === 'calls' ? 'technique' : id)
 
 export const moduleTitle = (id: SessionModule) => SESSION_MODULES.find((m) => m.id === placeOf(id))!.title
-const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'singing', 'theory', 'rhythm']
+const QUIZZES: readonly SessionModule[] = ['ear', 'fretboard', 'reading', 'theory', 'rhythm', ...PLAYED]
 export const isQuiz = (id: SessionModule) => QUIZZES.includes(id)
 /** Those that there is something in for an instrument */
 export const modulesFor = (instrument: InstrumentId) =>

@@ -1,4 +1,5 @@
 import type { SungPart } from '../voice/part'
+import type { Phrase } from './phrases'
 import type { NoteEvent, SoundEvent } from '../events'
 import type { TopicKind } from '../help/topics'
 import type { DrumPart } from '../technique/drums'
@@ -33,6 +34,10 @@ export interface QuizSettings {
   startNote?: boolean
   bars?: number
   eighths?: boolean
+  /** Phrases only: whether the first note and the key are named, and whether longer ones are added after some right answers */
+  showFirst?: boolean
+  showKey?: boolean
+  grow?: boolean
   /** How many milliseconds a clean move from one note to another may take */
   cleanMove?: number
   /** Chord shape exercises only: names of the roots that may be asked */
@@ -58,9 +63,9 @@ export interface Question {
   /**
    * choice: pick one option. notes: pick exactly the right set of options.
    * board: click any one of the right positions. shape: mark a whole chord on the board. keys: press a whole chord on a piano.
-   * sing: hold a note with the voice.
+   * sing: hold a note with the voice. phrase: play or sing something back on the instrument.
    */
-  response: 'choice' | 'notes' | 'board' | 'shape' | 'keys' | 'sing'
+  response: 'choice' | 'notes' | 'board' | 'shape' | 'keys' | 'sing' | 'phrase'
   options: Option[]
   /** Ids of the right option(s) or position(s) */
   answers: string[]
@@ -89,6 +94,8 @@ export interface Question {
   }
   /** A part to sing in time, while another one plays */
   part?: SungPart
+  /** Something to play or sing back. It is played again until it is right. */
+  phrase?: Phrase
   /** Heard after a wrong answer, and with Play again from then on, in place of the question */
   after?: NoteEvent[]
   /** A rhythm to read */
@@ -131,6 +138,10 @@ export interface ExerciseDefinition {
   adjustableTempo: boolean
   /** What its strings and frets are on; missing for a guitar */
   neck?: Neck
+  /** The sound it is always played with, if not the one that was chosen */
+  tone?: 'piano'
+  /** More to ask from now on, after several right answers in a row */
+  longer?: (settings: QuizSettings) => { settings: QuizSettings; text: string } | undefined
   /** Whether "played X, answered Y" is meaningful for this exercise */
   showConfusions: boolean
   /** Looks for habits in answers of the past */

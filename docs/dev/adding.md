@@ -27,7 +27,7 @@ its explanation in `src/core/help/text.ts`; notes and sound are worked out from 
 
 Everything that needs the instrument, or the voice, is in **Technique**. Ear training, Fretboard, Reading, Rhythm and Theory can be
 done without it, for example in bed: they ask about sounds, the staff or the neck, and are answered on the screen. A quiz that is
-answered by singing is therefore part of Technique. `playedQuizzes` in `src/core/quiz/modules.ts` lists these.
+answered by singing or playing is therefore part of Technique. `playedQuizzes` in `src/core/quiz/modules.ts` lists these.
 
 ## A quiz
 

@@ -43,9 +43,10 @@ const RECENT = 8
 
 /** Only there once something was rated */
 const CONTINUE = { id: 'continue', title: 'Continue' }
+const quizSections = (instrument: InstrumentId) => playedQuizzes(instrument).map(({ id, title }) => ({ id, title }))
+/** A voice begins with single notes, and the others with exercises to warm up. */
 const allSections = (instrument: InstrumentId) => [
-  ...playedQuizzes(instrument).map(({ id, title }) => ({ id, title })),
-  ...sectionsFor(instrument),
+  ...(instrument === 'voice' ? [...quizSections(instrument), ...sectionsFor(instrument)] : [...sectionsFor(instrument), ...quizSections(instrument)]),
   ...(instrument === 'voice' ? [{ id: 'range', title: 'Your range' }] : []),
   { id: 'metronome', title: 'Metronome' },
   ...(hasStrings(instrument) ? [{ id: 'tuner', title: 'Tuner' }, { id: 'listening', title: 'Listening' }] : []),

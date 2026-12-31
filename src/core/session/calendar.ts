@@ -1,5 +1,5 @@
 import { dayKey } from '../stats/stats'
-import { placeOf, SESSION_MODULES, type SessionModule } from './activities'
+import { placeOf, PLAYED, SESSION_MODULES, type SessionModule } from './activities'
 import { CLOSING, type SessionRecord } from './record'
 
 export type DaySeconds = Partial<Record<SessionModule, number>>
@@ -37,7 +37,7 @@ export function practiceByDay({ sessions, plays, answers }: PracticeData): Map<s
   }
   for (const p of outside(plays)) add(p.at, p.module, p.seconds)
   const loose = outside(answers)
-  for (const id of [...SESSION_MODULES.map((m) => m.id), 'singing'] as const) {
+  for (const id of [...SESSION_MODULES.map((m) => m.id), ...PLAYED] as const) {
     let last = -Infinity
     for (const a of loose.filter((x) => x.module === id)) {
       const gap = a.at - last

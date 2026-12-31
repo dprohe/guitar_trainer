@@ -1,6 +1,7 @@
 import { EAR_EXERCISES } from './ear'
 import type { InstrumentId } from '../instrument'
 import { BASS_FRETBOARD_EXERCISES, FRETBOARD_EXERCISES } from './fretboard'
+import { CALLS } from './phrases'
 import { READING_EXERCISES, VOICE_READING_EXERCISES } from './reading'
 import { RHYTHM_EXERCISES } from './rhythm'
 import { SINGING_EXERCISES } from './singing'
@@ -33,8 +34,8 @@ const BY_INSTRUMENT: Record<InstrumentId, readonly ModuleDefinition[]> = { guita
 /** These can be done without the instrument. */
 export const quizModules = (instrument: InstrumentId) => BY_INSTRUMENT[instrument]
 /** Quizzes that are answered with the instrument itself, which are parts of Technique. Their answers are filed under their own module. */
-export const playedQuizzes = (instrument: InstrumentId): readonly ExerciseDefinition[] => (instrument === 'voice' ? SINGING_EXERCISES : [])
+export const playedQuizzes = (instrument: InstrumentId): readonly ExerciseDefinition[] => [...(instrument === 'voice' ? SINGING_EXERCISES : []), CALLS[instrument]]
 
 /** Any exercise by its id, whatever it is for */
 export const findExercise = (id: string): ExerciseDefinition | undefined =>
-  [...Object.values(BY_INSTRUMENT).flat().flatMap((m) => m.exercises), ...SINGING_EXERCISES].find((e) => e.id === id)
+  [...Object.values(BY_INSTRUMENT).flat().flatMap((m) => m.exercises), ...SINGING_EXERCISES, ...Object.values(CALLS)].find((e) => e.id === id)

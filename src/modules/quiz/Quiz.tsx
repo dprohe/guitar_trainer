@@ -4,6 +4,7 @@ import { TONES, type Tone } from '../../audio/tones'
 import type { Focus } from '../../core/quiz/focus'
 import { judge } from '../../core/quiz/common'
 import { parsePosition } from '../../core/theory/fretboard'
+import { IN_A_ROW } from '../../core/quiz/phrases'
 import type { ExerciseDefinition, QuizSettings } from '../../core/quiz/types'
 import { useBack } from '../../ui/back'
 import { useKeyboard, useNarrow } from '../../ui/device'
@@ -14,6 +15,7 @@ import { HelpButton, helpIsOpen } from '../help/Help'
 import type { SessionControl } from '../practice/session'
 import { Rhythm } from '../technique/DrumStaff'
 import { Sheet } from '../technique/GrandStaff'
+import { PhraseAnswer } from '../phrase/PhraseAnswer'
 import { MoveAnswer } from '../voice/MoveAnswer'
 import { PartAnswer } from '../voice/PartAnswer'
 import { SingAnswer } from '../voice/SingAnswer'
@@ -24,6 +26,7 @@ interface Props {
   profileId: string
   exercise: ExerciseDefinition
   settings: QuizSettings
+  onSettingsChange: (settings: QuizSettings) => void
   custom: string[]
   tone: Tone
   onToneChange: (tone: Tone) => void
@@ -42,13 +45,19 @@ const PAUSE_MS = 250
 /** The app's own note takes this long to die away in the room, for exercises that listen. */
 const ECHO_MS = 350
 
-export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange, focus: { focus, on: focusOn }, onFocusChange, onExit, session }: Props) {
+export function Quiz({ profileId, exercise, settings, onSettingsChange, custom, tone: chosenTone, onToneChange, focus: { focus, on: focusOn }, onFocusChange, onExit, session }: Props) {
   const newQuestion = useCallback(
     () => {
       const make = () => exercise.generate(settings, Math.random, custom)
       return focusOn ? focus.choose(make, Math.random) : make()
     }, [exercise, settings, custom, focus, focusOn])
   const [question, setQuestion] = useState(newQuestion)
+  const tone = exercise.neck ? 'bass' : exercise.tone ?? chosenTone
+  /** Changes when a phrase is to begin again */
+  const [again, setAgain] = useState(0)
+  /** Right answers in a row, and what came of them */
+  const streak = useRef(0)
+  const [news, setNews] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [response, setResponse] = useState<string[]>()
   const [score, setScore] = useState({ right: 0, total: 0 })
@@ -93,8 +102,9 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
   // it can be compared. Other questions are played once answered, to tie them to the ear.
   const playNow = question.listen || answered
   useEffect(() => {
-    audio().setTone(exercise.neck ? 'bass' : tone)
-    if (!playNow) return
+    audio().setTone(tone)
+    // A phrase is played by its own part of the screen.
+    if (!playNow || question.phrase) return
     audio().play(question.sounds ?? question.events, question.tempo).then(
       (playback) => {
         if (!playback) return
@@ -103,7 +113,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       },
       (e: unknown) => setError(errorText(e)),
     )
-  }, [question, tone, playNow, exercise])
+  }, [question, tone, playNow])
 
   useEffect(() => audio().setVolume(volume), [volume])
 
@@ -116,12 +126,17 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     }
     setResponse(undefined)
     setPicked([])
+    setNews('')
     setQuestion(newQuestion())
   }, [newQuestion, due, onDone])
 
   const replay = useCallback(() => {
     if (!canPlay || readyAt.current === null) return
     if (!answered) replays.current++
+    if (question.phrase) {
+      setAgain((n) => n + 1)
+      return
+    }
     // Nothing is listened to from now on, not only from when it is heard.
     if (question.response === 'sing') soundEnd.current = Infinity
     audio().play((answered ? question.after : undefined) ?? question.sounds ?? question.events, question.tempo).then(
@@ -136,6 +151,13 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     const isRight = judge(question, ids)
     setResponse(ids)
     setScore((s) => ({ right: s.right + (isRight ? 1 : 0), total: s.total + 1 }))
+    streak.current = isRight ? streak.current + 1 : 0
+    const more = streak.current >= IN_A_ROW ? exercise.longer?.(settings) : undefined
+    if (more) {
+      streak.current = 0
+      onSettingsChange(more.settings)
+      setNews(more.text)
+    }
     const result = {
       itemId: question.itemId, correct: isRight, dimensions: question.dimensions,
       responseMs: Math.max(0, Math.round(performance.now() - readyAt.current)),
@@ -145,7 +167,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       ...result, profileId, module: exercise.module, exercise: exercise.id,
       answerId: question.recordAs?.(ids) ?? ids.join(' '), replays: replays.current,
     }).catch((e: unknown) => setError(`This answer was not saved: ${errorText(e)}`))
-  }, [answered, question, profileId, exercise, focus])
+  }, [answered, question, profileId, exercise, focus, settings, onSettingsChange])
 
   const isQuiet = useCallback(() => readyAt.current !== null && performance.now() > soundEnd.current + ECHO_MS, [])
 
@@ -170,6 +192,13 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     }, ADVANCE_MS)
     return () => clearTimeout(timer)
   }, [correct, autoAdvance, next])
+
+  const [solved, setSolved] = useState<typeof question>()
+  useEffect(() => {
+    if (solved !== question || !autoAdvance) return
+    const timer = setTimeout(next, ADVANCE_MS)
+    return () => clearTimeout(timer)
+  }, [solved, question, autoAdvance, next])
 
   useKeyDown((e) => {
     if (e.target instanceof HTMLSelectElement || helpIsOpen()) return
@@ -207,7 +236,7 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       {builds && !answered && (
         <button className="primary" disabled={picked.length === 0} onClick={() => submit(picked)}>Check<Shortcut k="Enter" /></button>
       )}
-      <button className={question.listen && !question.part ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
+      <button className={question.listen && !question.part && !question.phrase ? 'primary' : ''} disabled={!canPlay} onClick={replay}>Play again<Shortcut k="Space" /></button>
       <button disabled={!answered} onClick={next}>Next<Shortcut k="Enter" /></button>
     </div>
   )
@@ -215,8 +244,10 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
     <div role="status" className="feedback">
       {answered && (
         <>
-          <strong>{correct ? '✓ Correct' : single ? `✗ That was ${single.label}` : '✗ Not quite'}</strong>
-          <div>{question.reveal}</div>
+          <strong>{correct ? '✓ Correct' : single ? `✗ That was ${single.label}` : question.phrase ? '✗ Not the first time' : '✗ Not quite'}</strong>
+          {/* What was missed can still be found by ear. */}
+          {(correct || !question.phrase) && <div>{question.reveal}</div>}
+          {news && <div>{news}</div>}
           {exercise.itemHelp && (
             <div className="row">{explained.map((id) => <HelpButton key={id} kind={exercise.itemHelp!} id={id} named />)}</div>
           )}
@@ -242,6 +273,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
       {question.sheet && <Sheet sheet={question.sheet} />}
       {question.sing && <Singing question={question} sing={question.sing} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
       {question.part && <PartAnswer question={question} part={question.part} answered={answered} isQuiet={isQuiet} onSung={submit} onError={setError} />}
+      {question.phrase && <PhraseAnswer question={question} phrase={question.phrase} tone={tone} answered={answered} again={again}
+        onTurn={(at) => { readyAt.current ??= at }} onAnswer={submit} onSolved={() => setSolved(question)} onError={setError} />}
       {question.keys && <QuestionKeys question={question} response={response} picked={picked} onChoose={choose} onPlayed={submit} onNext={next} />}
       {question.rhythm && <div className="scroll" data-testid="rhythm"><Rhythm part={question.rhythm} /></div>}
       <div className={question.options.some((o) => o.rhythm) ? 'answers rhythms' : 'answers'}>
@@ -260,8 +293,8 @@ export function Quiz({ profileId, exercise, settings, custom, tone, onToneChange
           onChange={(e) => onFocusChange(e.target.checked)} /> Ask more about weak spots</label>
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
-        {!exercise.neck && !question.sounds && <label>Sound{' '}
-          <select value={tone} onChange={(e) => {
+        {!exercise.neck && !exercise.tone && !question.sounds && question.phrase?.on !== 'drums' && <label>Sound{' '}
+          <select value={chosenTone} onChange={(e) => {
             onToneChange(e.target.value as Tone)
             e.target.blur() // gives the answer keys back to the quiz
           }}>

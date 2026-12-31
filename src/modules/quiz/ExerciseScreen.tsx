@@ -28,7 +28,7 @@ function usable(exercise: ExerciseDefinition, settings: QuizSettings, custom: st
 
 export function ExerciseScreen({ profileId, exercise, session }: Props) {
   const inSession = session !== undefined
-  const sings = exercise.module === 'singing'
+  const sings = exercise.module === 'singing' || exercise.defaults.range !== undefined
   const [view, setView] = useState<'setup' | 'quiz' | 'progress'>('setup')
   const [settings, setSettings] = useState<QuizSettings>()
   const [custom, setCustom] = useState<string[]>([])
@@ -82,11 +82,11 @@ export function ExerciseScreen({ profileId, exercise, session }: Props) {
   if (session) {
     // Closed while paused, so that the pause does not count as thinking time.
     if (session.paused) return <section><h2>Paused</h2><p>A new question will be ready when you resume.</p></section>
-    return <Quiz profileId={profileId} exercise={exercise} settings={settings} custom={custom}
+    return <Quiz profileId={profileId} exercise={exercise} settings={settings} onSettingsChange={change} custom={custom}
       tone={tone} onToneChange={changeTone} focus={focus} onFocusChange={changeFocus} session={session} />
   }
   if (view === 'quiz') {
-    return <Quiz profileId={profileId} exercise={exercise} settings={settings} custom={custom}
+    return <Quiz profileId={profileId} exercise={exercise} settings={settings} onSettingsChange={change} custom={custom}
       tone={tone} onToneChange={changeTone} focus={focus} onFocusChange={changeFocus} onExit={() => show('setup')} />
   }
   return (

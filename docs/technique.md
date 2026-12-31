@@ -100,6 +100,30 @@ Tick **Score me automatically** to get a score each time through, by the same ru
 - **An octave too high or low** still counts, because strong overtones can sound like one.
 - **Chords**, strumming, chord changes and fingerpicking are not checked. The panel does not appear there.
 
+(call-and-response)=
+## Call and response
+
+The app plays a short phrase, and you play or sing it back by ear. Open **Call and response** in Technique, choose what may come up, and press **Start**.
+
+1. After four clicks you hear the phrase.
+2. Your turn comes right after it, in the same time. The clicks go on.
+3. If something was wrong, the phrase comes again until you have it. Then the next one follows by itself, so you can keep your hands on the instrument.
+
+Only your first try counts. Below it you see which notes were right, but not their names. Press **Show the notes** if you want to see them, or **Next** to skip the phrase.
+
+- **Length and scales:** begin with two or three notes from a pentatonic scale. With **Add longer phrases after 5 right in a row**, the phrases grow as you improve.
+- **Show the name of the first note** and **Show the key and scale** are two separate helps. Switch them off to rely on your ears alone.
+- **With eighth notes** also puts notes between the beats. Lower the tempo if you need more time to find the notes.
+
+How you answer depends on the instrument:
+
+- **Guitar and bass:** tick **Listen to my guitar** or **Listen to my bass**, after [setting it up](#listening). Otherwise press **1** if you got it and **2** if not.
+- **Piano:** play it on a connected keyboard, or click the keys on the screen.
+- **Drums:** you hear one bar. Play it on an electronic kit, with letter keys or on the pads. Choose which rhythms come up, and whether they use the snare, kick and snare, or snare and toms.
+- **Voice:** sing it into the microphone. Hold each note as long as you heard it.
+
+All notes have to be there, with none added. For a voice, 8 of 10 are enough. Any octave is right. Use headphones with a microphone, or the app hears itself.
+
 ## Metronome
 
 **Metronome**, near the end of the list, is a metronome on its own, with tap tempo, beats per bar and clicks per beat.

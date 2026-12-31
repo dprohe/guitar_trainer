@@ -15,7 +15,7 @@ export const BEATS: readonly { id: string; name: string }[] = [
 ]
 const ITEMS: Option[] = BEATS.map(({ id, name }) => ({ id, label: name }))
 const BEATS_PER_BAR = 4
-const PRESETS = [
+export const BEAT_PRESETS = [
   { name: 'Eighth notes', items: ['x', '.', 'xx', '.x'] },
   { name: 'Common sixteenths', items: ['x', 'xx', 'xxxx', 'x.xx', 'xxx.', 'x..x'] },
   { name: 'All sixteenths', items: BEATS.filter((b) => b.id.length === 4).map((b) => b.id) },
@@ -35,14 +35,14 @@ function sounds(part: DrumPart): SoundEvent[] {
 }
 
 const shared = {
-  module: 'rhythm', itemsTitle: 'What may be in a beat', stylesTitle: '', styles: [], presets: PRESETS, adjustableTempo: true, showConfusions: true,
+  module: 'rhythm', itemsTitle: 'What may be in a beat', stylesTitle: '', styles: [], presets: BEAT_PRESETS, adjustableTempo: true, showConfusions: true,
   catalogue: () => ITEMS,
 }
 
 const hear: ExerciseDefinition = {
   ...shared, id: 'rhythm-hear', title: 'Find what you hear',
   dimensions: [{ id: 'beat', title: 'Beat', label: (v) => `Beat ${v}` }],
-  defaults: { items: [...PRESETS[1]!.items], styles: [], tempo: 80 },
+  defaults: { items: [...BEAT_PRESETS[1]!.items], styles: [], tempo: 80 },
   generate(settings, rng: Rng = Math.random) {
     const items = chosen(ITEMS, settings.items, 2).map((o) => o.id)
     const right = pick(items, rng)
@@ -61,7 +61,7 @@ const hear: ExerciseDefinition = {
 
 const count: ExerciseDefinition = {
   ...shared, id: 'rhythm-count', title: 'Count what you read', dimensions: [],
-  defaults: { items: [...PRESETS[1]!.items], styles: [], tempo: 80 },
+  defaults: { items: [...BEAT_PRESETS[1]!.items], styles: [], tempo: 80 },
   generate(settings, rng: Rng = Math.random) {
     const items = chosen(ITEMS, settings.items, 2)
     const { id } = pick(items, rng)

@@ -33,8 +33,8 @@ const newPass = (): Pass => ({ times: new Map(), force: new Map(), extra: 0 })
 export class TimingJudge<Note extends Written> {
   private readonly passes = new Map<number, Pass>()
 
-  /** With `closest`, a second stroke on the same note takes the place of the first if it is closer to the beat. */
-  constructor(readonly notes: readonly Note[], private readonly length: number, private readonly closest = false) {}
+  /** With `closest`, a second stroke on the same note takes the place of the first if it is closer to the beat. `window` is in seconds. */
+  constructor(readonly notes: readonly Note[], private readonly length: number, private readonly closest = false, private readonly window = WINDOW) {}
 
   /**
    * `beat` is counted from the first beat of the pattern, and is negative during a count-in. `fits` says which notes the stroke
@@ -68,7 +68,7 @@ export class TimingJudge<Note extends Written> {
       if (other < 1) continue
       this.notes.forEach((note, index) => {
         const late = ((beat - note.beat - (other - pass) * this.length) * 60) / tempo
-        if (Math.abs(late) <= WINDOW && fits(note)) found.push({ pass: other, index, late })
+        if (Math.abs(late) <= this.window && fits(note)) found.push({ pass: other, index, late })
       })
     }
     return found

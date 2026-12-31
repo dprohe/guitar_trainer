@@ -210,6 +210,7 @@ describe('activities', () => {
         "theory/theory-write-scale",
         "theory/theory-write-chord",
         "theory/theory-key",
+        "calls/call-guitar",
         "technique/scales",
         "technique/chords",
         "technique/strumming",
