@@ -1,7 +1,7 @@
 import { toMidi } from '../theory/notes'
 import { apart, ENOUGH, group, lessEven, type Group, type Habits } from './drumHabits'
 import type { Finger, Hand, KeyNote, PianoPart } from './piano'
-import { TimingJudge, type Timing } from './timingJudge'
+import { TimingJudge, type BarTiming, type Timing } from './timingJudge'
 
 interface Expected { beat: number; midi: number; hand: Hand; finger?: Finger }
 export interface PlayedKey { note: Expected; late: number; force?: number }
@@ -39,6 +39,10 @@ export class PianoJudge {
 
   score(pass: number): Timing {
     return this.judge.timing(pass)
+  }
+
+  byBar(pass: number, beatsPerBar: number): BarTiming[] {
+    return this.judge.byBar(pass, beatsPerBar)
   }
 
   played(pass: number): PlayedKey[] {

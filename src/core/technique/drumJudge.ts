@@ -1,6 +1,6 @@
 import type { DrumKind } from '../events'
 import type { DrumPart, Hit } from './drums'
-import { TimingJudge, WINDOW, type Timing } from './timingJudge'
+import { TimingJudge, WINDOW, type BarTiming, type Timing } from './timingJudge'
 
 export { rate } from './timingJudge'
 
@@ -45,6 +45,10 @@ export class DrumJudge {
       if (some.length > 0) force[touch] = Math.round(some.reduce((a, b) => a + b, 0) / some.length)
     }
     return { ...this.judge.timing(pass), force }
+  }
+
+  byBar(pass: number, beatsPerBar: number): BarTiming[] {
+    return this.judge.byBar(pass, beatsPerBar)
   }
 
   played(pass: number): PlayedNote[] {

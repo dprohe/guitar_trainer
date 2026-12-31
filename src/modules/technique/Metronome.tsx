@@ -3,10 +3,11 @@ import { useKeyDown } from '../../ui/useKeyDown'
 import type { SoundEvent } from '../../core/events'
 import { clampTempo, MAX_TEMPO, MIN_TEMPO } from '../../core/technique/coach'
 import { useKeepAwake } from '../../ui/device'
-import { audio, currentAudio, errorText, repository, stopAudio } from '../../ui/services'
+import { audio, errorText, repository, stopAudio } from '../../ui/services'
 import { Shortcut } from '../../ui/Shortcut'
 import { isTyping } from '../practice/keys'
 import { TempoButtons } from '../practice/TempoButtons'
+import { useDropOut } from './useDropOut'
 
 interface Settings {
   tempo: number
@@ -23,6 +24,11 @@ export function Metronome({ profileId }: { profileId: string }) {
   const latest = useRef(DEFAULTS)
   const taps = useRef<number[]>([])
   useKeepAwake(playing)
+  // Each time through is one bar here, of any number of beats.
+  const dropOut = useDropOut(profileId, settings?.beats ?? DEFAULTS.beats, playing)
+  const { apply: dropBars, shownPosition } = dropOut
+  const plan = useRef(dropBars)
+  useEffect(() => { plan.current = dropBars }, [dropBars])
 
   useEffect(() => {
     let current = true
@@ -47,12 +53,13 @@ export function Metronome({ profileId }: { profileId: string }) {
     try {
       audio().setAudible({ notes: true, clicks: true })
       // One bar at a time, so changes are picked up from the next bar.
+      let bar = 0
       await audio().loop(() => {
         const { tempo, beats, perBeat } = latest.current
         const events = Array.from({ length: beats * perBeat }, (_, i): SoundEvent => ({
           beat: i / perBeat, click: i === 0 ? 'accent' : i % perBeat === 0 ? 'beat' : 'sub',
         }))
-        return { events, beats, lead: 0, tempo }
+        return plan.current({ events, beats, lead: 0, tempo }, ++bar, beats)
       }, [])
     } catch (e) {
       setPlaying(false)
@@ -65,12 +72,12 @@ export function Metronome({ profileId }: { profileId: string }) {
     let frame = 0
     const draw = () => {
       frame = requestAnimationFrame(draw)
-      const now = currentAudio()?.position()
+      const now = shownPosition()
       setBeat(now ? Math.floor(now.beat) : -1)
     }
     draw()
     return () => { cancelAnimationFrame(frame); setBeat(-1) }
-  }, [playing])
+  }, [playing, shownPosition])
 
   const tap = useCallback(() => {
     const now = performance.now()
@@ -112,9 +119,11 @@ export function Metronome({ profileId }: { profileId: string }) {
           </select>
         </label>
       </div>
+      <div className="row">{dropOut.choice}</div>
       <div className="beats" aria-hidden="true">
         {Array.from({ length: beats }, (_, i) => <span key={i} className={i === beat ? 'on' : ''}>{i + 1}</span>)}
       </div>
+      <p role="status">{dropOut.status}</p>
       <p className="hint">While it is running, changes take effect from the next bar or two.</p>
       {error && <p role="alert" className="error">{error}</p>}
     </section>

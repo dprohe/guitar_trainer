@@ -20,6 +20,7 @@ import { useSession } from '../practice/session'
 import { RecordingPanel } from '../recording/RecordingPanel'
 import { useRecording } from '../recording/useRecording'
 import { ChordBoxes } from '../technique/ChordBox'
+import { useDropOut } from '../technique/useDropOut'
 import { BackingNeck } from './BackingNeck'
 
 interface Mix { guitar: number; bass: number; drums: number }
@@ -53,6 +54,8 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
   const { coach, speed, settle, setHasPlayed, setMessage, setError, addSeconds, report } = practice
   const [playing, setPlaying] = useState(false)
   const [mix, setMix] = useState<Mix>()
+  const dropOut = useDropOut(profileId, backing.strum.beatsPerBar, playing)
+  const { apply: dropBars } = dropOut
   const [tone, setTone] = useState<Tone>()
   const [clicks, setClicks] = useState(false)
   const [countdown, setCountdown] = useState(0)
@@ -98,7 +101,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
         passes++
         const countIn = lastSpeed === null ? countInBars() : Number(coach.tempo !== lastSpeed)
         lastSpeed = coach.tempo
-        return backingPass(arrangement, (bpm * coach.tempo) / 100, countIn)
+        return dropBars(backingPass(arrangement, (bpm * coach.tempo) / 100, countIn), passes)
       }, notes, () => {
         stop()
         onFinished?.()
@@ -109,7 +112,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
       setPlaying(false)
       setError(errorText(e))
     }
-  }, [arrangement, bpm, coach, control, onFinished, setError, setHasPlayed, settle, stop, tone])
+  }, [arrangement, bpm, coach, control, dropBars, onFinished, setError, setHasPlayed, settle, stop, tone])
 
   const wantsPlay = useRef(autoPlay)
   useEffect(() => {
@@ -171,7 +174,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
         } }}
         record={recording.button} rating={ratingOf(practice, playing)}
         info={<><span>{Math.round((bpm * speed) / 100)} BPM</span>{' '}
-          <span role="status">{countdown > 0 ? <Countdown left={countdown} beatsPerBar={beatsPerBar} /> : practice.message}</span></>} />
+          <span role="status">{countdown > 0 ? <Countdown left={countdown} beatsPerBar={beatsPerBar} /> : dropOut.status ?? practice.message}</span></>} />
       <div className="backing-chords" role="group" aria-label="Chords">
         {arrangement.chords.map((c, i) => (
           <span key={c.beat} className={`${i === current ? 'on' : ''} ${c.beat % beatsPerBar === 0 ? '' : 'inside'}`}>
@@ -194,6 +197,7 @@ function Player({ profileId, item, start, autoPlay, onItemSaved, onStarted, onFi
           </label>
           <DrumSounds />
           <CountInLength />
+          {dropOut.choice}
           <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
           <VolumeSlider onChange={(volume) => audio().setVolume(volume)} />
         </div>

@@ -4,7 +4,7 @@ import type { Habits } from '../../core/technique/drumHabits'
 import type { Pattern } from '../../core/technique/patterns'
 import { handsOf, type Hand } from '../../core/technique/piano'
 import { PianoJudge, pianoHabits } from '../../core/technique/pianoJudge'
-import type { Timing } from '../../core/technique/timingJudge'
+import type { BarTiming, Timing } from '../../core/technique/timingJudge'
 import { keyName } from '../../ui/Keyboard'
 import { Panel } from '../../ui/Panel'
 import { repository } from '../../ui/services'
@@ -17,7 +17,7 @@ import { useKeyboardSettings, useKeyPresses } from './usePianoKeyboard'
  * Lets a piano pattern be played on a connected keyboard, and tells how close that was.
  * `onPass` hears how each time through went, and at which tempo it was played.
  */
-export function usePianoInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number) => void) {
+export function usePianoInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number) => void, onBars?: (pass: number, bars: readonly BarTiming[]) => void) {
   const { piano } = pattern
   const { settings, change } = useKeyboardSettings(!!piano)
   const [hands, setHands] = useState<Hand | 'both'>('both')
@@ -35,6 +35,7 @@ export function usePianoInput(pattern: Pattern, playing: boolean, position: () =
   usePasses(active && playing, judge, position, settings.delay, () => { judge.current = newJudge() }, (pass, tempo) => {
     const result = judge.current!.score(pass)
     if (result.hit === 0) return
+    onBars?.(pass, judge.current!.byBar(pass, pattern.beatsPerBar))
     setScore(result)
     setFound(pianoHabits(Array.from({ length: Math.min(LATEST, pass) }, (_, i) => judge.current!.played(pass - i)).flat()))
     if (scoring) onPass(result, tempo)

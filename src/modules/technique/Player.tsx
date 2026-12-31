@@ -30,6 +30,7 @@ import { VoiceRounds } from '../voice/VoiceRounds'
 import { ChordBoxes } from './ChordBox'
 import { DrumKeyEditor } from './DrumKeyEditor'
 import { DrumLegend } from './DrumStaff'
+import { useDropOut } from './useDropOut'
 import { useDrumPads } from './useDrumPads'
 import { usePianoInput } from './usePianoInput'
 import { PianoKeys } from './PianoKeys'
@@ -88,6 +89,8 @@ export function Player({ profileId, pattern, start, session }: Props) {
   const [message, setMessage] = useState('')
   const [countdown, setCountdown] = useState(0)
   const [error, setError] = useState('')
+  const dropOut = useDropOut(profileId, pattern.beatsPerBar, playing)
+  const { apply: dropBars, shownPosition } = dropOut
   const recording = useRecording({ profileId, module: 'technique', itemId: pattern.id, unit: 'BPM', tempo, playing })
 
   const report = useCallback((e: unknown) => setError(`Not saved: ${errorText(e)}`), [])
@@ -154,7 +157,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
         lastTempo = coach.tempo
         pass++
         if (voiceKeys) return voicePass(pattern, coach.tempo, keyOf(voiceKeys, pass), isDemo(pass), pass === 1 ? countInBars() : 1)
-        return patternPass(pattern, coach.tempo, countIn)
+        return dropBars(patternPass(pattern, coach.tempo, countIn), pass)
       }, [...pattern.notes.map((n) => ({ midi: pitchAt(n, neckOf(pattern)), ...(n.muted ? { muted: true } : {}) })), ...(pattern.drums?.hits ?? []), ...(pattern.piano ? pianoEvents(pattern.piano) : []),
         ...(voiceKeys ?? []).flatMap((key) => [...partIn(pattern.voice!, key), ...pattern.voice!.chord.map((step) => ({ midi: key + step }))])], stop)
       if (!started) setPlaying(false)
@@ -162,7 +165,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
       setPlaying(false)
       setError(errorText(e))
     }
-  }, [coach, pattern, record, tone, stop, control, start, moves])
+  }, [coach, pattern, record, tone, stop, control, start, moves, dropBars])
 
   useEffect(() => {
     if (!playing) return
@@ -217,9 +220,9 @@ export function Player({ profileId, pattern, start, session }: Props) {
     record(coach.settle())
   }, [coach, record])
   const scorePass = useCallback((passScore: Timing, playedAt: number) => scoreWith(ratePass(passScore), playedAt), [scoreWith])
-  const pads = useDrumPads(pattern, playing, position, scorePass)
-  const keysInput = usePianoInput(pattern, playing, position, scorePass)
-  const stringPanel = useStringInput(pattern, playing, position, scorePass)
+  const pads = useDrumPads(pattern, playing, position, scorePass, dropOut.onBars)
+  const keysInput = usePianoInput(pattern, playing, position, scorePass, dropOut.onBars)
+  const stringPanel = useStringInput(pattern, playing, position, scorePass, dropOut.onBars)
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
     if (pads.onKey(e)) return
@@ -248,13 +251,14 @@ export function Player({ profileId, pattern, start, session }: Props) {
         tempo={{ value: tempo, unit: 'BPM', min: MIN_TEMPO, max: MAX_TEMPO, onChange: changeTempo }}
         record={recording.button}
         rating={{ keys, disabled: !hasPlayed, pending, coach, onRate: rate }}
-        info={<span role="status">{countdown > 0 ? <Countdown left={countdown} beatsPerBar={pattern.beatsPerBar} /> : message}</span>} />
+        info={<span role="status">{countdown > 0 ? <Countdown left={countdown} beatsPerBar={pattern.beatsPerBar} /> : dropOut.status ?? message}</span>} />
       <RecordingPanel recording={recording} name={pattern.name} playing={playing} voice={pattern.voice} />
       <Panel id="sound" title="Sound and metronome"><div className="row">
         <label><input type="checkbox" checked={clicks} onChange={(e) => setClicks(e.target.checked)} /> Metronome</label>
         <label><input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> {pattern.drums ? 'Play the drums' : twoHands ? 'Play the right hand' : pattern.voice ? 'Play the notes while I sing' : 'Play the notes'}</label>
         {twoHands && <label><input type="checkbox" checked={left} onChange={(e) => setLeft(e.target.checked)} /> Play the left hand</label>}
         <CountInLength />
+        {!pattern.voice && dropOut.choice}
         <label>Volume{' '}<input type="range" min={0} max={1} step={0.05} value={volume}
           onChange={(e) => setVolume(Number(e.target.value))} /></label>
         {pattern.drums && <DrumSounds />}
@@ -277,9 +281,9 @@ export function Player({ profileId, pattern, start, session }: Props) {
           setMoves(next)
           repository.savePreference(profileId, 'voiceMoves', next).catch(report)
         }} onRound={(results, tolerance, playedAt) => scoreWith(rateRound(results, tolerance), playedAt)} />
-        : strum ? <StrumView pattern={pattern} strumming={strum} position={position} /> : <TabView pattern={pattern} position={position} />}
+        : strum ? <StrumView pattern={pattern} strumming={strum} position={shownPosition} /> : <TabView pattern={pattern} position={shownPosition} />}
       {pattern.piano && <>
-        <PianoKeys pattern={pattern} part={pattern.piano} position={position} pressed={keysInput.pressed} />
+        <PianoKeys pattern={pattern} part={pattern.piano} position={shownPosition} pressed={keysInput.pressed} />
         <p className="hint">Fingers count from the thumb (1) to the little finger (5). {twoHands && 'On the keys, blue is the right hand and orange the left.'}</p>
       </>}
       {neckOf(pattern) !== GUITAR && <p className="hint">{bassLegend(pattern)}</p>}
@@ -288,6 +292,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
       {pads.panel}
       {keysInput.panel}
       {stringPanel}
+      {dropOut.result}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

@@ -133,6 +133,17 @@ All notes have to be there, with none added. For a voice, 8 of 10 are enough. An
 
 **Metronome**, near the end of the list, is a metronome on its own, with tap tempo, beats per bar and clicks per beat.
 
+(silent-bars)=
+### Silent bars
+
+Tick **Go silent for some bars** to find out whether you keep the beat by yourself. Choose how many bars are **Heard** and how many are **Silent**. If the
+click does not land on your beat when it comes back, you were too fast or too slow. With **At random, up to that many** you never know when it stops or returns.
+
+You find the same choice under **Sound and metronome** in every exercise except those for voice, and under **Key and sound** in backing tracks. There everything the app
+plays goes silent, not only the clicks, and the line that moves along the music disappears. In backing tracks the chords stay marked, so that you know where you are.
+
+If the app [checks your playing](#listening), on any instrument, it also tells you how your timing in the silent bars differs from the bars with clicks.
+
 (tuner)=
 ## Tuner
 

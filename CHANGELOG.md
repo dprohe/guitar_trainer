@@ -7,6 +7,8 @@
   **Licks** it does the same with tab files, and names the bars where you miss the most.
 - **Call and response**, in Technique for every instrument: hear a short phrase and play or sing it back by ear. It comes again until you have it, and
   phrases get longer as you improve. You choose whether the first note and the key are named.
+- **Metronome that goes silent** for some bars, also in exercises and backing tracks, to find out whether you keep the beat without it. If the app checks
+  your playing, it tells you whether you speed up or slow down.
 - **Count-in length:** up to 8 bars of clicks after pressing Play, to get from the computer to your instrument.
   Audio files and videos can wait up to 20 seconds instead.
 

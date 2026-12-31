@@ -1,7 +1,7 @@
 import { pitchAt } from '../theory/fretboard'
 import { apart, ENOUGH, group, lessEven, type Habits } from '../technique/drumHabits'
 import { neckOf, type Pattern, type TabNote } from '../technique/patterns'
-import { TimingJudge, type Timing } from '../technique/timingJudge'
+import { TimingJudge, type BarTiming, type Timing } from '../technique/timingJudge'
 import type { HeardNote } from './noteFinder'
 
 /** A note that should be played. In a song, `beat` is in seconds at the original speed. */
@@ -67,6 +67,10 @@ export class StringJudge {
       }
     }
     return [...bars].map(([bar, n]) => ({ bar, ...n })).filter((n) => n.missed / n.of >= 0.25).sort((a, b) => b.missed / b.of - a.missed / a.of || a.bar - b.bar)
+  }
+
+  byBar(pass: number, beatsPerBar: number): BarTiming[] {
+    return this.judge.byBar(pass, beatsPerBar)
   }
 
   played(pass: number): PlayedNote[] {

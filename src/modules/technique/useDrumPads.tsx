@@ -4,7 +4,7 @@ import type { DrumKind } from '../../core/events'
 import { DRUM_KINDS, inKit } from '../../core/technique/drumKey'
 import { habits, type Habits } from '../../core/technique/drumHabits'
 import { DrumJudge, type PassScore } from '../../core/technique/drumJudge'
-import type { Timing } from '../../core/technique/timingJudge'
+import type { BarTiming, Timing } from '../../core/technique/timingJudge'
 import { drumsOf, targetOf } from '../../core/technique/midiKit'
 import type { Pattern } from '../../core/technique/patterns'
 import { useKeyboard } from '../../ui/device'
@@ -49,7 +49,7 @@ export function HabitTable({ found, first, note }: { found: Habits; first: strin
  * Lets a drum pattern be played on an electronic kit, with keys or by tapping, and tells how close that was.
  * `onPass` hears how each time through went, and at which tempo it was played.
  */
-export function useDrumPads(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: PassScore, tempo: number) => void) {
+export function useDrumPads(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: PassScore, tempo: number) => void, onBars?: (pass: number, bars: readonly BarTiming[]) => void) {
   const { key } = useDrumKey()
   const keyboard = useKeyboard()
   const { drums } = pattern
@@ -78,6 +78,7 @@ export function useDrumPads(pattern: Pattern, playing: boolean, position: () => 
   }, (pass, tempo) => {
     const result = judge.current!.score(pass)
     if (result.hit === 0) return
+    onBars?.(pass, judge.current!.byBar(pass, pattern.beatsPerBar))
     setScore(result)
     setFound(habits(Array.from({ length: Math.min(LATEST, pass) }, (_, i) => judge.current!.played(pass - i)).flat()))
     if (scoring) onPass(result, tempo)

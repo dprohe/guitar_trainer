@@ -12,6 +12,9 @@ export interface Timing {
   spread: number | null
 }
 
+/** The notes of one bar, and how many milliseconds late those that were hit came */
+export interface BarTiming { total: number; late: number[] }
+
 /** Off by this many milliseconds is still as good as it gets. */
 const PERFECT = 18
 
@@ -92,6 +95,19 @@ export class TimingJudge<Note extends Written> {
   playedNotes(pass: number): { note: Note; late: number; force?: number }[] {
     const { times, force } = this.passes.get(pass) ?? newPass()
     return [...times].map(([index, late]) => ({ note: this.notes[index]!, late, ...(force.has(index) && { force: force.get(index)! }) }))
+  }
+
+  byBar(pass: number, beatsPerBar: number): BarTiming[] {
+    const bars = Array.from({ length: Math.ceil(this.length / beatsPerBar) }, (): BarTiming => ({ total: 0, late: [] }))
+    const times = this.passes.get(pass)?.times
+    this.notes.forEach((note, index) => {
+      const bar = bars[Math.max(0, Math.floor(note.beat / beatsPerBar + 1e-6))]
+      if (!bar) return
+      bar.total++
+      const late = times?.get(index)
+      if (late !== undefined) bar.late.push(late)
+    })
+    return bars
   }
 
   private at(pass: number): Pass {
