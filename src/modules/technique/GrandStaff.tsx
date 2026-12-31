@@ -11,6 +11,11 @@ const HEAD: Record<Figure['value'], string> = { 1: '\uE0A2', 2: '\uE0A3', 4: '\u
 const REST: Record<Figure['value'], string> = { 1: '\uE4E3', 2: '\uE4E4', 4: '\uE4E5', 8: '\uE4E6', 16: '\uE4E7' }
 const FLAG: Partial<Record<Figure['value'], [up: string, down: string]>> = { 8: ['\uE240', '\uE241'], 16: ['\uE242', '\uE243'] }
 const ACCIDENTAL: Record<number, string> = { [-2]: '\uE264', [-1]: '\uE260', 0: '\uE261', 1: '\uE262', 2: '\uE263' }
+/** Width of these symbols, and how far they reach above and below their note, counted in STEPs */
+const SIGN_SIZE: Record<number, { width: number; above: number; below: number }> = {
+  [-2]: { width: 16.5, above: 3.5, below: 1.4 }, [-1]: { width: 9, above: 3.5, below: 1.4 }, 0: { width: 7, above: 2.7, below: 2.7 },
+  1: { width: 10, above: 2.8, below: 2.8 }, 2: { width: 10, above: 1, below: 1 },
+}
 const BRACE = '\uE000'
 /** The note on the top line, the clef and its line, and where the first sharp and flat of a key go */
 const STAFF: Record<Hand, { top: number; clef: string; clefLine: number; shift: number }> = {
@@ -35,11 +40,43 @@ export const pianoBarWidth = (pattern: Pattern, part: PianoPart, opening: Openin
   pianoPad(pattern, part, opening) + pattern.beatsPerBar * beatWidthOf(pattern, part)
 
 /** How far a chord reaches to the left, with its sharps and flats and a note that had to move aside */
-function markWidth({ figure, lines, up }: Stemmed): number {
-  const marks = figure.notes.flatMap((n) => (n.accidental === undefined ? [] : [n.accidental]))
-  const aside = !up && shifted(lines, up).includes(true)
-  if (marks.length === 0) return aside ? 30 : 0
-  return 11 + (marks.length > 1 ? 9 : 0) + (marks.includes(-2) ? 26 : 9) + (aside ? 11 : 0)
+function markWidth(n: Stemmed): number {
+  const aside = !n.up && shifted(n.lines, n.up).includes(true)
+  const { signs, width } = placeSigns(n.figure.notes.map((note) => note.accidental), n.lines)
+  if (signs.length === 0) return aside ? 30 : 0
+  return headRoom(n.figure) + width + (aside ? 11 : 0)
+}
+
+/** From the middle of a note to the end of its ledger lines */
+const ledger = (f: Figure) => (f.value === 1 ? 14 : 10)
+/** From the middle of a note to the first sharp or flat */
+const headRoom = (f: Figure) => ledger(f) + 1
+
+/**
+ * Puts the sharps and flats of a chord in columns, so that they do not touch: the top one next to the notes,
+ * then the bottom one, and so on inwards. `right` is how far the right side of a sign is from the first column.
+ */
+export function placeSigns(accidentals: readonly (number | undefined)[], lines: readonly number[]) {
+  const left = accidentals.flatMap((sign, note) => (sign === undefined ? [] : [{ note, sign, line: lines[note]! }])).sort((a, b) => a.line - b.line)
+  type Sign = (typeof left)[number]
+  const touch = (a: Sign, b: Sign) => {
+    const [upper, lower] = a.line < b.line ? [a, b] : [b, a]
+    return lower.line - upper.line < SIGN_SIZE[upper.sign]!.below + SIGN_SIZE[lower.sign]!.above
+  }
+  const columns: Sign[][] = []
+  for (let top = true; left.length > 0; top = !top) {
+    const next = (top ? left.shift() : left.pop())!
+    const free = columns.find((c) => !c.some((other) => touch(other, next)))
+    if (free) free.push(next)
+    else columns.push([next])
+  }
+  let width = 0
+  const signs = columns.flatMap((column, i) => {
+    const right = width + (i > 0 ? 2 : 0)
+    width = right + Math.max(...column.map((s) => SIGN_SIZE[s.sign]!.width))
+    return column.map(({ note, sign }) => ({ note, sign, right }))
+  })
+  return { signs, width }
 }
 
 interface Stemmed { figure: Figure; lines: number[]; up: boolean; end: number }
@@ -193,11 +230,10 @@ function Notes({ n: { figure: f, lines, up, end }, x, y, beamed }: { n: Stemmed;
     ...Array.from({ length: Math.max(0, Math.floor((low - 8) / 2)) }, (_, i) => 8 + 2 * (i + 1)),
   ]
   const moved = shifted(lines, up)
-  const wide = f.value === 1 ? 14 : 10
+  const wide = ledger(f)
   const stemX = x + (up ? SIDE : -SIDE)
   const flag = beamed ? undefined : FLAG[f.value]?.[up ? 0 : 1]
-  // Sharps and flats that are close together take turns, so that they do not touch.
-  const marks = f.notes.flatMap((note, i) => (note.accidental === undefined ? [] : [i]))
+  const { signs } = placeSigns(f.notes.map((note) => note.accidental), lines)
   return (
     <>
       {extra.map((l) => <line key={l} x1={x - wide} x2={x + wide} y1={y(l)} y2={y(l)} className="axis" />)}
@@ -208,8 +244,8 @@ function Notes({ n: { figure: f, lines, up, end }, x, y, beamed }: { n: Stemmed;
           {f.dotted && <circle cx={x + (moved.includes(true) && up ? 22 : 11)} cy={y(line % 2 === 0 ? line - 1 : line)} r={1.9} className="ink" />}
         </g>
       ))}
-      {marks.map((i, k) => (
-        <text key={i} x={x - wide - 1 - (k % 2) * 9 - (moved.includes(true) && !up ? 11 : 0)} y={y(lines[i]!)} textAnchor="end" className="music">{ACCIDENTAL[f.notes[i]!.accidental!]}</text>
+      {signs.map(({ note, sign, right }) => (
+        <text key={note} x={x - headRoom(f) - right - (moved.includes(true) && !up ? 11 : 0)} y={y(lines[note]!)} textAnchor="end" className="music">{ACCIDENTAL[sign]}</text>
       ))}
       {flag && <text x={stemX - 0.6} y={y(end)} className="music">{flag}</text>}
     </>
@@ -247,7 +283,9 @@ export function Sheet({ sheet: { hand, fifths, notes, apart } }: { sheet: NonNul
   const lines = drawn.flatMap((d) => d.lines)
   const [high, low] = [Math.min(-5, ...lines.map((l) => l - 3)), Math.max(13, ...lines.map((l) => l + 3))]
   const y = (line: number) => (line - high) * STEP
-  const width = 130 + 56 * Math.max(0, drawn.length - 1)
+  // Far enough from the clef and the key for the sharps and flats of the first notes
+  const first = Math.max(92, (fifths === 0 ? 40 : 46 + Math.abs(fifths) * 10) + (drawn[0] ? markWidth(drawn[0]) : 0))
+  const width = first + 38 + 56 * Math.max(0, drawn.length - 1)
   const what = notes.length === 0 ? 'A key signature' : notes.length === 1 ? 'A note' : notes.length === 2 ? 'Two notes' : 'A chord'
   return (
     <svg viewBox={`0 0 ${width} ${y(low)}`} className="staff sheet" role="img" aria-label={`${what} in the ${hand === 'R' ? 'treble' : 'bass'} clef`} data-testid="sheet">
@@ -256,7 +294,7 @@ export function Sheet({ sheet: { hand, fifths, notes, apart } }: { sheet: NonNul
       {signature(fifths).map((letter, i) => (
         <text key={letter} x={40 + i * 10} y={y((fifths > 0 ? SHARP_LINES : FLAT_LINES)[i]! + shift)} className="music">{ACCIDENTAL[Math.sign(fifths)]}</text>
       ))}
-      {drawn.map((d, i) => <Notes key={i} n={d} x={92 + 56 * i} y={y} beamed={false} />)}
+      {drawn.map((d, i) => <Notes key={i} n={d} x={first + 56 * i} y={y} beamed={false} />)}
     </svg>
   )
 }
