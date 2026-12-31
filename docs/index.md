@@ -2,7 +2,7 @@
 title: Guitar Trainer
 ---
 
-Guitar Trainer is a free practice app for guitar players, for Windows, Mac and Android. It covers ear training, the
+Guitar Trainer is a free practice app for guitar, bass, drums, piano and voice, for Windows, Mac and Android. It covers ear training, the
 fretboard, theory, technique, and playing along with songs. It can also put a practice session together for you.
 
 ```{image} images/sessions.png

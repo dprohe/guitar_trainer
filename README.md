@@ -1,5 +1,5 @@
 # Guitar Trainer
-A free practice app for guitar and bass players, for Windows, Mac and Android.
+A free practice app for guitar, bass, drums, piano and voice, for Windows, Mac and Android.
 
 **[Download](https://github.com/dprohe/guitar_trainer/releases)** · **[User's manual](https://dprohe.github.io/guitar_trainer/)** · [Changes](CHANGELOG.md)
 
@@ -14,6 +14,8 @@ A free practice app for guitar and bass players, for Windows, Mac and Android.
   Backing tracks with guitar, bass and drums, made from a chord progression
 - **Technique:** scale shapes, chord changes, strumming, fingerpicking, warm-ups, picking and hammer-on exercises and your own patterns, with self-rating,
   remembered tempos and automatic tempo changes, plus a metronome and a tuner
+- **Bass, drums, piano and voice:** exercises of their own for each. The app can hear electronic drum kits and piano keyboards over
+  USB, and your voice through the microphone, and shows what was off
 - **Guide:** explanations of intervals, chords, scales, progressions, chord shapes and fingerpicking
 - **Sync** between phone and computer over your own network, with song files if you like
 

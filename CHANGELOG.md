@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.4.0
+
+Practice bass, drums, piano and singing too, in the same app.
 
 - **Bass:** choose **Bass** under **Instrument** in the menu. You get scales and fretboard quizzes on four strings, exercises for fingerstyle, walking
   bass, grooves, slap and pop, bass tunings, and backing tracks with the bass turned down. Scores, tempos, goals
@@ -32,6 +34,20 @@
 - A key pressed at the very moment a player or quiz appears is no longer lost.
 - **Link to lyrics or chords:** songs, licks and improv can have a link to a web page. On a computer it can open by itself when the
   song starts, also in a setlist.
+
+**If you use both a phone and a computer, update both before you sync.** Older versions do not know the new instruments, and would mix their
+songs, patterns and sessions with those for guitar.
+
+**Windows:** download the file ending in `-windows-setup.exe` and install it over the old version. Windows will warn that the
+publisher is unknown, because the installer is not signed: choose **More info**, then **Run anyway**.
+
+**Mac:** download the file ending in `-mac.dmg`, open it, and drag **Guitar Trainer** onto **Applications**. The Mac will refuse to
+open it the first time, because the app is not registered with Apple. Close the message, then open **System Settings > Privacy &
+Security**, scroll down, and choose **Open Anyway**.
+
+**Android:** download the file ending in `-android.apk` on the phone and open it.
+
+Your progress stays. The [user's manual](https://dprohe.github.io/guitar_trainer/) explains the rest.
 
 ## 0.3.0
 
