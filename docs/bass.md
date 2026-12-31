@@ -31,6 +31,8 @@ hammer-ons and pull-offs, besides warm-ups. You can also write patterns of your 
 
 A **×** in place of the fret is a ghost note: mute the string with the fretting hand, so that it only clicks.
 
+The app can [listen to your bass](#listening) and check your notes and timing.
+
 ## Playing along
 
 - **Backing tracks** start with their bass turned down, so that you can play it. Turn it up under **Key and sound** to hear an example.

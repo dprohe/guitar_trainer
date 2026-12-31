@@ -24,6 +24,7 @@ import { useSession, type SessionControl } from '../practice/session'
 import { RatingRow } from '../practice/RatingRow'
 import { RecordingPanel } from '../recording/RecordingPanel'
 import { useRecording } from '../recording/useRecording'
+import { useStringInput } from '../listen/useStringInput'
 import { VoiceRounds } from '../voice/VoiceRounds'
 import { ChordBoxes } from './ChordBox'
 import { DrumKeyEditor } from './DrumKeyEditor'
@@ -217,6 +218,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
   const scorePass = useCallback((passScore: Timing, playedAt: number) => scoreWith(ratePass(passScore), playedAt), [scoreWith])
   const pads = useDrumPads(pattern, playing, position, scorePass)
   const keysInput = usePianoInput(pattern, playing, position, scorePass)
+  const stringPanel = useStringInput(pattern, playing, position, scorePass)
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
     if (pads.onKey(e)) return
@@ -283,6 +285,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
       {pattern.drums && <Panel id="drum-key" title="Change where drums are written" open={false}><DrumKeyEditor /></Panel>}
       {pads.panel}
       {keysInput.panel}
+      {stringPanel}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}
       <AutoTempoSettings value={auto} onChange={changeAuto} />

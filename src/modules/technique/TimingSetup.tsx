@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { LoopPass } from '../../core/events'
 import { CALIBRATION, measureDelay, UNEVEN } from '../../core/technique/midiKit'
 import { midi } from '../../ui/midi'
@@ -13,8 +13,17 @@ const beatNow = (at: number) => {
   return now ? now.beat - now.lead - (Math.max(0, performance.now() - at) / 60_000) * now.tempo : undefined
 }
 
-/** Plays a click and measures how late the strokes come. `source` is a kit or a piano keyboard, or else the keys and the screen. */
-export function TimingSetup({ source, delay, onChange }: { source: 'kit' | 'piano' | 'keys'; delay: number; onChange: (delay: number) => void }) {
+interface Props {
+  /** A kit or a piano keyboard, a guitar or bass that is listened to, or else the keys and the screen */
+  source: 'kit' | 'piano' | 'strings' | 'keys'
+  /** Where to put the function that hears of each note, for 'strings' */
+  strokes?: RefObject<((at: number) => void) | null>
+  delay: number
+  onChange: (delay: number) => void
+}
+
+/** Plays a click and measures how late the strokes come */
+export function TimingSetup({ source, strokes: outside, delay, onChange }: Props) {
   const [running, setRunning] = useState(false)
   const [count, setCount] = useState(0)
   const [message, setMessage] = useState('')
@@ -22,12 +31,19 @@ export function TimingSetup({ source, delay, onChange }: { source: 'kit' | 'pian
   const stroke = (at: number) => {
     const beat = running ? beatNow(at) : undefined
     if (beat === undefined || beat < -0.5) return
+    // An amplifier with an echo repeats each stroke.
+    if (source === 'strings' && beat - (strokes.current.at(-1) ?? -Infinity) < 0.4) return
     strokes.current.push(beat)
     setCount(strokes.current.length)
   }
   const latest = useRef(stroke)
   useEffect(() => { latest.current = stroke })
-  useEffect(() => (source !== 'keys' ? midi.onStroke((s) => latest.current(s.at)) : undefined), [source])
+  useEffect(() => (source === 'kit' || source === 'piano' ? midi.onStroke((s) => latest.current(s.at)) : undefined), [source])
+  useEffect(() => {
+    if (!outside) return
+    outside.current = (at) => latest.current(at)
+    return () => { outside.current = null }
+  }, [outside])
   useEffect(() => stopAudio, [])
   useKeyDown((e) => {
     if (source !== 'keys' || !running || e.repeat || isTyping(e.target) || !DRUM_OF.has(e.code)) return
@@ -67,8 +83,8 @@ export function TimingSetup({ source, delay, onChange }: { source: 'kit' | 'pian
     }
   }
   return (
-    <div role="group" aria-label={{ kit: 'Timing of the kit', piano: 'Timing of the keyboard', keys: 'Timing of keys and pads' }[source]}>
-      <p>{{ kit: 'Hit your snare on every click', piano: 'Press any one key on every click', keys: 'Press F, or tap the pad, on every click' }[source]}, after four clicks to get ready. It takes about 15 seconds.</p>
+    <div role="group" aria-label={{ kit: 'Timing of the kit', piano: 'Timing of the keyboard', strings: 'Timing of what is heard', keys: 'Timing of keys and pads' }[source]}>
+      <p>{{ kit: 'Hit your snare on every click', piano: 'Press any one key on every click', strings: 'Play any one note on every click', keys: 'Press F, or tap the pad, on every click' }[source]}, after four clicks to get ready. It takes about 15 seconds.</p>
       <div className="row">
         {running ? <button onClick={() => { stopAudio(); setRunning(false) }}>Stop</button> : <button className="primary" onClick={() => void start()}>Measure the delay</button>}
         {running && source === 'keys' && <button className="tap" onPointerDown={(e) => { e.preventDefault(); stroke(e.timeStamp) }}>Tap here</button>}

@@ -60,6 +60,25 @@ export async function audioInputs(): Promise<AudioInput[]> {
 /** Changes that make speech clearer would ruin the sound of a guitar. */
 const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } }
 
+/** Passes on all of the sound without gaps, however busy the screen is */
+const TAP = `registerProcessor('tap', class extends AudioWorkletProcessor {
+  constructor() { super(); this.sound = new Float32Array(1024); this.filled = 0 }
+  process([input]) {
+    const [first, second] = input
+    if (!first) return true
+    for (let i = 0; i < first.length; i++) this.sound[this.filled + i] = second ? (first[i] + second[i]) / 2 : first[i]
+    this.filled += first.length
+    if (this.filled >= this.sound.length) {
+      this.port.postMessage({ sound: this.sound, end: currentFrame + first.length })
+      this.sound = new Float32Array(1024)
+      this.filled = 0
+    }
+    return true
+  }
+})`
+/** The clocks of the sound and of the app are compared over this many pieces of sound, about ten seconds. */
+const CLOCK_PIECES = 480
+
 export class Recorder {
   private open: Promise<Open> | undefined
   private wanted: string | undefined
@@ -157,6 +176,41 @@ export class Recorder {
     const samples = new Float32Array(pitch.fftSize)
     pitch.getFloatTimeDomainData(samples)
     return { samples, rate: context.sampleRate }
+  }
+
+  /**
+   * Hands over all the sound of the open input, piece by piece. `start` is the performance.now() at which a piece began.
+   * Returns a function that ends it.
+   */
+  tap(onSound: (samples: Float32Array, rate: number, start: number) => void, onFail: (e: unknown) => void): () => void {
+    const from = this.ready
+    if (!from) return () => undefined
+    const { context } = from
+    let node: AudioWorkletNode | undefined
+    let source: MediaStreamAudioSourceNode | undefined
+    let ended = false
+    const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }))
+    context.audioWorklet.addModule(url).then(() => {
+      if (ended || context.state === 'closed') return
+      node = new AudioWorkletNode(context, 'tap', { numberOfOutputs: 0 })
+      const offsets: number[] = []
+      node.port.onmessage = ({ data }: MessageEvent<{ sound: Float32Array; end: number }>) => {
+        const { sound, end } = data
+        const rate = context.sampleRate
+        // A piece can be handed over late but never early, so the earliest tells the time best.
+        offsets.push(performance.now() - (end / rate) * 1000)
+        if (offsets.length > CLOCK_PIECES) offsets.shift()
+        onSound(sound, rate, Math.min(...offsets) + ((end - sound.length) / rate) * 1000)
+      }
+      source = context.createMediaStreamSource(from.stream)
+      source.connect(node)
+    }).catch((e: unknown) => { if (!ended) onFail(e) }).finally(() => URL.revokeObjectURL(url))
+    return () => {
+      ended = true
+      if (node) node.port.onmessage = null
+      source?.disconnect()
+      node?.port.close()
+    }
   }
 
   /** Notes that a time through begins, or began at an earlier performance.now(). Harmless when nothing is recorded. */

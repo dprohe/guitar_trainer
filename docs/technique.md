@@ -76,6 +76,30 @@ the whole hand moves over by one string.
 
 Press **?** for how a pattern works and to hear it. The [guide](guide.md) explains all of them.
 
+(listening)=
+## Letting the app listen to your guitar or bass
+
+The app can hear a guitar or bass and check your notes and timing, in exercises with one note at a time.
+
+1. Connect your amplifier or audio interface with a USB cable, or use a microphone together with headphones. Without them, the app also hears itself.
+2. Open **Listening** in Technique and tick **Listen to my guitar** or **Listen to my bass**. Choose your input under **Listen to**.
+3. Play a few single notes to see whether the right ones appear.
+4. Press **Measure the delay** and play one note on every click. The app then allows for the time the sound takes to arrive.
+
+**Check my playing** under each exercise then shows how early or late each note was. After each time through, it shows how many notes you hit, how late you
+were on average, and how steady you were. **What stands out** compares downstrokes with upstrokes, and index with middle finger on bass.
+The app cannot hear how you pick, so this only holds if you play it as written.
+
+Tick **Score me automatically** to get a score each time through, by the same rules as [on drums](#drum-scores).
+
+- **Let go of each note** before the next. Strings that keep ringing make it harder to hear the new note.
+- **Clean sounds** work better than distortion, delay and reverb. Some amplifiers offer two inputs over USB, one with the effects and one with the plain
+  sound of the guitar, for example **Primary** and **Secondary**. Choose the plain one under **Listen to**, and play with any sound you like. It does not
+  matter if it is quiet.
+- **Faint extra sounds**, such as an echo or a finger landing on the next fret, are not counted as mistakes.
+- **An octave too high or low** still counts, because strong overtones can sound like one.
+- **Chords**, strumming, chord changes and fingerpicking are not checked. The panel does not appear there.
+
 ## Metronome
 
 **Metronome**, near the end of the list, is a metronome on its own, with tap tempo, beats per bar and clicks per beat.

@@ -33,33 +33,45 @@ const newPass = (): Pass => ({ times: new Map(), force: new Map(), extra: 0 })
 export class TimingJudge<Note extends Written> {
   private readonly passes = new Map<number, Pass>()
 
-  constructor(readonly notes: readonly Note[], private readonly length: number) {}
+  /** With `closest`, a second stroke on the same note takes the place of the first if it is closer to the beat. */
+  constructor(readonly notes: readonly Note[], private readonly length: number, private readonly closest = false) {}
 
   /**
    * `beat` is counted from the first beat of the pattern, and is negative during a count-in. `fits` says which notes the stroke
    * can be meant for. Returns how many milliseconds late it was, or null if it fits none.
    */
   strike(pass: number, beat: number, fits: (note: Note) => boolean, tempo: number, force?: number): number | null {
-    const seconds = 60 / tempo
     let best: { pass: number; index: number; late: number } | undefined
-    // The first note can be played early, in the pass before, and the last one late, in the pass after.
-    for (const other of [pass - 1, pass, pass + 1]) {
-      if (other < 1) continue
-      this.notes.forEach((note, index) => {
-        if (!fits(note)) return
-        const late = (beat - note.beat - (other - pass) * this.length) * seconds
-        if (Math.abs(late) > WINDOW || (best && Math.abs(best.late) <= Math.abs(late))) return
-        const before = this.passes.get(other)?.times.get(index)
-        // The soft notes of a flam come first, so there the stroke that is closest counts.
-        if (before !== undefined && (!note.grace || Math.abs(before) <= Math.abs(late * 1000))) return
-        best = { pass: other, index, late }
-      })
+    for (const near of this.near(pass, beat, fits, tempo)) {
+      if (best && Math.abs(best.late) <= Math.abs(near.late)) continue
+      const before = this.passes.get(near.pass)?.times.get(near.index)
+      // The soft notes of a flam come first, so there the stroke that is closest counts.
+      if (before !== undefined && (!(this.closest || this.notes[near.index]!.grace) || Math.abs(before) <= Math.abs(near.late * 1000))) continue
+      best = near
     }
     if (!best) return null
     const ms = Math.round(best.late * 1000)
     this.at(best.pass).times.set(best.index, ms)
     if (force) this.at(best.pass).force.set(best.index, force)
     return ms
+  }
+
+  /** Whether a note that fits is written at that time, even if it was played already */
+  isWritten(pass: number, beat: number, fits: (note: Note) => boolean, tempo: number): boolean {
+    return this.near(pass, beat, fits, tempo).length > 0
+  }
+
+  private near(pass: number, beat: number, fits: (note: Note) => boolean, tempo: number) {
+    const found: { pass: number; index: number; late: number }[] = []
+    // The first note can be played early, in the pass before, and the last one late, in the pass after.
+    for (const other of [pass - 1, pass, pass + 1]) {
+      if (other < 1) continue
+      this.notes.forEach((note, index) => {
+        const late = ((beat - note.beat - (other - pass) * this.length) * 60) / tempo
+        if (Math.abs(late) <= WINDOW && fits(note)) found.push({ pass: other, index, late })
+      })
+    }
+    return found
   }
 
   addExtra(pass: number): void {
