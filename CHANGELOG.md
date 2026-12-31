@@ -8,7 +8,7 @@
 - **Call and response**, in Technique for every instrument: hear a short phrase and play or sing it back by ear. It comes again until you have it, and
   phrases get longer as you improve. You choose whether the first note and the key are named.
 - **Metronome that goes silent** for some bars, also in exercises and backing tracks, to find out whether you keep the beat without it. If the app checks
-  your playing, it tells you whether you speed up or slow down.
+  your playing, it tells you whether you speed up or slow down. Automatic scores leave out each time through with a silent bar.
 - **Timing over time,** in Technique: if the app checks your playing, it shows from day to day how even you play, and how your left hand compares with your
   right, upstrokes with downstrokes, or the bass drum with the hi-hat.
 - **Rhythm** quizzes for every instrument, not only for drums: find the rhythm that you hear among written ones, and choose how a written one is counted.

@@ -226,8 +226,12 @@ export function Player({ profileId, pattern, start, session }: Props) {
     coach.rate(score)
     record(coach.settle())
   }, [coach, record])
-  const scorePass = useCallback((passScore: Timing, playedAt: number) => scoreWith(ratePass(passScore), playedAt), [scoreWith])
   const { onBars, barsOf } = dropOut
+  /** Playing without the beat is harder, so it is left to the user to score it. */
+  const scorePass = useCallback((passScore: Timing, playedAt: number, pass: number) => {
+    if (barsOf(pass)?.includes(true)) byHand.current = false
+    else scoreWith(ratePass(passScore), playedAt)
+  }, [scoreWith, barsOf])
   const onChecked = ({ number, tempo: playedAt, bars, notes: played }: CheckedPass) => {
     onBars(number, bars)
     const quiet = barsOf(number)
@@ -305,6 +309,7 @@ export function Player({ profileId, pattern, start, session }: Props) {
       {pads.panel}
       {keysInput.panel}
       {stringPanel}
+      {dropOut.note}
       {dropOut.result}
       <RatingRow keys={keys} disabled={!hasPlayed} pending={pending} recent={recent} coach={coach} onRate={rate} />
       {error && <p role="alert" className="error">{error}</p>}

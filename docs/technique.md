@@ -143,6 +143,7 @@ You find the same choice under **Sound and metronome** in every exercise except 
 plays goes silent, not only the clicks, and the line that moves along the music disappears. In backing tracks the chords stay marked, so that you know where you are.
 
 If the app [checks your playing](#listening), on any instrument, it also tells you how your timing in the silent bars differs from the bars with clicks.
+**Score me automatically** leaves out each time through that has a silent bar, so the tempo does not go down because of it. You can still score those yourself.
 
 (tuner)=
 ## Tuner

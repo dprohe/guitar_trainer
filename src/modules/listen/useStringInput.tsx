@@ -17,9 +17,9 @@ export const THINKING = 250
 
 /**
  * Listens to a guitar or bass while a pattern plays, and tells how close that was.
- * `onPass` hears how each time through went, and at which tempo it was played.
+ * `onPass` hears how each time through went, at which tempo it was played, and its number.
  */
-export function useStringInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number) => void, onChecked?: (pass: CheckedPass) => void) {
+export function useStringInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number, pass: number) => void, onChecked?: (pass: CheckedPass) => void) {
   const possible = useMemo(() => !pattern.drums && !pattern.piano && !pattern.voice && canListen(pattern), [pattern])
   const instrument = neckOf(pattern) === GUITAR ? 'guitar' as const : 'bass' as const
   const { settings, change } = useListening(possible)
@@ -38,7 +38,7 @@ export function useStringInput(pattern: Pattern, playing: boolean, position: () 
       notes: judge.current.played(pass).map((p) => ({ beat: p.note.beat, late: p.late, groups: stringGroups(p.note.note) })) })
     setScore(result)
     setFound(stringHabits(Array.from({ length: Math.min(LATEST, pass) }, (_, i) => judge.current.played(pass - i)).flat()))
-    if (scoring) onPass(result, tempo)
+    if (scoring) onPass(result, tempo, pass)
   })
   const { ready, status } = useStrings(active, instrument, (note, at) => {
     const now = playing ? position() : null

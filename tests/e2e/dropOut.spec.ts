@@ -28,6 +28,7 @@ test('the metronome goes silent for some bars, and the playing in them is compar
   await button('Rock and pop').click()
   await button('Basic rock beat').click()
   await page.getByLabel(/Play the drums with keys/).check()
+  await page.getByLabel('Score me automatically').check()
   await page.getByLabel('Go silent for some bars').check()
   await expect(page.getByLabel('Heard', { exact: false })).toHaveValue('1')
   await page.evaluate(() => {
@@ -48,6 +49,8 @@ test('the metronome goes silent for some bars, and the playing in them is compar
   const result = page.getByTestId('silence-result')
   await expect(result).toContainText('you slow down', { timeout: 25_000 })
   console.log(await result.innerText())
+  // Every other bar is silent, and those are not scored.
+  await expect(page.getByTestId('recent')).toHaveText(/^This session: \d+( ·|$)/)
   await page.screenshot({ path: info.outputPath('exercise.png'), fullPage: true })
   await button('Stop (Space)').click()
   expect(errors).toEqual([])

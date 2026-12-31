@@ -16,9 +16,9 @@ import { useKeyboardSettings, useKeyPresses } from './usePianoKeyboard'
 
 /**
  * Lets a piano pattern be played on a connected keyboard, and tells how close that was.
- * `onPass` hears how each time through went, and at which tempo it was played.
+ * `onPass` hears how each time through went, at which tempo it was played, and its number.
  */
-export function usePianoInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number) => void, onChecked?: (pass: CheckedPass) => void) {
+export function usePianoInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number, pass: number) => void, onChecked?: (pass: CheckedPass) => void) {
   const { piano } = pattern
   const { settings, change } = useKeyboardSettings(!!piano)
   const [hands, setHands] = useState<Hand | 'both'>('both')
@@ -40,7 +40,7 @@ export function usePianoInput(pattern: Pattern, playing: boolean, position: () =
       notes: judge.current!.played(pass).map((p) => ({ beat: p.note.beat, late: p.late, groups: pianoGroups(p.note) })) })
     setScore(result)
     setFound(pianoHabits(Array.from({ length: Math.min(LATEST, pass) }, (_, i) => judge.current!.played(pass - i)).flat()))
-    if (scoring) onPass(result, tempo)
+    if (scoring) onPass(result, tempo, pass)
   })
 
   useKeyPresses({ ...settings, on: active }, ({ note, velocity, at }) => {

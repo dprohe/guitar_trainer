@@ -48,9 +48,9 @@ export function HabitTable({ found, first, note }: { found: Habits; first: strin
 
 /**
  * Lets a drum pattern be played on an electronic kit, with keys or by tapping, and tells how close that was.
- * `onPass` hears how each time through went, and at which tempo it was played.
+ * `onPass` hears how each time through went, at which tempo it was played, and its number.
  */
-export function useDrumPads(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: PassScore, tempo: number) => void, onChecked?: (pass: CheckedPass) => void) {
+export function useDrumPads(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: PassScore, tempo: number, pass: number) => void, onChecked?: (pass: CheckedPass) => void) {
   const { key } = useDrumKey()
   const keyboard = useKeyboard()
   const { drums } = pattern
@@ -83,7 +83,7 @@ export function useDrumPads(pattern: Pattern, playing: boolean, position: () => 
       notes: judge.current!.played(pass).map((p) => ({ beat: p.hit.beat, late: p.late, groups: drumGroups(p.hit) })) })
     setScore(result)
     setFound(habits(Array.from({ length: Math.min(LATEST, pass) }, (_, i) => judge.current!.played(pass - i)).flat()))
-    if (scoring) onPass(result, tempo)
+    if (scoring) onPass(result, tempo, pass)
   })
 
   const strike = useCallback((can: readonly DrumKind[], at: number, delay: number, force?: number) => {

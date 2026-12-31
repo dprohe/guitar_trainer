@@ -86,6 +86,7 @@ export function useDropOut(profileId: string, beatsPerBar: number, playing: bool
     </>
   )
   return { on, silent, apply, shownPosition, onBars, barsOf, choice,
+    note: on ? <p className="hint">Each time through with a silent bar is left out of automatic scores. You can still score it yourself.</p> : null,
     status: silent ? <strong data-testid="silent">Silent: keep the beat</strong> : null,
     result: on && result ? <p data-testid="silence-result">{result}</p> : null }
 }
