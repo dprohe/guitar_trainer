@@ -62,6 +62,18 @@ The fingerings are common ones, but books differ. Use another if it suits your h
 Your score works as in the rest of [Technique](technique.md): rate yourself from 1 to 10, or let the app do it if you
 [connect a keyboard](#piano-keyboard).
 
+(piano-patterns)=
+## Your own patterns
+
+Open **Your patterns** in Technique and press **New pattern**. There is a row for each key and a column for each step.
+
+1. Choose the **Key**, which decides the key signature and whether a black key is written as a sharp or a flat.
+2. Choose a **Hand**, a **Length** and, if you like, a **Finger**.
+3. Press where the note begins. Press again to take it away, or choose something else first to change it.
+
+Notes that begin together in one hand are a chord, and last equally long. A note ends at the latest when the same hand plays again or the bar ends, so ties cannot
+be written. **Grid** offers triplets and sixteenth notes.
+
 (piano-keyboard)=
 ## Connecting a keyboard
 
@@ -82,14 +94,12 @@ finger you use, so this only holds if you use the written ones. How long you hol
 
 Tick **Score me automatically** to get a score each time through, by the same rules as [on drums](#drum-scores).
 
+The pedal is not checked, since the exercises do not say where to use it. Play it as you like.
+
 ## Playing along
 
 - **Backing tracks** show the notes to improvise with on keys. Those of the current chord are dark blue.
 - **Tabs and sheet music** open with the piano part, if the file has one.
-
-## What is not there yet
-
-You cannot write your own piano patterns yet, apart from chord progressions. The pedal is not checked.
 
 ## What is shared
 

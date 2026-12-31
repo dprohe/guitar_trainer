@@ -13,7 +13,7 @@ export interface VoicePart {
 
 const BAR = 4
 const MAJOR = [0, 2, 4, 5, 7, 9, 11]
-const CHORDS = { major: [0, 4, 7], minor: [0, 3, 7], dim: [0, 3, 6] } as const
+export const CHORDS = { major: [0, 4, 7], minor: [0, 3, 7], dim: [0, 3, 6] } as const
 
 /** Reads steps of the major scale: "b3" is a half step lower, 8 is an octave up, 0 is the step below 1, and "1:2" lasts two beats. */
 export function parseSteps(text: string, usual: number): VoicePart['notes'] {

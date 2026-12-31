@@ -21,6 +21,7 @@ with **Continue**, which lists what you practiced last. **Progress** lists every
 - **Fingerpicking:** see [below](#fingerpicking).
 - **Warm-ups**, **Spider**, **Diagonal spider**, **Alternate picking** and **Hammer-ons and pull-offs:** ready-made exercises.
 - **Your patterns:** press **New pattern** and type frets into a grid. `h7` is a hammer-on and `p5` a pull-off.
+  [Drums](drums.md), [piano](#piano-patterns) and [voice](voice.md) have grids of their own.
 
 CAGED shapes are named after the major scale with the same notes. Some books name minor shapes after the minor chord
 instead.

@@ -308,6 +308,14 @@ svg.drum-sign { flex: none; width: 31px; height: 62px; }
 textarea { width: 100%; font: 0.8rem monospace; color: inherit; background: var(--surface); }
 .drum-step { width: 34px; height: 30px; min-height: 0; padding: 0; border-radius: 3px; font-size: 0.8rem; }
 .drum-step.on { background: #2370cd; color: #fff; }
+.note-grid { gap: 1px 0; }
+.note-grid .string-name { height: 24px; line-height: 24px; display: block; }
+.note-grid .drum-step { height: 24px; border-radius: 0; }
+.note-grid .dark { background: color-mix(in srgb, var(--muted) 22%, var(--surface)); }
+.note-grid .drum-step.on { background: #2370cd; }
+.note-grid .drum-step.held { background: color-mix(in srgb, #2370cd 55%, var(--surface)); border-left-color: transparent; }
+.note-grid .drum-step.on.left-hand { background: #b85a00; }
+.note-grid .drum-step.held.left-hand { background: color-mix(in srgb, #b85a00 55%, var(--surface)); }
 
 /* Phones and small windows. The query is repeated in device.ts. */
 @media (max-width: 700px), (max-height: 499px) {

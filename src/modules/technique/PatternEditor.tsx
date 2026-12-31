@@ -8,6 +8,7 @@ import { NECKS } from '../../core/theory/fretboard'
 import { useBack } from '../../ui/back'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
+import { NoteGrid } from './NoteGrid'
 
 interface Props {
   start: CustomPattern
@@ -26,6 +27,7 @@ const numbers = (from: number, to: number) => Array.from({ length: to - from + 1
 
 export function PatternEditor({ start, isNew, onDone }: Props) {
   const instrument = instrumentOf(start)
+  const onNotes = instrument === 'piano' || instrument === 'voice'
   const neck = hasStrings(instrument) ? NECKS[instrument] : undefined
   const { key: drumKey } = useDrumKey()
   const [draft, setDraft] = useState(start)
@@ -69,18 +71,19 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
       <div className="fields">
         <label>Name<input value={draft.name} maxLength={80} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
         {select('Bars', draft.bars, numbers(1, 8), (bars) => setDraft({ ...draft, bars }))}
-        {select('Beats per bar', draft.beatsPerBar, numbers(2, 7), (beatsPerBar) => setDraft({ ...draft, beatsPerBar }))}
+        {instrument !== 'voice' && select('Beats per bar', draft.beatsPerBar, numbers(2, 7), (beatsPerBar) => setDraft({ ...draft, beatsPerBar }))}
         <label>Grid
           <select aria-label="Grid" value={draft.stepsPerBeat} onChange={(e) => setDraft(changeSteps(draft, Number(e.target.value)))}>
             {SUBDIVISIONS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
       </div>
-      {!neck && <p className="hint">Press a step for a note (●), again for an accent (&gt;), again for a ghost note, and once more to clear it.
+      {onNotes && <NoteGrid draft={draft} onChange={(next) => { setError(''); setDraft(next) }} onKey={onKey} />}
+      {!neck && !onNotes && <p className="hint">Press a step for a note (●), again for an accent (&gt;), again for a ghost note, and once more to clear it.
         Arrow keys move between steps. To see other drums here, open <strong>Drum key</strong> in Technique.</p>}
       {neck && <p className="hint">Type a fret in each box, or leave it empty. Use h7 for a hammer-on and p5 for a pull-off.
         Arrow keys move between boxes. Each note rings until the next one. A coarser grid drops notes that no longer fit.</p>}
-      <div className="scroll">
+      {!onNotes && <div className="scroll">
         <div className="grid-editor" style={{ gridTemplateColumns: `${neck ? '4.5rem' : '9.5rem'} repeat(${steps.length}, 34px)` }}>
           <span className="string-name" />
           {steps.map((s) => <span key={s} className="fret-number">
@@ -107,7 +110,7 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
             }),
           ])}
         </div>
-      </div>
+      </div>}
       {error && <p role="alert" className="error">{error}</p>}
       <div className="row">
         <button className="primary" onClick={() => void run(() => repository.savePattern(draft))}>Save</button>

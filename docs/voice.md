@@ -108,6 +108,12 @@ Without headphones, leave **Play the notes while I sing** off, or the microphone
 Score yourself as in the [other exercises](technique.md), or tick **Score me automatically**. A round with every note in tune gets a 9 or 10,
 and anything less at most an 8. The tempo then goes up by itself after enough good rounds. A whole round in another octave is fine.
 
+### Your own patterns
+
+Open **Your patterns** in Technique and press **New pattern**. The rows are counted like the steps of a scale: **1** is the key note, **b3** is a half step below
+**3**, and **8** is the octave. Choose a **Length** and press where the note begins; press again to take it away. Leave a gap where you want to breathe. The app
+moves the pattern to fit your range, as it does with the others.
+
 (voice-recordings)=
 ## Hear and see what you sang
 
@@ -137,7 +143,3 @@ The app does not listen while it plays the note. A quiet room helps, and so does
 | Reading | In place of Fretboard: name intervals, keys and chords from the staff |
 | Technique | Everything you sing: notes, intervals, harmonies, melodies at sight, warm-ups and scales |
 | Songs, Licks, Improv | What you have [marked for voice](songs.md#instruments), with scores and speeds of their own. You rate yourself. |
-
-## What is not there yet
-
-Patterns of your own, and recordings in the exercises that ask questions, such as **Sing the harmony**.

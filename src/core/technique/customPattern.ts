@@ -4,6 +4,11 @@ import { fingerstyle } from './fingerstyle'
 import { DRUM_KINDS } from './drumKey'
 import type { Hit } from './drums'
 import type { Pattern, TabNote } from './patterns'
+import { fifthsOf, pianoPattern } from './piano'
+import { pianoNotes, timedNotes } from './noteGrid'
+import { rootName } from './pianoScales'
+import { parseNote } from '../theory/notes'
+import { CHORDS } from '../voice/patterns'
 
 /** A pattern written by the user, as a grid of steps. */
 export interface CustomPattern extends ForInstrument {
@@ -12,8 +17,12 @@ export interface CustomPattern extends ForInstrument {
   beatsPerBar: number
   bars: number
   stepsPerBeat: number
-  /** For drums, "snare/step" to x, X for an accent or g for a ghost note. Otherwise "string/step" to a fret, with h or p in front for hammer-ons and pull-offs, e.g. "h7" */
+  /** For drums, "snare/step" to x, X for an accent or g for a ghost note. Otherwise "string/step" to a fret, with h or p in front for hammer-ons and pull-offs, e.g. "h7". For piano and voice see noteGrid.ts. */
   cells: Record<string, string>
+  /** The key of a piano pattern; C if missing */
+  root?: string
+  /** The key, or for a voice the chord that gives the key, is minor */
+  minor?: boolean
   updatedAt: number
   /** Kept as a marker so that a later sync does not bring the pattern back */
   deleted?: boolean
@@ -44,7 +53,26 @@ function customDrums(c: CustomPattern): Pattern {
   }
 }
 
+/** Sharps in the key signature of a piano pattern; flats are negative */
+export const keyFifths = ({ root = 'C', minor = false }: CustomPattern) => fifthsOf(parseNote(rootName(root, minor)), minor)
+
+function onGrid(c: CustomPattern): Pattern {
+  const [id, name] = [customId(c.id), c.name.trim()]
+  if (!name) throw new Error('Give the pattern a name.')
+  const notes = timedNotes(c)
+  if (notes.length === 0) throw new Error('Add at least one note.')
+  if (c.instrument === 'piano') {
+    const fifths = keyFifths(c)
+    return { ...pianoPattern(id, name, pianoNotes(c, fifths), { fifths, beatsPerBar: c.beatsPerBar }), bars: c.bars }
+  }
+  return {
+    id, name, beatsPerBar: c.beatsPerBar, bars: c.bars, notes: [], defaultTempo: 60,
+    voice: { notes: notes.map(({ beat, duration, row }) => ({ beat, duration, step: row })), chord: CHORDS[c.minor ? 'minor' : 'major'] },
+  }
+}
+
 export function customToPattern(c: CustomPattern): Pattern {
+  if (c.instrument === 'piano' || c.instrument === 'voice') return onGrid(c)
   if (c.instrument === 'drums') {
     if (!c.name.trim()) throw new Error('Give the pattern a name.')
     return customDrums(c)

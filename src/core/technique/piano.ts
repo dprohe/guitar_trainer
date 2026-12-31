@@ -32,7 +32,8 @@ export const pianoEvents = (part: PianoPart): NoteEvent[] => part.notes.map(({ b
   beat, duration, midi: toMidi(note), ...(hand === 'L' ? { part: 'left' as const } : {}),
 }))
 
-const LENGTHS: Record<string, number> = {
+/** Lengths in beats: 4 is a quarter note, a dot makes it half as long again, and t stands for triplets */
+export const LENGTHS: Readonly<Record<string, number>> = {
   '1': 4, '2.': 3, '2': 2, '4.': 1.5, '4': 1, '8.': 0.75, '8': 0.5, '16': 0.25, '8t': 1 / 3, '4t': 2 / 3,
 }
 /**
@@ -86,6 +87,8 @@ const SHARPS = [3, 0, 4, 1, 5, 2, 6]
 /** Letters that the key signature changes, in the order they are written */
 export const signature = (fifths: number) => (fifths >= 0 ? SHARPS.slice(0, fifths) : [...SHARPS].reverse().slice(0, -fifths))
 
+/** Whether this many beats end at a third of a beat, and not at a whole one */
+const inThirds = (beats: number) => Math.abs(beats - Math.round(beats)) > 1e-6 && Math.abs(beats * 3 - Math.round(beats * 3)) < 1e-6
 function restsBetween(from: number, to: number, beatsPerBar: number): Figure[] {
   const rests: Figure[] = []
   for (let at = from; to - at > 1e-6;) {
@@ -96,7 +99,7 @@ function restsBetween(from: number, to: number, beatsPerBar: number): Figure[] {
     const longest = whole ? (left >= 2 - 1e-6 && Math.round(at) % 2 === 0 ? 2 : 1) : inBeat
     const fits = FIGURES.filter((f) => !f.dotted && f.duration <= Math.min(longest, left) + 1e-6
       // A beat is written in twos or in threes, but not in both.
-      && (!f.triplet || Math.abs((left % 1) * 3 - Math.round((left % 1) * 3)) < 1e-6 || Math.abs(inBeat * 3 - Math.round(inBeat * 3)) < 1e-6))
+      && (!f.triplet || inThirds(left) || inThirds(inBeat)))
       .sort((a, b) => b.duration - a.duration)
     const exact = fits.find((f) => Math.abs(f.duration - Math.min(longest, left)) < 1e-6) ?? fits[0]
     if (!exact) throw new Error(`No rest is ${left} beats long`)

@@ -33,9 +33,11 @@ const DRUM_SECTIONS: typeof PATTERN_SECTIONS = [
   ...DRUM_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
 ]
 const PIANO_SECTIONS: typeof PATTERN_SECTIONS = [
-  { id: 'scales', title: 'Scales' }, { id: 'chords', title: 'Chords and arpeggios' }, { id: 'progressions', title: 'Chord progressions' }, ...PIANO_EXERCISES.map((g) => ({ id: g.title, title: g.title })),
+  { id: 'scales', title: 'Scales' }, { id: 'chords', title: 'Chords and arpeggios' }, { id: 'progressions', title: 'Chord progressions' }, ...PIANO_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
 ]
-const VOICE_SECTIONS: typeof PATTERN_SECTIONS = VOICE_EXERCISES.map((g) => ({ id: g.title, title: g.title }))
+const VOICE_SECTIONS: typeof PATTERN_SECTIONS = [
+  ...VOICE_EXERCISES.map((g) => ({ id: g.title, title: g.title })), { id: 'custom', title: 'Your patterns' },
+]
 const BY_INSTRUMENT = {
   guitar: { sections: PATTERN_SECTIONS, all: TECHNIQUE_EXERCISES, plain: PLAIN_EXERCISES },
   bass: { sections: BASS_SECTIONS, all: BASS_EXERCISES, plain: BASS_EXERCISES },
