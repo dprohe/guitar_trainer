@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.5.0
+
+The app can now hear your guitar and bass, and checks your playing in songs too.
 
 - **Listening to guitar and bass:** connect your amplifier by USB, or use a microphone with headphones, and open **Listening** in Technique. In exercises with one
   note at a time, **Check my playing** shows wrong and missed notes and your timing, and can score you automatically. In **Songs** and
@@ -19,6 +21,19 @@
 - **Rhythm** quizzes for every instrument, not only for drums: find the rhythm that you hear among written ones, and choose how a written one is counted.
 - **Count-in length:** up to 8 bars of clicks after pressing Play, to get from the computer to your instrument.
   Audio files and videos can wait up to 20 seconds instead.
+
+**If you use both a phone and a computer, update both before you sync.**
+
+**Windows:** download the file ending in `-windows-setup.exe` and install it over the old version. Windows will warn that the
+publisher is unknown, because the installer is not signed: choose **More info**, then **Run anyway**.
+
+**Mac:** download the file ending in `-mac.dmg`, open it, and drag **Guitar Trainer** onto **Applications**. The Mac will refuse to
+open it the first time, because the app is not registered with Apple. Close the message, then open **System Settings > Privacy &
+Security**, scroll down, and choose **Open Anyway**.
+
+**Android:** download the file ending in `-android.apk` on the phone and open it.
+
+Your progress stays. The [user's manual](https://dprohe.github.io/guitar_trainer/) explains the rest.
 
 ## 0.4.0
 
