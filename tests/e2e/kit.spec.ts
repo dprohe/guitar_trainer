@@ -99,9 +99,18 @@ test('an electronic kit can be set up, measured and scored', async ({}, info) =>
   await page.waitForTimeout(4300)
   expect(await count()).toBeLessThanOrEqual(before + 2)
   await expect(page.getByTestId('recent')).toContainText('2')
+  // Less than 20 seconds would not be saved as practice.
+  await page.waitForTimeout(8000)
   await button('Stop (Space)').click()
   await shot('habits')
   console.log(await page.getByTestId('recent').innerText(), '|', await page.getByTestId('pad-score').innerText(), '|', await habits.innerText())
+  // It is there to look back on after leaving the exercise.
+  await button('Back').click()
+  await button('Timing over time').click()
+  const history = page.getByTestId('timing-history')
+  await history.getByRole('combobox').selectOption('Left hand compared with right')
+  await expect(history).toContainText(/Your left hand comes about \d+ ms later than your right hand/)
+  await shot('history')
   expect(errors).toEqual([])
   await app.close()
 })

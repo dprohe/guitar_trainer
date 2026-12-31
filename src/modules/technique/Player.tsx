@@ -5,6 +5,7 @@ import { clampTempo, MAX_TEMPO, MIN_TEMPO, TempoCoach, type AutoTempo, type Sett
 import { parseChordChangeId } from '../../core/technique/chordChanges'
 import { parsePickId } from '../../core/technique/fingerpicking'
 import { rate as ratePass, type Timing } from '../../core/technique/timingJudge'
+import { barGroup, TimingLog } from '../../core/technique/timingHistory'
 import { handsOf, pianoEvents } from '../../core/technique/piano'
 import { neckOf, patternPass, type Pattern } from '../../core/technique/patterns'
 import { parseScalePatternId } from '../../core/technique/scalePatterns'
@@ -14,6 +15,7 @@ import type { VoiceRange } from '../../core/voice/voice'
 import { GUITAR, pitchAt } from '../../core/theory/fretboard'
 import { DrumSounds } from '../../ui/DrumSounds'
 import { Panel } from '../../ui/Panel'
+import { useInstrument } from '../../ui/instrument'
 import { audio, currentAudio, errorText, recorder, repository, stopAudio } from '../../ui/services'
 import { MIN_PLAY_SECONDS } from '../library/usePractice'
 import { AutoTempoSettings } from '../practice/AutoTempoSettings'
@@ -32,6 +34,7 @@ import { DrumKeyEditor } from './DrumKeyEditor'
 import { DrumLegend } from './DrumStaff'
 import { useDropOut } from './useDropOut'
 import { useDrumPads } from './useDrumPads'
+import type { CheckedPass } from './usePasses'
 import { usePianoInput } from './usePianoInput'
 import { PianoKeys } from './PianoKeys'
 import { ScaleNeck } from './ScaleNeck'
@@ -69,6 +72,7 @@ const bassLegend = ({ notes }: Pattern) => [
 ].filter(Boolean).join(' · ')
 
 export function Player({ profileId, pattern, start, session }: Props) {
+  const instrument = useInstrument()
   const [coach] = useState(() => new TempoCoach(start.tempo, start.auto, start.scores))
   const [tempo, setTempo] = useState(start.tempo)
   const [auto, setAuto] = useState(start.auto)
@@ -124,6 +128,8 @@ export function Player({ profileId, pattern, start, session }: Props) {
     setPlaying(false)
     record(coach.settle())
   }, [coach, record])
+  /** For looking back on habits */
+  const [log] = useState(() => new TimingLog())
   /** Counts towards the practice calendar */
   const seconds = useRef(0)
   useEffect(() => {
@@ -132,11 +138,12 @@ export function Player({ profileId, pattern, start, session }: Props) {
     return () => { seconds.current += (performance.now() - from) / 1000 }
   }, [playing])
   useEffect(() => () => {
+    const rows = log.take()
     if (seconds.current >= MIN_PLAY_SECONDS) {
-      repository.addPlay({ profileId, module: 'technique', itemId: pattern.id, seconds: Math.round(seconds.current) }).catch(console.error)
+      repository.addPlay({ profileId, module: 'technique', itemId: pattern.id, seconds: Math.round(seconds.current), ...(rows.length > 0 && { timing: { instrument, rows } }) }).catch(console.error)
     }
     seconds.current = 0
-  }, [profileId, pattern.id])
+  }, [profileId, pattern.id, log, instrument])
   const control = useSession(session, playing, stop)
 
   const play = useCallback(async () => {
@@ -220,9 +227,15 @@ export function Player({ profileId, pattern, start, session }: Props) {
     record(coach.settle())
   }, [coach, record])
   const scorePass = useCallback((passScore: Timing, playedAt: number) => scoreWith(ratePass(passScore), playedAt), [scoreWith])
-  const pads = useDrumPads(pattern, playing, position, scorePass, dropOut.onBars)
-  const keysInput = usePianoInput(pattern, playing, position, scorePass, dropOut.onBars)
-  const stringPanel = useStringInput(pattern, playing, position, scorePass, dropOut.onBars)
+  const { onBars, barsOf } = dropOut
+  const onChecked = ({ number, tempo: playedAt, bars, notes: played }: CheckedPass) => {
+    onBars(number, bars)
+    const quiet = barsOf(number)
+    log.add(playedAt, played.map(({ beat, late, groups }) => ({ late, groups: quiet ? [...groups, barGroup(quiet[Math.floor(beat / pattern.beatsPerBar + 1e-6)] === true)] : groups })))
+  }
+  const pads = useDrumPads(pattern, playing, position, scorePass, onChecked)
+  const keysInput = usePianoInput(pattern, playing, position, scorePass, onChecked)
+  const stringPanel = useStringInput(pattern, playing, position, scorePass, onChecked)
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
     if (pads.onKey(e)) return

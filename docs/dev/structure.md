@@ -63,6 +63,8 @@ Progress is in IndexedDB, the database built into browsers. `src/data/db.ts` lis
 - **Answers and scores are only ever added or deleted, not changed.** That makes combining two devices simple.
 - **Ids must keep their meaning.** Scores, tempos and goals are filed under ids such as
   `pick|P i m a P i m a|4|2|even|1|C:maj:open`. If the same id meant different notes, old scores would be wrong.
+- **Timing is saved as sums,** in the `timing` of a play (`src/core/technique/timingHistory.ts`), so that notes can be added up later in other ways. The
+  names of the groups, such as `hand:L`, must never change meaning.
 - **To add a table or change what is stored,** add a new `this.version(…)` in `db.ts` and leave the earlier ones as they are.
   Older versions of the app cannot open the database after that.
 

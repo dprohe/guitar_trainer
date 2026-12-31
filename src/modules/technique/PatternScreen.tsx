@@ -11,6 +11,7 @@ import { errorText, repository, warmUpRecorder } from '../../ui/services'
 import { GoalPanel } from '../practice/GoalPanel'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
+import { TimingHistory } from '../practice/TimingHistory'
 import { RatingProgress } from '../practice/RatingProgress'
 import { Player, type PlayerStart } from './Player'
 
@@ -72,7 +73,10 @@ export function PatternScreen({ profileId, pattern, onBack, session, picker, sho
         <GoalPanel key={`${view}/${corrected}`} profileId={profileId} module="technique" itemId={pattern.id} unit="BPM"
           suggested={pattern.defaultTempo + 20} limits={{ min: MIN_TEMPO, max: MAX_TEMPO }} />
       )}
-      {view === 'progress' ? <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" onDeleted={() => setCorrected((n) => n + 1)} />
+      {view === 'progress' ? <>
+        <RatingProgress profileId={profileId} module="technique" itemId={pattern.id} unit="BPM" onDeleted={() => setCorrected((n) => n + 1)} />
+        {!pattern.voice && <TimingHistory profileId={profileId} itemId={pattern.id} />}
+      </>
         : start ? <Player profileId={profileId} pattern={playable} start={start} session={session} /> : <p>Loading…</p>}
     </section>
   )

@@ -16,14 +16,16 @@ export interface TrendPoint {
 
 interface Props {
   name: string
-  /** Top of the scale, which starts at 0 */
+  /** Top of the scale */
   max: number
+  /** Bottom of the scale, 0 unless it is given */
+  min?: number
   format: (value: number) => string
   points: TrendPoint[]
 }
 
 /** One value per day. Days are spaced by date, so gaps in practice stay visible. */
-export function TrendChart({ name, max, format, points }: Props) {
+export function TrendChart({ name, max, min = 0, format, points }: Props) {
   const [hover, setHover] = useState<number>()
   const time = (day: string) => new Date(`${day}T12:00:00`).getTime()
   const first = points[0]!
@@ -31,7 +33,7 @@ export function TrendChart({ name, max, format, points }: Props) {
   const span = time(last.day) - time(first.day)
   const x = (day: string) =>
     LEFT + (span === 0 ? 0.5 : (time(day) - time(first.day)) / span) * (W - LEFT - RIGHT)
-  const y = (value: number) => TOP + (1 - value / max) * (H - TOP - BOTTOM)
+  const y = (value: number) => TOP + (1 - (value - min) / (max - min)) * (H - TOP - BOTTOM)
   const active = hover === undefined ? undefined : points[hover]
   const text = (p: TrendPoint) => `${p.day}: ${p.detail}`
 
@@ -49,7 +51,7 @@ export function TrendChart({ name, max, format, points }: Props) {
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name}. Latest: ${text(last)}`}
         onPointerMove={onMove} onPointerLeave={() => setHover(undefined)}>
-        {[0, max / 2, max].map((v) => (
+        {[min, (min + max) / 2, max].map((v) => (
           <g key={v}>
             <line x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} className={v === 0 ? 'axis' : 'gridline'} />
             <text x={LEFT - 8} y={y(v) + 4} textAnchor="end">{format(v)}</text>

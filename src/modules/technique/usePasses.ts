@@ -1,5 +1,10 @@
 import { useEffect, useRef } from 'react'
 import type { PassInfo } from '../../audio/scheduler'
+import type { TimedNote } from '../../core/technique/timingHistory'
+import type { BarTiming } from '../../core/technique/timingJudge'
+
+/** A time through that was checked. Beats are counted from its start. */
+export interface CheckedPass { number: number; tempo: number; bars: BarTiming[]; notes: (TimedNote & { beat: number })[] }
 
 /** Seconds that the last note may come late before a time through is judged */
 const PATIENCE = 0.15

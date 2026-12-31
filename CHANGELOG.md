@@ -9,6 +9,8 @@
   phrases get longer as you improve. You choose whether the first note and the key are named.
 - **Metronome that goes silent** for some bars, also in exercises and backing tracks, to find out whether you keep the beat without it. If the app checks
   your playing, it tells you whether you speed up or slow down.
+- **Timing over time,** in Technique: if the app checks your playing, it shows from day to day how even you play, and how your left hand compares with your
+  right, upstrokes with downstrokes, or the bass drum with the hi-hat.
 - **Count-in length:** up to 8 bars of clicks after pressing Play, to get from the computer to your instrument.
   Audio files and videos can wait up to 20 seconds instead.
 

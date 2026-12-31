@@ -3,11 +3,12 @@ import type { PassInfo } from '../../audio/scheduler'
 import { canListen, judgePattern, stringHabits } from '../../core/listen/stringJudge'
 import type { Habits } from '../../core/technique/drumHabits'
 import { neckOf, type Pattern } from '../../core/technique/patterns'
-import type { BarTiming, Timing } from '../../core/technique/timingJudge'
+import { stringGroups } from '../../core/technique/timingHistory'
+import type { Timing } from '../../core/technique/timingJudge'
 import { GUITAR } from '../../core/theory/fretboard'
 import { keyName } from '../../ui/Keyboard'
 import { HabitTable, inWords, LATEST } from '../technique/useDrumPads'
-import { usePasses } from '../technique/usePasses'
+import { usePasses, type CheckedPass } from '../technique/usePasses'
 import { StringPanel, useStringScoring } from './StringPanel'
 import { useListening, useStrings } from './useStrings'
 
@@ -18,7 +19,7 @@ export const THINKING = 250
  * Listens to a guitar or bass while a pattern plays, and tells how close that was.
  * `onPass` hears how each time through went, and at which tempo it was played.
  */
-export function useStringInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number) => void, onBars?: (pass: number, bars: readonly BarTiming[]) => void) {
+export function useStringInput(pattern: Pattern, playing: boolean, position: () => PassInfo | null, onPass: (score: Timing, tempo: number) => void, onChecked?: (pass: CheckedPass) => void) {
   const possible = useMemo(() => !pattern.drums && !pattern.piano && !pattern.voice && canListen(pattern), [pattern])
   const instrument = neckOf(pattern) === GUITAR ? 'guitar' as const : 'bass' as const
   const { settings, change } = useListening(possible)
@@ -33,7 +34,8 @@ export function useStringInput(pattern: Pattern, playing: boolean, position: () 
   usePasses(active && playing, judge, position, settings.delay + THINKING, () => { judge.current = newJudge() }, (pass, tempo) => {
     const result = judge.current.score(pass)
     if (result.hit === 0) return
-    onBars?.(pass, judge.current.byBar(pass, pattern.beatsPerBar))
+    onChecked?.({ number: pass, tempo, bars: judge.current.byBar(pass, pattern.beatsPerBar),
+      notes: judge.current.played(pass).map((p) => ({ beat: p.note.beat, late: p.late, groups: stringGroups(p.note.note) })) })
     setScore(result)
     setFound(stringHabits(Array.from({ length: Math.min(LATEST, pass) }, (_, i) => judge.current.played(pass - i)).flat()))
     if (scoring) onPass(result, tempo)

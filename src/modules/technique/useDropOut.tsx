@@ -70,6 +70,9 @@ export function useDropOut(profileId: string, beatsPerBar: number, playing: bool
     setResult(describeSilence(timed.current.heard, timed.current.silent))
   }, [])
 
+  /** Whether each bar of a time through was silent, or undefined if this was off */
+  const barsOf = useCallback((number: number) => passes.current.get(number), [])
+
   const choice = (
     <>
       <label><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setResult(null) }} /> Go silent for some bars</label>
@@ -82,7 +85,7 @@ export function useDropOut(profileId: string, beatsPerBar: number, playing: bool
       </>}
     </>
   )
-  return { on, silent, apply, shownPosition, onBars, choice,
+  return { on, silent, apply, shownPosition, onBars, barsOf, choice,
     status: silent ? <strong data-testid="silent">Silent: keep the beat</strong> : null,
     result: on && result ? <p data-testid="silence-result">{result}</p> : null }
 }

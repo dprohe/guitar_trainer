@@ -22,6 +22,23 @@ The time is measured from when the question has been played, and only right answ
 You see the fastest speed you rated each day, and how your scores are spread at each speed and over time. If most scores
 at a speed are 9 or 10, it is time to go faster.
 
+(timing-over-time)=
+## Timing over time
+
+If the app checks your playing in Technique, on any instrument except voice, it saves how early or late your notes came. **Timing over time** in Technique
+shows what became of it from day to day, for all your exercises together. The **Progress** of a single exercise shows the same for that one.
+
+Under **Show** you choose what to look at, depending on your instrument and on what you played:
+
+- **How even I play:** how far your notes lie from their average
+- **Left hand compared with right,** on drums and piano
+- **Upstrokes compared with downstrokes,** or the middle finger with the index finger
+- **Bass drum or snare compared with hi-hat**
+- **Silent bars** compared with those [with clicks](#silent-bars)
+
+Your timing is saved when you leave the exercise, if you played for at least 20 seconds. A day appears once it has enough notes. The comparisons do not depend on the delay you measured, so they stay right
+if you measure it again. Hands and strokes are those that are written, since the app cannot tell which ones you used.
+
 (deleting)=
 ## Correcting mistakes
 

@@ -17,6 +17,7 @@ import { SectionPicker } from '../../ui/SectionPicker'
 import { useInstrument } from '../../ui/instrument'
 import { errorText, repository, stopAudio } from '../../ui/services'
 import { ListenScreen } from '../listen/ListenScreen'
+import { TimingHistory } from '../practice/TimingHistory'
 import { ExerciseScreen } from '../quiz/ExerciseScreen'
 import { RangeScreen } from '../voice/RangeScreen'
 import { Tuner } from '../tuner/Tuner'
@@ -49,6 +50,7 @@ const allSections = (instrument: InstrumentId) => [
   ...(instrument === 'voice' ? [...quizSections(instrument), ...sectionsFor(instrument)] : [...sectionsFor(instrument), ...quizSections(instrument)]),
   ...(instrument === 'voice' ? [{ id: 'range', title: 'Your range' }] : []),
   { id: 'metronome', title: 'Metronome' },
+  ...(instrument !== 'voice' ? [{ id: 'habits', title: 'Timing over time' }] : []),
   ...(hasStrings(instrument) ? [{ id: 'tuner', title: 'Tuner' }, { id: 'listening', title: 'Listening' }] : []),
   ...(instrument === 'drums' ? [{ id: 'drumkey', title: 'Drum key' }, { id: 'kit', title: 'Electronic kit' }] : []),
   ...(instrument === 'piano' ? [{ id: 'keyboard', title: 'Keyboard' }] : []),
@@ -175,7 +177,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
   // Continue goes away when the last score is deleted.
   const current = (sections.find((s) => s.id === section) ?? sections[0]!).id
   const quiz = playedQuizzes(instrument).find((e) => e.id === current)
-  const hasProgress = !quiz && !['range', 'continue', 'metronome', 'tuner', 'listening', 'drumkey', 'kit', 'keyboard'].includes(current)
+  const hasProgress = !quiz && !['range', 'continue', 'metronome', 'habits', 'tuner', 'listening', 'drumkey', 'kit', 'keyboard'].includes(current)
   /** The section whose patterns are there to choose from */
   const choosing = hasProgress && view === 'progress' ? undefined : current
   const exercises = plainExercisesFor(instrument).find((g) => g.title === choosing)
@@ -202,6 +204,7 @@ export function TechniqueScreen({ profileId }: { profileId: string }) {
       {quiz && <ExerciseScreen key={quiz.id} profileId={profileId} exercise={quiz} />}
       {current === 'range' && <RangeScreen profileId={profileId} />}
       {current === 'metronome' && <Metronome profileId={profileId} />}
+      {current === 'habits' && <section><TimingHistory profileId={profileId} /></section>}
       {current === 'tuner' && <Tuner profileId={profileId} />}
       {current === 'listening' && hasStrings(instrument) && <section><ListenScreen instrument={instrument} /></section>}
       {current === 'kit' && <section><KitScreen /></section>}

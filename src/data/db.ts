@@ -3,6 +3,7 @@ import type { Scored } from '../core/stats/stats'
 import type { MediaItem, Setlist } from '../core/library/media'
 import type { CustomPattern } from '../core/technique/customPattern'
 import type { Rated } from '../core/technique/history'
+import type { SavedTiming } from '../core/technique/timingHistory'
 import type { SavedStrum } from '../core/technique/strumming'
 import type { QuizSettings } from '../core/quiz/types'
 import type { SessionRecord } from '../core/session/record'
@@ -67,6 +68,8 @@ export interface Play {
   module?: string
   at: number
   seconds: number
+  /** How exactly it was played, if the app was listening. Missing in older rows. */
+  timing?: SavedTiming
 }
 
 export class TrainerDb extends Dexie {
