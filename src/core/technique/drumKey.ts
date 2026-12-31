@@ -56,11 +56,17 @@ export function lineName(line: number): string {
   return steps % 2 === 0 ? `Extra line ${ledger} ${side}` : `${above ? 'Above' : 'Below'} extra line ${ledger} ${side}`
 }
 
-/** Drums that would look the same. An open hi-hat has a circle above it, so it may share a place with the closed one. */
+/** An open hi-hat has a circle above it, unless its notehead already has one. */
+const hasCircleAbove = (drum: DrumKind, head: Head) => drum === 'open' && head !== 'circle'
+export const circleAbove = (key: DrumKey, drum: DrumKind) => hasCircleAbove(drum, placeOf(key, drum).head)
+/** Such as "Cross", or "Cross, circle above" for an open hi-hat */
+export const headName = (drum: DrumKind, head: Head) => `${HEADS.find((h) => h.id === head)!.name}${hasCircleAbove(drum, head) ? ', circle above' : ''}`
+
+/** Drums that would look the same. With a circle above it, an open hi-hat may share a place with the closed one. */
 export function sameLooking(key: DrumKey): DrumKind[][] {
   const seen = new Map<string, DrumKind[]>()
   for (const { id } of DRUM_KINDS) {
-    if (!inKit(key, id) || id === 'open') continue
+    if (!inKit(key, id) || circleAbove(key, id)) continue
     const { line, head } = placeOf(key, id)
     seen.set(`${line}/${head}`, [...(seen.get(`${line}/${head}`) ?? []), id])
   }

@@ -1,30 +1,35 @@
+import { weakBars, type WeakBar } from '../listen/songNotes'
 import { toMidi } from '../theory/notes'
 import { apart, ENOUGH, group, lessEven, type Group, type Habits } from './drumHabits'
 import type { Finger, Hand, KeyNote, PianoPart } from './piano'
 import { TimingJudge, type BarTiming, type Timing } from './timingJudge'
 
-interface Expected { beat: number; midi: number; hand: Hand; finger?: Finger }
+/** A key to press. `bar` is known in a song. */
+export interface Expected { beat: number; midi: number; hand: Hand; finger?: Finger; bar?: number }
 export interface PlayedKey { note: Expected; late: number; force?: number }
 
 /** Both hands can have the same key, which is only pressed once. */
-const once = (notes: readonly KeyNote[]): Expected[] => {
+const once = (notes: readonly Expected[]): Expected[] => {
   const found = new Map<string, Expected>()
-  for (const { beat, note, hand, finger } of notes) {
-    const id = `${beat}/${toMidi(note)}`
-    if (!found.has(id)) found.set(id, { beat, midi: toMidi(note), hand, ...(finger && { finger }) })
+  for (const note of notes) {
+    const id = `${note.beat}/${note.midi}`
+    if (!found.has(id)) found.set(id, note)
   }
   return [...found.values()]
 }
+
+const keyOf = ({ beat, note, hand, finger }: KeyNote): Expected => ({ beat, midi: toMidi(note), hand, ...(finger && { finger }) })
 
 /** Compares the keys that are pressed with a part that repeats, or with one hand of it */
 export class PianoJudge {
   private readonly judge: TimingJudge<Expected>
   private readonly others: TimingJudge<Expected>
 
-  constructor(part: PianoPart, length: number, hands: Hand | 'both' = 'both') {
-    const mine = (n: KeyNote) => hands === 'both' || n.hand === hands
-    this.judge = new TimingJudge(once(part.notes.filter(mine)), length)
-    this.others = new TimingJudge(once(part.notes.filter((n) => !mine(n))), length)
+  constructor(part: PianoPart | readonly Expected[], length: number, hands: Hand | 'both' = 'both') {
+    const notes = 'notes' in part ? part.notes.map(keyOf) : part
+    const mine = (n: Expected) => hands === 'both' || n.hand === hands
+    this.judge = new TimingJudge(once(notes.filter(mine)), length)
+    this.others = new TimingJudge(once(notes.filter((n) => !mine(n))), length)
   }
 
   /** Milliseconds late, 'extra' if this key is not written there, or null if it does not count: in a count-in, or for the other hand */
@@ -35,6 +40,10 @@ export class PianoJudge {
     if (beat < 0 || this.others.strike(pass, beat, fits, tempo) !== null) return null
     this.judge.addExtra(pass)
     return 'extra'
+  }
+
+  weakBars(passes: readonly number[]): WeakBar[] {
+    return weakBars(this.judge.notes, (pass) => this.played(pass).map((p) => p.note), passes)
   }
 
   score(pass: number): Timing {

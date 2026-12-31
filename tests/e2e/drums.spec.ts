@@ -50,6 +50,8 @@ test('drums have a staff, a key that can be changed, pads and rhythm quizzes', a
   await page.getByText('Change where drums are written').click()
   await page.getByLabel('Place of Crash cymbal').selectOption('Line 5')
   await expect(page.getByRole('alert')).toContainText('Crash cymbal and Ride cymbal look the same')
+  await expect(page.getByLabel('Notehead of Open hi-hat').locator('option')).toHaveText(['Round, circle above', 'Cross, circle above', 'Cross in a circle', 'Diamond, circle above', 'Triangle, circle above'])
+  await expect(page.getByLabel('Notehead of Closed hi-hat').locator('option:checked')).toHaveText('Cross')
   await page.getByLabel('Notehead of Crash cymbal').selectOption('Triangle')
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(Number(await crash.getAttribute('y'))).not.toBe(before)

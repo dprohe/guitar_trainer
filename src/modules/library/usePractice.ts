@@ -121,9 +121,13 @@ export const ratingOf = ({ keys, hasPlayed, pending, coach, rate }: Practice, pl
   ({ keys, disabled: !hasPlayed, pending, coach, onRate: (score: number) => rate(score, playing) })
 
 /** Space plays and pauses; the rating keys rate. */
-export function usePracticeKeys({ keys, rate }: Practice, playing: boolean, toggle: () => void) {
+export function usePracticeKeys({ keys, rate }: Practice, playing: boolean, toggle: () => void, first?: (e: KeyboardEvent) => boolean) {
   useKeyDown((e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || isTyping(e.target)) return
+    if (first?.(e)) {
+      e.preventDefault()
+      return
+    }
     const score = keys[e.code]
     if (e.code === 'Space') toggle()
     else if (score !== undefined) rate(score, playing)

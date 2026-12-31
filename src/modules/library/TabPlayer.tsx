@@ -1,6 +1,6 @@
 import type { AlphaTabApi, model } from '@coderline/alphatab'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { INSTRUMENTS, type InstrumentId } from '../../core/instrument'
+import { choiceKey, hasStrings, INSTRUMENTS, type InstrumentId } from '../../core/instrument'
 import { isFor, parseBars, trackOf, withTrack, type BarRange } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { CountInLength, Countdown, countInBars } from '../../ui/countIn'
@@ -17,12 +17,16 @@ import { LinkedFile } from './LinkedFile'
 import type { PlayerProps } from './MediaPlayer'
 import { PracticePanel } from './PracticePanel'
 import { useDrumKey } from '../../ui/drumKey'
-import { applyDrumKey, bestTrack, loadAlphaTab, loadScore, trackName } from './tabFile'
+import { applyDrumKey, bestTrack, isTab, loadAlphaTab, loadScore, trackName } from './tabFile'
 import { ratingOf, usePractice, usePracticeKeys } from './usePractice'
 import { VolumeSlider } from './VolumeSlider'
 
 type CountIn = 'every' | 'start' | 'never'
 type Notation = 'tab' | 'both' | 'notes'
+/** Whether drums are written as in the user's drum key or as in the file */
+type DrumsAs = 'key' | 'file'
+/** Tab says nothing to a pianist or singer, so their choice is kept apart. */
+const notationKey = (instrument: InstrumentId) => (hasStrings(instrument) ? 'tabNotation' : choiceKey(instrument, 'tabNotation'))
 interface Mix { mute: number[]; solo: number[] }
 
 /**
@@ -63,6 +67,8 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const [renders, setRenders] = useState(0)
   const [track, setTrack] = useState(trackOf(item, instrument))
   const [notation, setNotation] = useState<Notation>()
+  const [drumsAs, setDrumsAs] = useState<DrumsAs>('key')
+  const library = useRef<Awaited<ReturnType<typeof loadAlphaTab>>>(undefined)
   const [mix, setMix] = useState<Mix>({ mute: [], solo: [] })
   const [metronome, setMetronome] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -114,13 +120,14 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
     let closed = false
     let created: AlphaTabApi | undefined
     const open = async () => {
-      const [at, loaded, view, savedMix, click] = await Promise.all([
-        loadAlphaTab(), loadScore(path), repository.preference<Notation>(profileId, 'tabNotation', 'tab'),
+      const [at, loaded, view, savedMix, click, drums] = await Promise.all([
+        loadAlphaTab(), loadScore(path), repository.preference<Notation>(profileId, notationKey(instrument), hasStrings(instrument) ? 'tab' : 'notes'),
         repository.preference<Mix>(profileId, `mix/${itemId}`, { mute: [], solo: [] }),
         repository.preference(profileId, 'tabMetronome', false),
+        repository.preference<DrumsAs>(profileId, 'tabDrums', 'key'),
       ])
       if (closed) return
-      applyDrumKey(at, loaded, drumKey)
+      library.current = at
       created = new at.AlphaTabApi(box.current!, {
         core: { fontDirectory: '/font/' },
         player: {
@@ -134,6 +141,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
       setScore(loaded)
       setTrack(savedTrack.current !== undefined && loaded.tracks[savedTrack.current] ? savedTrack.current : bestTrack(loaded, instrument))
       setNotation(view)
+      setDrumsAs(drums)
       setMix(savedMix)
       setMetronome(click)
       setNow({ bar: 1, bpm: loaded.tempo })
@@ -144,20 +152,21 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
       closed = true
       created?.destroy()
     }
-  }, [path, profileId, itemId, instrument, setError, drumKey])
+  }, [path, profileId, itemId, instrument, setError])
 
   // Show the chosen part.
   useEffect(() => {
     if (!api || !score || track === undefined || !notation) return
     for (const staff of score.tracks[track]!.staves) {
-      if (!staff.isStringed) continue
+      if (!isTab(staff)) continue
       staff.showTablature = notation !== 'notes'
       staff.showStandardNotation = notation !== 'tab'
     }
+    applyDrumKey(library.current!, score, drumsAs === 'key' ? drumKey : null)
     api.settings.display.scale = scale
     api.updateSettings()
     api.renderScore(score, [track])
-  }, [api, score, track, notation, scale])
+  }, [api, score, track, notation, scale, drumsAs, drumKey])
 
   useEffect(() => { if (api) api.playbackSpeed = speed / 100 }, [api, speed])
   useEffect(() => { if (api) api.metronomeVolume = metronome ? CLICK_VOLUME : 0 }, [api, metronome])
@@ -326,7 +335,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
       play(countIn === 'never' ? 0 : countInBars())
     }
   }, [api, usable, playing, counting, pause, play, countIn, control])
-  usePracticeKeys(practice, playing, toggle)
+  usePracticeKeys(practice, playing, toggle, check.onKey)
 
   const wantsPlay = useRef(autoPlay)
   useEffect(() => {
@@ -353,7 +362,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
   const players = INSTRUMENTS.filter((i) => isFor(item, i.id))
   const changeNotation = (next: Notation) => {
     setNotation(next)
-    repository.savePreference(profileId, 'tabNotation', next).catch(report)
+    repository.savePreference(profileId, notationKey(instrument), next).catch(report)
   }
   const saveBars = () => {
     repository.saveMedia({ ...item, bars: section.bars }).then((saved) => {
@@ -369,7 +378,8 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
     }).then((lick) => onLickMade?.(lick), report)
   }
   const barsChanged = from !== item.bars?.from || to !== item.bars?.to
-  const hasTab = score && track !== undefined && score.tracks[track]!.staves.some((s) => s.isStringed)
+  const hasDrums = score && track !== undefined && score.tracks[track]!.staves.some((s) => s.isPercussion)
+  const hasTab = score && track !== undefined && score.tracks[track]!.staves.some(isTab)
 
   return (
     <>
@@ -387,7 +397,7 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
           <span role="status">{counting ? <Countdown left={counting.left} beatsPerBar={counting.beats} /> : practice.message}</span>
         </>} />
       <RecordingPanel recording={recording} name={item.title} playing={playing} />
-      {check}
+      {check.panel}
       <Panel id="section" title={<>Bars and playback{from && to && <span className="hint"> {from === to ? `bar ${from}` : `bars ${from}–${to}`}</span>}</>}>
       <div className="row">
         <label>Bars <input className="bar" aria-label="From bar" inputMode="numeric" value={fromText} placeholder="1"
@@ -421,6 +431,17 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
           <label>Show{' '}
             <select value={notation} onChange={(e) => changeNotation(e.target.value as Notation)}>
               <option value="tab">Tab</option><option value="both">Tab and notation</option><option value="notes">Notation</option>
+            </select>
+          </label>
+        )}
+        {hasDrums && (
+          <label>Drums written{' '}
+            <select value={drumsAs} onChange={(e) => {
+              const next = e.target.value as DrumsAs
+              setDrumsAs(next)
+              repository.savePreference(profileId, 'tabDrums', next).catch(report)
+            }}>
+              <option value="key">As in my drum key</option><option value="file">As in the file</option>
             </select>
           </label>
         )}

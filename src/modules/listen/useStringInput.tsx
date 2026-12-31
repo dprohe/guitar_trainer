@@ -9,7 +9,8 @@ import { GUITAR } from '../../core/theory/fretboard'
 import { keyName } from '../../ui/Keyboard'
 import { HabitTable, inWords, LATEST } from '../technique/useDrumPads'
 import { usePasses, type CheckedPass } from '../technique/usePasses'
-import { StringPanel, useStringScoring } from './StringPanel'
+import { useScoring } from '../technique/scoring'
+import { StringPanel } from './StringPanel'
 import { useListening, useStrings } from './useStrings'
 
 /** Milliseconds until even a low note has been told from its sound */
@@ -23,7 +24,7 @@ export function useStringInput(pattern: Pattern, playing: boolean, position: () 
   const possible = useMemo(() => !pattern.drums && !pattern.piano && !pattern.voice && canListen(pattern), [pattern])
   const instrument = neckOf(pattern) === GUITAR ? 'guitar' as const : 'bass' as const
   const { settings, change } = useListening(possible)
-  const [scoring, setScoring] = useStringScoring(possible)
+  const [scoring, setScoring] = useScoring('stringScoring', possible)
   const [last, setLast] = useState('')
   const [score, setScore] = useState<Timing>()
   const [found, setFound] = useState<Habits | null>(null)

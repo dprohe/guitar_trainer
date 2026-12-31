@@ -1,6 +1,6 @@
 import type { DrumKind } from '../../core/events'
 import {
-  ALWAYS, DRUM_KINDS, drumKind, HEADS, HIGHEST_LINE, inKit, lineName, LOWEST_LINE, placeOf, sameLooking, setPlace, USUAL_KEY, type Head,
+  ALWAYS, DRUM_KINDS, drumKind, headName, HEADS, HIGHEST_LINE, inKit, lineName, LOWEST_LINE, placeOf, sameLooking, setPlace, USUAL_KEY, type Head,
 } from '../../core/technique/drumKey'
 import { useDrumKey } from '../../ui/drumKey'
 import { audio } from '../../ui/services'
@@ -15,8 +15,8 @@ export function DrumKeyEditor() {
   const toggle = (id: DrumKind, on: boolean) => change({ ...key, missing: on ? key.missing.filter((d) => d !== id) : [...key.missing, id] })
   return (
     <>
-      <p>Choose the drums and cymbals you have, and where each is written. This changes all exercises and your own patterns. In tab files, only the
-        drums that you move change place; the rest stay as they are in the file.</p>
+      <p>Choose the drums and cymbals you have, and where each is written. This changes all exercises, your own patterns and the drums in
+        tab files. In a song you can also choose to see them as in the file.</p>
       <p className="hint">Exercises use another drum in place of one you do not have.</p>
       {alike.map((group) => (
         <p key={group.join()} role="alert">{group.map((d) => drumKind(d).name).join(' and ')} look the same. Give one of them another place or notehead.</p>
@@ -38,7 +38,7 @@ export function DrumKeyEditor() {
                 )}</td>
                 <td>{on && (
                   <select aria-label={`Notehead of ${name}`} value={place.head} onChange={(e) => change(setPlace(key, id, { ...place, head: e.target.value as Head }))}>
-                    {HEADS.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                    {HEADS.map((h) => <option key={h.id} value={h.id}>{headName(id, h.id)}</option>)}
                   </select>
                 )}</td>
               </tr>

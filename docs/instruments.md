@@ -14,7 +14,7 @@ remembered for each profile on each device.
 | [Technique](technique.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Your own patterns](technique.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Songs, Licks and Improv](songs.md) | ✓ | ✓ | ✓ | ✓ | ✓ |
-| The app hears what you play | – | – | With a kit | With a keyboard | With a microphone |
+| The app hears what you play | Single notes | Single notes | With a kit | With a keyboard | With a microphone |
 
 Only **Technique**, **Songs**, **Licks** and **Improv** need your instrument or your voice. You can do everything else anywhere.
 

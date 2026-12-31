@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { PassInfo } from '../../audio/scheduler'
 import type { Habits } from '../../core/technique/drumHabits'
 import type { Pattern } from '../../core/technique/patterns'
@@ -8,11 +8,21 @@ import { pianoGroups } from '../../core/technique/timingHistory'
 import type { Timing } from '../../core/technique/timingJudge'
 import { keyName } from '../../ui/Keyboard'
 import { Panel } from '../../ui/Panel'
-import { repository } from '../../ui/services'
 import { KitStatus } from './KitStatus'
+import { ScoringChoice, useScoring } from './scoring'
 import { HabitTable, inWords, LATEST, summary } from './useDrumPads'
 import { usePasses, type CheckedPass } from './usePasses'
 import { useKeyboardSettings, useKeyPresses } from './usePianoKeyboard'
+
+export function HandsChoice({ hands, onChange }: { hands: Hand | 'both'; onChange: (hands: Hand | 'both') => void }) {
+  return (
+    <label>I play{' '}
+      <select value={hands} onChange={(e) => onChange(e.target.value as Hand | 'both')}>
+        <option value="both">Both hands</option><option value="R">The right hand</option><option value="L">The left hand</option>
+      </select>
+    </label>
+  )
+}
 
 /**
  * Lets a piano pattern be played on a connected keyboard, and tells how close that was.
@@ -22,7 +32,7 @@ export function usePianoInput(pattern: Pattern, playing: boolean, position: () =
   const { piano } = pattern
   const { settings, change } = useKeyboardSettings(!!piano)
   const [hands, setHands] = useState<Hand | 'both'>('both')
-  const [scoring, setScoring] = useState(false)
+  const [scoring, setScoring] = useScoring('pianoScoring', !!piano)
   const [pressed, setPressed] = useState<ReadonlyMap<number, boolean>>(new Map())
   const [last, setLast] = useState('')
   const [score, setScore] = useState<Timing>()
@@ -30,7 +40,6 @@ export function usePianoInput(pattern: Pattern, playing: boolean, position: () =
   const newJudge = useCallback(() => (piano ? new PianoJudge(piano, pattern.bars * pattern.beatsPerBar, hands) : undefined), [piano, pattern, hands])
   const judge = useMemo(() => ({ current: newJudge() }), [newJudge])
   const active = !!piano && settings.on
-  useEffect(() => { if (piano) void repository.localSetting('pianoScoring', false).then(setScoring, console.error) }, [piano])
 
   // Changing hands while it plays starts the count again.
   usePasses(active && playing, judge, position, settings.delay, () => { judge.current = newJudge() }, (pass, tempo) => {
@@ -60,20 +69,12 @@ export function usePianoInput(pattern: Pattern, playing: boolean, position: () =
       <KitStatus kit={settings} change={change} what="keyboard" />
       {settings.on && (
         <>
-          {handsOf(piano).length === 2 && <label>I play{' '}
-            <select value={hands} onChange={(e) => setHands(e.target.value as Hand | 'both')}>
-              <option value="both">Both hands</option><option value="R">The right hand</option><option value="L">The left hand</option>
-            </select>
-          </label>}
+          {handsOf(piano).length === 2 && <HandsChoice hands={hands} onChange={setHands} />}
           <p data-testid="stroke">{last ? <strong>{last}</strong> : playing ? 'Play along.' : 'Press Play to have your notes and timing checked.'}</p>
           {score && <p data-testid="pad-score">Last time through: <strong>{summary(score)}</strong></p>}
           {found && <HabitTable found={found} first="Hand" note="The keys cannot tell your fingers apart, so what it says about fingers only holds if you use the written ones." />}
-          <label><input type="checkbox" checked={scoring} onChange={(e) => {
-            setScoring(e.target.checked)
-            repository.saveLocalSetting('pianoScoring', e.target.checked).catch(console.error)
-          }} /> Score me automatically</label>
-          <p className="hint">{scoring ? 'Each time through gets a score from your notes and timing. A score you give yourself comes first. ' : 'This is only shown, not saved, unless you let the app score you. '}
-            To hear only yourself, switch off the hands under <strong>Sound and metronome</strong>. If you are always early or late, measure the delay under <strong>Keyboard</strong> in Technique.</p>
+          <ScoringChoice on={scoring} onChange={setScoring} />
+          <p className="hint">To hear only yourself, switch off the hands under <strong>Sound and metronome</strong>. If you are always early or late, measure the delay under <strong>Keyboard</strong> in Technique.</p>
         </>
       )}
     </Panel>

@@ -12,13 +12,38 @@ import { DRUM_KINDS, forKit, HIGHEST_LINE, lineName, LOWEST_LINE, placeOf, sameL
 import { drumPart, engrave, tupletOf } from '../../src/core/technique/drums'
 import { findPattern, sectionOf } from '../../src/core/technique/library'
 import { patternPass } from '../../src/core/technique/patterns'
-import { barWidth, openings } from '../../src/modules/technique/DrumStaff'
-import { applyDrumKey, bestTrack } from '../../src/modules/library/tabFile'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { barWidth, DrumBar, DrumSign, openings } from '../../src/modules/technique/DrumStaff'
+import { deflateRawSync } from 'node:zlib'
+import { drumNamed } from '../../src/core/library/drumNames'
+import { withDrumSounds } from '../../src/core/library/musicXml'
+import { songHits } from '../../src/core/listen/songNotes'
+import { applyDrumKey, bestTrack, songPart } from '../../src/modules/library/tabFile'
 
 const all = DRUM_EXERCISES.flatMap((g) => g.patterns)
 const written = (steps: string) => {
   const figures = engrave(drumPart([[steps.length, { SD: steps }]]), 0)
   return figures.map((f) => `${f.hits.length ? '' : 'r'}${f.value}${f.dotted ? '.' : ''}`).join(' ') + (tupletOf(figures, steps.length) ? ` (${tupletOf(figures, steps.length)})` : '')
+}
+
+/** A zip file as MuseScore would write it */
+function zipped(files: readonly (readonly [string, string])[]): Uint8Array<ArrayBuffer> {
+  const [parts, index]: [Buffer[], Buffer[]] = [[], []]
+  let at = 0
+  for (const [name, text] of files) {
+    const data = deflateRawSync(text)
+    const local = Buffer.alloc(30)
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(8, 8); local.writeUInt32LE(data.length, 18); local.writeUInt16LE(name.length, 26)
+    const entry = Buffer.alloc(46)
+    entry.writeUInt32LE(0x02014b50, 0); entry.writeUInt16LE(8, 10); entry.writeUInt32LE(data.length, 20); entry.writeUInt16LE(name.length, 28); entry.writeUInt32LE(at, 42)
+    parts.push(local, Buffer.from(name), data)
+    index.push(entry, Buffer.from(name))
+    at += 30 + name.length + data.length
+  }
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(at, 16)
+  return new Uint8Array(Buffer.concat([...parts, ...index, end]))
 }
 
 describe('writing drums', () => {
@@ -105,6 +130,16 @@ describe('drum key', () => {
     expect(sameLooking(moved)).toEqual([['crash', 'hat']])
     expect(setPlace(moved, 'crash', { line: -2, head: 'x' })).toEqual(USUAL_KEY)
   })
+  it('marks an open hi-hat with one circle, not two', () => {
+    const part = drumPart([[1, { HH: 'o' }]])
+    const circles = (key: DrumKey) => [createElement(DrumBar, { part, drumKey: key, start: 0, beats: 1 }), createElement(DrumSign, { drum: 'open', drumKey: key })]
+      .map((e) => renderToStaticMarkup(e).split('<circle').length - 1)
+    expect(circles(USUAL_KEY)).toEqual([1, 1])
+    const inside = setPlace(USUAL_KEY, 'open', { line: -1, head: 'circle' })
+    expect(circles(inside)).toEqual([0, 0])
+    expect(sameLooking(inside)).toEqual([])
+    expect(sameLooking(setPlace(inside, 'crash', { line: -1, head: 'circle' }))).toEqual([['crash', 'open']])
+  })
   it('replaces drums that are not in the kit', () => {
     const small: DrumKey = { places: {}, missing: DRUM_KINDS.map((d) => d.id).filter((d) => !['snare', 'kick', 'hat'].includes(d)) }
     for (const p of all) {
@@ -114,22 +149,69 @@ describe('drum key', () => {
     }
     for (const p of all) expect(forKit(p.drums!, USUAL_KEY)).toEqual(p.drums)
   })
-  it('moves drums in tab files, and leaves the others alone', () => {
-    const read = () => alphaTab.importer.ScoreLoader.loadAlphaTex('\\track "Lead" \\instrument 27 . 5.3.1 | \\track "Kit" \\instrument percussion . :4 49 42 38 36')
-    const places = (score: alphaTab.model.Score) => score.tracks[1]!.staves[0]!.bars[0]!.voices[0]!.beats.map((b) => {
-      const n = b.notes[0]!
-      const own = score.tracks[1]!.percussionArticulations[n.percussionArticulation]
-      return [n.realValue, own?.staffLine, own?.noteHeadDefault]
+  describe('in tab files', () => {
+    const Head = alphaTab.model.MusicFontSymbol
+    const read = (notes: string) => alphaTab.importer.ScoreLoader.loadAlphaTex(`\\track "Lead" \\instrument 27 . 5.3.1 | \\track "Kit" \\instrument percussion . ${notes}`)
+    const places = (score: alphaTab.model.Score) => score.tracks.at(-1)!.staves[0]!.bars[0]!.voices[0]!.beats.flatMap((b) => b.notes).map((n) => {
+      const own = score.tracks.at(-1)!.percussionArticulations[n.percussionArticulation]
+      return [n.realValue, own?.staffLine, n.style?.noteHead ?? own?.noteHeadDefault]
     })
-    const plain = read()
-    expect(bestTrack(plain, 'drums')).toBe(1)
-    const before = places(plain)
-    applyDrumKey(alphaTab, plain, USUAL_KEY)
-    expect(places(plain)).toEqual(before)
-    applyDrumKey(alphaTab, plain, setPlace(USUAL_KEY, 'crash', { line: -4, head: 'diamond' }))
-    const after = places(plain)
-    expect(after[0]).toEqual([49, -4, alphaTab.model.MusicFontSymbol.NoteheadDiamondBlack])
-    expect(after.slice(1)).toEqual(before.slice(1))
+    it('writes all drums as in the drum key, or as in the file again', () => {
+      const score = read(':4 49 42 38 56')
+      expect(bestTrack(score, 'drums')).toBe(1)
+      const before = places(score)
+      applyDrumKey(alphaTab, score, null)
+      expect(places(score)).toEqual(before)
+      const key = setPlace(USUAL_KEY, 'crash', { line: -4, head: 'diamond' })
+      // Many times, since a list in the score must not grow.
+      for (let i = 0; i < 30; i++) {
+        applyDrumKey(alphaTab, score, key)
+        // A cowbell is not in the drum key.
+        expect(places(score)).toEqual([[49, -4, Head.NoteheadDiamondBlack], [42, -1, Head.NoteheadXBlack], [38, 3, Head.NoteheadBlack], before[3]])
+      }
+      applyDrumKey(alphaTab, score, null)
+      expect(places(score)).toEqual(before)
+    })
+    it('keeps what tells strokes on the same drum apart', () => {
+      const score = read(':4 38 91 42 46 | 92')
+      applyDrumKey(alphaTab, score, USUAL_KEY)
+      expect(places(score)).toEqual([[38, 3, Head.NoteheadBlack], [38, 3, Head.NoteheadDiamondWhite], [42, -1, Head.NoteheadXBlack], [46, -1, Head.NoteheadCircleX]])
+      applyDrumKey(alphaTab, score, setPlace(USUAL_KEY, 'open', { line: -2, head: 'triangle' }))
+      expect(places(score)[3]).toEqual([46, -2, Head.NoteheadTriangleUpBlack])
+    })
+    // Someone who writes the hi-hat on the middle line
+    const xml = (sounds: string) => `<?xml version="1.0"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Drums</part-name>
+      <score-instrument id="A"><instrument-name>Closed Hi-Hat</instrument-name></score-instrument><score-instrument id="B"><instrument-name>Acoustic Snare</instrument-name></score-instrument>
+      <score-instrument id="C"><instrument-name>Kazoo</instrument-name></score-instrument>${sounds}</score-part></part-list>
+      <part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type></time><clef><sign>percussion</sign></clef></attributes>
+      ${[['B', 4, 'A', 'diamond'], ['C', 5, 'B', 'normal'], ['F', 4, 'C', 'x']].map(([step, octave, id, head]) => `<note><unpitched><display-step>${step}</display-step><display-octave>${octave}</display-octave></unpitched>
+      <duration>1</duration><instrument id="${id}"/><voice>1</voice><type>quarter</type><notehead>${head}</notehead></note>`).join('')}</measure></part></score-partwise>`
+    const load = (bytes: Uint8Array) => alphaTab.importer.ScoreLoader.loadScoreFromBytes(bytes)
+    const encode = (text: string) => new TextEncoder().encode(text)
+    it.each([
+      ['with sounds', '<midi-instrument id="A"><midi-unpitched>43</midi-unpitched></midi-instrument><midi-instrument id="B"><midi-unpitched>39</midi-unpitched></midi-instrument>'],
+      ['with names only', ''], ['with half of the sounds', '<midi-instrument id="A"><midi-channel>10</midi-channel></midi-instrument><midi-instrument id="B"/>'],
+    ])('reads MusicXML %s', async (_, sounds) => {
+      const score = load(await withDrumSounds(encode(xml(sounds))))
+      const before = places(score)
+      expect(before.slice(0, 2).map(([midi, line]) => [midi, line])).toEqual([[42, 4], [38, 3]])
+      expect(songHits(songPart(alphaTab, score, 0, null).all, USUAL_KEY).map((h) => h.drum)).toEqual(['hat', 'snare'])
+      expect(score.tracks[0]!.playbackInfo.primaryChannel).toBe(9)
+      applyDrumKey(alphaTab, score, USUAL_KEY)
+      expect(places(score)).toEqual([[42, -1, Head.NoteheadXBlack], [38, 3, Head.NoteheadBlack], before[2]])
+      applyDrumKey(alphaTab, score, null)
+      expect(places(score)).toEqual(before)
+    })
+    it('reads compressed MusicXML, and leaves anything else alone', async () => {
+      const zip = zipped([['META-INF/container.xml', '<container><rootfiles><rootfile full-path="song.xml"/></rootfiles></container>'], ['song.xml', xml('')]])
+      expect(places(load(await withDrumSounds(zip))).slice(0, 2).map(([midi]) => midi)).toEqual([42, 38])
+      for (const same of [encode('BCFZ something else'), encode('PK damaged'), encode(''), encode(xml('').replaceAll('unpitched', 'pitch'))]) expect(await withDrumSounds(same)).toBe(same)
+    })
+    it.each([
+      ['Closed Hi-Hat', 'hat'], ['Hi-hat (open)', 'open'], ['Pedal Hi-Hat', 'pedal'], ['Bass Drum 1', 'kick'], ['Kick', 'kick'], ['Side Stick', 'rim'], ['Electric Snare', 'snare'],
+      ['Ride Bell', 'bell'], ['Ride Cymbal 1', 'ride'], ['Cowbell', null], ['Crash Cymbal 1', 'crash'], ['Crash Cymbal 2', 'crash2'], ['Chinese Cymbal', 'china'], ['Splash Cymbal', 'splash'],
+      ['High Tom', 'tom1'], ['Hi-Mid Tom', 'tom2'], ['Low Tom', 'tom2'], ['High Floor Tom', 'tom3'], ['Low Floor Tom', 'tom4'], ['Tom 1', 'tom1'], ['Drumset', null], ['Custom', null], ['metal.hi-hat.closed', 'hat'],
+    ])('knows the name %s', (name, drum) => expect(drumNamed(name)).toBe(drum))
   })
 })
 

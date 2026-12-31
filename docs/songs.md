@@ -84,13 +84,16 @@ when to count in and [for how many bars](#count-in).
 
 ### Having your playing checked
 
-On guitar and bass, the app can compare your playing with the tab, in Songs and in Licks. [Set up listening](#listening) first. Then tick **Listen to my guitar**
-or **Listen to my bass** under **Check my playing**, and choose your own part under **Tracks**. Mute it there if you want to hear only yourself.
+The app can compare your playing with a tab file, in Songs and in Licks, on any instrument except voice. Set up [your guitar or bass](#listening),
+[your drum kit](#electronic-kit) or [your keyboard](#piano-keyboard) first. Then switch it on under **Check my playing**, and choose your own part under **Tracks**. Mute it there if
+you want to hear only yourself. Without a drum kit you can play with letter keys or by tapping.
 
 - **After each time through** you see how many notes you hit and how late or early you were. It has to be played from the beginning of the song or of the chosen bars.
 - **Hardest so far** names the bars where you missed the most. Press one to practice only that bar, or send it to Licks.
 - **Score me automatically** gives each time through a score, which also counts for the automatic speed.
-- **Only single notes are checked.** Chords and muted strings are left out.
+- **On guitar and bass, only single notes are checked.** Chords and muted strings are left out.
+- **On drums and piano, everything is checked,** also chords. On piano you can choose to play one hand only. A drum that is not in your [drum key](#drum-key) is replaced
+  by another one, such as one crash for the other, and tambourines and the like are left out.
 - **Audio files and YouTube videos** cannot be checked, because the app does not know their notes.
 
 (backing)=

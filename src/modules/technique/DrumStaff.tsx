@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import type { DrumKind } from '../../core/events'
-import { DRUM_KINDS, drumKind, placeOf, setPlace, USUAL_KEY, type DrumKey, type Head } from '../../core/technique/drumKey'
+import { circleAbove, DRUM_KINDS, drumKind, placeOf, setPlace, USUAL_KEY, type DrumKey, type Head } from '../../core/technique/drumKey'
 import { engrave, tupletOf, type DrumPart, type Figure } from '../../core/technique/drums'
 import { useDrumKey } from '../../ui/drumKey'
 
@@ -35,13 +35,13 @@ export const padOf = (opening: Opening) => PADS[opening]
 const digits = (n: number) => [...String(n)].map((d) => String.fromCharCode(0xe080 + Number(d))).join('')
 
 const linesOf = (part: DrumPart, key: DrumKey) => part.hits.map((h) => placeOf(key, h.drum).line)
-const marksOf = (part: DrumPart) => part.hits.some((h) => h.touch === 'accent' || h.drum === 'open')
+const marksOf = (part: DrumPart, key: DrumKey) => part.hits.some((h) => h.touch === 'accent' || circleAbove(key, h.drum))
 /** Vertical sizes, the same for every bar of a part */
 function layout(part: DrumPart, key: DrumKey, counts: boolean) {
   const lines = linesOf(part, key)
   const highest = Math.min(0, ...lines)
   const lowest = Math.max(8, ...lines)
-  const above = 18 + (marksOf(part) ? 22 : 0) + (part.perBeat.some((n) => n % 3 === 0) ? 14 : 0)
+  const above = 18 + (marksOf(part, key) ? 22 : 0) + (part.perBeat.some((n) => n % 3 === 0) ? 14 : 0)
   const top = above + 30 - highest * STEP
   const hands = part.hits.some((h) => h.hand)
   const handsAt = top + lowest * STEP + 24
@@ -88,7 +88,7 @@ export const DrumBar = memo(function DrumBar({ part, drumKey, start, beats, coun
         const beamed = notes.length > 1 && notes.every((f) => f.value > 4)
         const tuplet = part.compound ? 0 : tupletOf(figures, perBeat)
         const last = figures.at(-1)!
-        const tupletY = stemTop - (marksOf(part) ? 32 : 8)
+        const tupletY = stemTop - (marksOf(part, drumKey) ? 32 : 8)
         return (
           <g key={beat}>
             {counts && <text x={from} y={height - 4} textAnchor="middle">{b + 1}</text>}
@@ -128,7 +128,7 @@ function Column({ f, x, y, stemTop, beamed, drumKey, handsAt }: {
   const highest = Math.min(...lines)
   const lowest = Math.max(...lines)
   const accent = f.hits.some((h) => h.touch === 'accent')
-  const open = f.hits.some((h) => h.drum === 'open')
+  const open = f.hits.some((h) => circleAbove(drumKey, h.drum))
   const extra = [
     ...Array.from({ length: Math.max(0, Math.floor(-highest / 2)) }, (_, i) => -2 * (i + 1)),
     ...Array.from({ length: Math.max(0, Math.floor((lowest - 8) / 2)) }, (_, i) => 8 + 2 * (i + 1)),
@@ -186,7 +186,7 @@ export function DrumSign({ drum, drumKey }: { drum: DrumKind; drumKey: DrumKey }
       {[0, 2, 4, 6, 8].map((l) => <line key={l} x1={0} x2={44} y1={y(l)} y2={y(l)} className="axis" />)}
       {extra.map((l) => <line key={l} x1={13} x2={31} y1={y(l)} y2={y(l)} className="axis" />)}
       <text x={22} y={y(line)} textAnchor="middle" className="music sign">{HEAD[head]}</text>
-      {drum === 'open' && <circle cx={22} cy={y(line) - 10} r={3} className="stem" />}
+      {circleAbove(drumKey, drum) && <circle cx={22} cy={y(line) - 10} r={3} className="stem" />}
     </svg>
   )
 }

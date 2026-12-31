@@ -3,6 +3,7 @@ import { apart, ENOUGH, group, lessEven, type Habits } from '../technique/drumHa
 import { neckOf, type Pattern, type TabNote } from '../technique/patterns'
 import { TimingJudge, type BarTiming, type Timing } from '../technique/timingJudge'
 import type { HeardNote } from './noteFinder'
+import { weakBars, type WeakBar } from './songNotes'
 
 /** A note that should be played. In a song, `beat` is in seconds at the original speed. */
 export interface Expected {
@@ -55,18 +56,8 @@ export class StringJudge {
     return this.judge.timing(pass)
   }
 
-  /** How many notes of each bar were missed in these times through, for the bars where it was at least a quarter. The worst come first. */
-  weakBars(passes: readonly number[]): { bar: number; missed: number; of: number }[] {
-    const bars = new Map<number, { missed: number; of: number }>()
-    for (const pass of passes) {
-      const hit = new Set(this.judge.playedNotes(pass).map((p) => p.note))
-      for (const note of this.judge.notes) {
-        if (note.bar === undefined) continue
-        const count = bars.get(note.bar) ?? { missed: 0, of: 0 }
-        bars.set(note.bar, { missed: count.missed + (hit.has(note) ? 0 : 1), of: count.of + 1 })
-      }
-    }
-    return [...bars].map(([bar, n]) => ({ bar, ...n })).filter((n) => n.missed / n.of >= 0.25).sort((a, b) => b.missed / b.of - a.missed / a.of || a.bar - b.bar)
+  weakBars(passes: readonly number[]): WeakBar[] {
+    return weakBars(this.judge.notes, (pass) => this.judge.playedNotes(pass).map((p) => p.note), passes)
   }
 
   byBar(pass: number, beatsPerBar: number): BarTiming[] {

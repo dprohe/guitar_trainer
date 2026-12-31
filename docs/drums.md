@@ -26,7 +26,7 @@ drums that are used.
 |---|---|
 | > | Accent: louder |
 | ( ) | Ghost note: very soft |
-| ○ above a note | Open hi-hat |
+| ○ above a note, or a cross in a circle | Open hi-hat |
 | Small note before a note | Flam. Two small notes are a drag |
 | R, L | Right or left hand |
 
@@ -52,8 +52,16 @@ Books and bands do not agree on which line belongs to which drum. To write them 
 - Choose the **place** on the staff and the **notehead** of each. The app warns you when two would look the same.
 - **Back to the usual key** undoes everything.
 
-The drum key belongs to your profile and is synced. In tab files, only the drums that you have moved change place; the rest stay as
-they are in the file.
+The drum key belongs to your profile and is synced.
+
+Tab files have a drum key of their own. The app knows each drum by its sound and writes it in your key, so that every song reads the same. To see a song as its
+maker wrote it, set **Drums written** to **As in the file** under **Bars and playback**. A few things to know:
+
+- Ghost notes, rim shots, half-open hi-hats and choked cymbals keep their own signs.
+- If open and closed hi-hats look the same in your key, the open one gets a cross in a circle.
+- Percussion that is not in the drum key, such as a cowbell, stays as it is in the file.
+- Some MusicXML files name their drums without saying how they sound. The app then goes by English names such as "Closed Hi-Hat". Drums without a known name
+  stay as they are, and cannot be checked.
 
 (electronic-kit)=
 ## Electronic kit
@@ -112,8 +120,8 @@ itself and counts in your progress and sessions. If you give a score yourself, y
 | 5 | About a third of the notes missed, or a few missed and about 40 ms off |
 | 1 | Three quarters of the notes missed |
 
-How hard you play is shown, but does not change the score. Times through in which you play nothing are not scored. The measurements
-themselves are not saved, only the score.
+How hard you play is shown, but does not change the score. Times through in which you play nothing are not scored. Your timing is saved too,
+and shown under [](#timing-over-time).
 
 ## Rhythm
 

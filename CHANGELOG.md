@@ -5,12 +5,17 @@
 - **Listening to guitar and bass:** connect your amplifier by USB, or use a microphone with headphones, and open **Listening** in Technique. In exercises with one
   note at a time, **Check my playing** shows wrong and missed notes and your timing, and can score you automatically. In **Songs** and
   **Licks** it does the same with tab files, and names the bars where you miss the most.
+- **Drums and piano in songs:** play along with a tab file on an electronic kit or a connected keyboard, chords as well, and get the same checks and scores in
+  **Songs** and **Licks**. Drums can also be played with letter keys or on the screen.
 - **Call and response**, in Technique for every instrument: hear a short phrase and play or sing it back by ear. It comes again until you have it, and
   phrases get longer as you improve. You choose whether the first note and the key are named.
 - **Metronome that goes silent** for some bars, also in exercises and backing tracks, to find out whether you keep the beat without it. If the app checks
   your playing, it tells you whether you speed up or slow down. Automatic scores leave out each time through with a silent bar.
 - **Timing over time,** in Technique: if the app checks your playing, it shows from day to day how even you play, and how your left hand compares with your
   right, upstrokes with downstrokes, or the bass drum with the hi-hat.
+- **Drums in tab files** are all written as in your drum key now, not only those you have moved. Choose **As in the file** in a song to see its own key.
+  MusicXML files that only name their drums are understood as well.
+- Fixed: drums in Guitar Pro 7 and 8 files were shown as numbers on a guitar tab instead of notes, and the piano part was not always found.
 - **Rhythm** quizzes for every instrument, not only for drums: find the rhythm that you hear among written ones, and choose how a written one is counted.
 - **Count-in length:** up to 8 bars of clicks after pressing Play, to get from the computer to your instrument.
   Audio files and videos can wait up to 20 seconds instead.
