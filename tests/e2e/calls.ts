@@ -1,11 +1,9 @@
 import type { Page } from '@playwright/test'
 
-const NAMES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
-/** The notes that the app shows after a wrong answer, from the octave of middle C on */
+/** The notes of the phrase, after a wrong answer. The names on the screen do not tell the octave. */
 export async function shownNotes(page: Page): Promise<number[]> {
   await page.getByRole('button', { name: 'Show the notes' }).click()
-  const text = await page.getByTestId('phrase-notes').innerText()
-  return text.split(',')[0]!.split(' ').map((n) => 60 + NAMES[n[0]!]! + (n.slice(1).match(/#/g) ?? []).length - (n.slice(1).match(/b/g) ?? []).length)
+  return (await page.getByTestId('phrase-notes').getAttribute('data-midi'))!.split(' ').map(Number)
 }
 
 /** Answers with one note on every beat, from the moment the next turn begins. `play` is the name of a function of the window. */

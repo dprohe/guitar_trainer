@@ -45,11 +45,8 @@ test('phrases are played back on a guitar and sung back, and heard by the app', 
   await answer(page, 'voice', [60, 61], 70)
   await expect(score).toHaveText('0 of 1 correct')
   const notes = await shownNotes(page)
-  // A busy computer can miss part of a note; the phrase then comes again, as it does for a singer.
-  for (let i = 0; i < 3 && (await status.innerText()) !== 'That was it!'; i++) {
-    await answer(page, 'voice', notes, 70)
-    await expect(status).toHaveText(/That was it!|Once more/)
-  }
+  console.log('Sung:', notes.join(' '))
+  await answer(page, 'voice', notes, 70)
   await expect(status).toHaveText('That was it!')
   await page.screenshot({ path: info.outputPath('voice.png'), fullPage: true })
   expect(errors).toEqual([])

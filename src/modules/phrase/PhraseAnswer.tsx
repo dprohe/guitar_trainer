@@ -95,7 +95,7 @@ function Rounds({ question, phrase, tone, answered, again, onTurn, onAnswer, onS
         {count} of {last.marks.length} notes{last.extra > 0 && ` · ${last.extra} other${last.extra === 1 ? '' : 's'}`}
       </p>}
       {answered && (shown
-        ? <div data-testid="phrase-notes">{drums ? <Rhythm part={drums} /> : question.reveal}</div>
+        ? <div data-testid="phrase-notes" data-midi={phrase.notes.map((n) => n.midi).join(' ')}>{drums ? <Rhythm part={drums} /> : question.reveal}</div>
         : <div className="row"><button onClick={() => setShown(true)}>Show {drums ? 'the rhythm' : 'the notes'}</button></div>)}
     </div>
   )
