@@ -23,7 +23,7 @@
   Max, can learn those of other kits, and measures the delay. It can score you, and points out habits such as a late left hand.
 - **Drums without a kit:** do the same with the keyboard or by tapping pads.
 - **Songs by instrument:** mark songs, licks and backing tracks for guitar, bass, drums, piano and voice. Lists and sessions show those for the instrument
-  you play. Choose **All instruments** in a list to sort by instrument or change the marks.
+  you play. One song can be for several: tick them after **Played on** when it is open. In a tab file with several tracks, each instrument opens on its own.
 - **Choose what may come up in a session:** each block can leave out kinds of activities, such as **Single notes** in Ear training.
   Edit a session and open **What may come up**.
 - **Change the tempo with the + and - keys:** once for 1 BPM or 1%, twice quickly for 5.

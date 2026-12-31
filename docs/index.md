@@ -22,7 +22,12 @@ fretboard, theory, technique, and playing along with songs. It can also put a pr
 | [Technique](technique.md) | Loop scales, chord changes and exercises with a metronome |
 | [Songs, Licks and Improv](songs.md) | Play along with YouTube, audio files and tabs at any speed |
 
-It is made for guitar, and can be switched to [bass](bass.md), [drums](drums.md), [piano](piano.md) or [voice](voice.md).
+These pages describe the modules as they are for guitar.
+
+## Other instruments
+
+The app can be switched to [bass](bass.md), [drums](drums.md), [piano](piano.md) or [voice](voice.md), each with exercises of its own.
+[](instruments.md) shows how to switch, and what each instrument has.
 
 Press **?** next to an option for [an explanation](guide.md). You can also [record yourself](recording.md), follow [your progress](progress.md), and
 [sync a phone and a computer](sync.md).

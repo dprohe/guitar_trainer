@@ -1,6 +1,7 @@
 import type { AlphaTabApi, model } from '@coderline/alphatab'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { parseBars, trackOf, withTrack, type BarRange } from '../../core/library/media'
+import { INSTRUMENTS, type InstrumentId } from '../../core/instrument'
+import { isFor, parseBars, trackOf, withTrack, type BarRange } from '../../core/library/media'
 import { PERCENT } from '../../core/technique/coach'
 import { useNarrow, useTouch } from '../../ui/device'
 import { Panel } from '../../ui/Panel'
@@ -293,6 +294,12 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
     setTrack(index)
     repository.saveMedia(withTrack(item, instrument, index)).then(onItemSaved, report)
   }
+  /** For any instrument, without having to switch to it */
+  const changeTrackFor = (other: InstrumentId, index: number) => {
+    if (other === instrument) changeTrack(index)
+    else repository.saveMedia(withTrack(item, other, index)).then(onItemSaved, report)
+  }
+  const players = INSTRUMENTS.filter((i) => isFor(item, i.id))
   const changeNotation = (next: Notation) => {
     setNotation(next)
     repository.savePreference(profileId, 'tabNotation', next).catch(report)
@@ -387,6 +394,24 @@ function Player({ profileId, item, start, autoPlay, path, onItemSaved, onStarted
               )
             })}
           </tbody></table>
+          {score.tracks.length > 1 && (players.length > 1 || players[0]!.id !== instrument) && (
+            <>
+              <p>Each instrument opens on its own track:</p>
+              <div className="fields">
+                {players.map(({ id, name }) => {
+                  const saved = id === instrument ? track! : trackOf(item, id)
+                  return (
+                    <label key={id}>{name}
+                      <select aria-label={`Track for ${name.toLowerCase()}`} value={saved !== undefined && score.tracks[saved] ? saved : bestTrack(score, id)}
+                        onChange={(e) => changeTrackFor(id, Number(e.target.value))}>
+                        {score.tracks.map((_, i) => <option key={i} value={i}>{trackName(score, i)}</option>)}
+                      </select>
+                    </label>
+                  )
+                })}
+              </div>
+            </>
+          )}
           <p className="hint">Mute a part to play it yourself. Changes to the sound take about a second to be heard.</p>
         </Panel>
       )}

@@ -13,6 +13,7 @@ import { GoalPanel } from '../practice/GoalPanel'
 import { DEFAULT_KEYS } from '../practice/keys'
 import type { SessionControl } from '../practice/session'
 import { RatingProgress } from '../practice/RatingProgress'
+import { InstrumentChecks } from './InstrumentChecks'
 import { MediaForm } from './MediaForm'
 import { MediaPlayer } from './MediaPlayer'
 import { TabPlayer } from './TabPlayer'
@@ -78,6 +79,11 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
     open(autoOpen)
   }, [autoOpen, open])
 
+  const changeInstruments = (next: MediaItem) => {
+    setItem(next)
+    repository.saveMedia(next).catch((e: unknown) => setError(errorText(e)))
+  }
+
   const show = (next: typeof view) => {
     if (next === view) return
     setStart(undefined)
@@ -102,6 +108,7 @@ export function MediaScreen({ profileId, item: initial, folders = [], autoPlay =
           open(reference.url)
         }}>Lyrics or chords on {site}</a></p>
       )}
+      {!session && view === 'practice' && <div className="row">Played on: <InstrumentChecks item={item} onChange={changeInstruments} /></div>}
       {error && <p role="alert" className="error">{error}</p>}
       {lick && (
         <p role="status">Saved “{lick.title}” in Licks.{' '}

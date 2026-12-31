@@ -17,6 +17,9 @@ project:
         - file: theory.md
         - file: technique.md
         - file: songs.md
+    - title: Instruments
+      children:
+        - file: instruments.md
         - file: bass.md
         - file: drums.md
         - file: piano.md

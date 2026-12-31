@@ -37,8 +37,13 @@ column to sort; **Last played** shows what you have not touched in a while.
 Songs, Licks and Improv show what you play on the instrument chosen in the menu, and practice sessions only choose from that. What you add
 is marked for that instrument, and everything from before there was a choice is marked for guitar.
 
-To change it, choose **All instruments** next to **Show**, and tick **Guitar**, **Bass**, **Drums**, **Piano** and **Voice** in the list as you like. Click the column
-**Instrument** to sort by it. The same boxes are under **Edit or delete**.
+One song can be for several instruments, whether it is a video, an audio file, a tab or a backing track. Open it and tick them after **Played on**. Each instrument
+has scores, a speed and goals of its own.
+
+A tab file with several tracks only has to be added once. Under **Tracks** you choose the track that each instrument opens on, such as the lead guitar for
+guitar and the drums for drums. Until you do, the app picks the most likely one.
+
+To mark many songs at once, choose **All instruments** next to **Show**, and tick the boxes in the list. Click the column **Instrument** to sort by it.
 
 ### Lyrics, chords and other pages
 
