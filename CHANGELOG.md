@@ -1,14 +1,26 @@
 # Changes
 
-## Unreleased
+## 0.6.0
 
-- **Triplets and sixteenth notes in one pattern:** in patterns of your own, every beat can be divided differently, on every instrument. Update both your
-  computer and your phone before you sync such patterns, because older versions play them wrongly.
+Patterns of your own are quicker to write, and you can tune how the app listens to your guitar or bass.
+
+- **Triplets and sixteenth notes in one pattern:** in patterns of your own, every beat can be divided differently, on every instrument.
 - **Play a pattern instead of writing it:** record it on an electronic kit, with keys or pads for drums, or on a connected piano keyboard. Notes move to the nearest step.
 - **Copy a pattern from a Guitar Pro or MusicXML file:** choose a track and up to eight bars, and change the notes as you like.
 - **Tune how the app listens to your guitar or bass:** record a short test under **Listening**, see which notes were missed or counted twice, and move five sliders until all of them
   are heard, or let the app find the best settings. Each input has its own.
 - The app asks before a coarser grid removes notes from a pattern. Until now it did so without a word.
+
+**If you use both a phone and a computer, update both before you sync.** Older versions play patterns with mixed triplets and sixteenth notes wrongly.
+
+**Windows:** download the file ending in `-windows-setup.exe` and install it over the old version. Windows will warn that the
+publisher is unknown, because the installer is not signed: choose **More info**, then **Run anyway**.
+
+**Mac:** download the file ending in `-mac.dmg`, open it, and drag **Guitar Trainer** onto **Applications**. The Mac will refuse to
+open it the first time, because the app is not registered with Apple. Close the message, then open **System Settings > Privacy &
+Security**, scroll down, and choose **Open Anyway**.
+
+**Android:** download the file ending in `-android.apk` on the phone and open it.
 
 ## 0.5.0
 
