@@ -119,6 +119,7 @@ svg:not(.at-surface-svg) .chord-name { fill: var(--text); font-size: 14px; font-
 .fields select { width: 100%; }
 .grid-editor { display: grid; gap: 2px; min-width: min-content; margin: 12px 0; }
 .grid-editor input { width: 34px; height: 30px; padding: 0; text-align: center; border-radius: 3px; }
+.beat-steps { min-width: 0; min-height: 0; height: 26px; padding: 0; appearance: none; text-align: center; text-align-last: center; border-radius: 3px; font-size: 0.75rem; }
 .grid-editor .bar-start { border-left: 3px solid var(--muted); }
 .grid-editor [aria-invalid='true'] { border-color: var(--bad); }
 .link { border: 0; padding: 0; background: none; color: light-dark(#1b64be, #6aabf1); text-align: left; text-decoration: underline; }

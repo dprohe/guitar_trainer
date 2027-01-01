@@ -2,13 +2,17 @@ import { useState, type KeyboardEvent } from 'react'
 import { keyFifths, type CustomPattern } from '../../core/technique/customPattern'
 import { degreeLabel, gridNotes, keyLabel, lengthsFor, NOTE_LENGTHS, placeNote, timedNotes } from '../../core/technique/noteGrid'
 import type { Finger, Hand } from '../../core/technique/piano'
+import { columnsOf, stepsIn } from '../../core/technique/beatGrid'
 import { audio, stopAudio } from '../../ui/services'
 import { rootName } from '../../core/technique/pianoScales'
 import { COMMON_ROOTS } from '../../core/theory/notes'
+import { GridHead } from './GridHead'
 
 interface Props {
   draft: CustomPattern
   onChange: (next: CustomPattern) => void
+  /** Changes how the beats are divided, which can take notes away */
+  onGrid: (beat: number, steps: number) => void
   onKey: (e: KeyboardEvent<HTMLElement>, row: number, step: number) => void
 }
 
@@ -21,21 +25,22 @@ const isBlack = (row: number) => [1, 3, 6, 8, 10].includes(((row % 12) + 12) % 1
 const VOICE_ROOT = 57
 
 /** Where the notes of a piano or voice pattern are put, with a row for each half step */
-export function NoteGrid({ draft, onChange, onKey }: Props) {
+export function NoteGrid({ draft, onChange, onGrid, onKey }: Props) {
   const piano = draft.instrument === 'piano'
   const kind = piano ? 'piano' : 'voice'
   const [hand, setHand] = useState<Hand>('R')
   const [chosen, setLength] = useState('4')
   const [finger, setFinger] = useState<Finger>()
   const [[low, high], setRange] = useState<readonly [number, number]>(ROWS[kind])
-  const lengths = lengthsFor(draft.stepsPerBeat)
+  const beats = draft.bars * draft.beatsPerBar
+  const lengths = lengthsFor(...Array.from({ length: beats }, (_, beat) => stepsIn(draft, beat)))
   // A coarser grid may no longer have the chosen length.
   const length = lengths.some((l) => l.id === chosen) ? chosen : lengths.at(-1)!.id
   const fifths = piano ? keyFifths(draft) : 0
   const notes = gridNotes(draft)
   const [bottom, top] = [Math.min(low, ...notes.map((n) => n.row)), Math.max(high, ...notes.map((n) => n.row))]
   const rows = Array.from({ length: top - bottom + 1 }, (_, i) => top - i)
-  const steps = Array.from({ length: draft.bars * draft.beatsPerBar * draft.stepsPerBeat }, (_, i) => i)
+  const steps = columnsOf(draft, beats)
   const label = (row: number) => (piano ? keyLabel(row, fifths) : degreeLabel(row))
   const timed = timedNotes(draft)
   const place = (row: number, step: number) => {
@@ -78,13 +83,11 @@ export function NoteGrid({ draft, onChange, onKey }: Props) {
       <button disabled={top >= LIMITS[kind][1]} onClick={() => setRange([low, Math.min(LIMITS[kind][1], top + OCTAVE)])}>Show higher notes</button>
       <div className="scroll">
         <div className="grid-editor note-grid" style={{ gridTemplateColumns: `4rem repeat(${steps.length}, 34px)` }}>
-          <span className="string-name" />
-          {steps.map((s) => <span key={s} className="fret-number">
-            {s % draft.stepsPerBeat === 0 ? (s / draft.stepsPerBeat) % draft.beatsPerBar + 1 : '·'}</span>)}
+          <GridHead draft={draft} onChange={onGrid} />
           {rows.map((row, index) => [
             <span key={row} className="string-name">{label(row)}</span>,
-            ...steps.map((step) => {
-              const beat = step / draft.stepsPerBeat
+            ...steps.map(({ step, beat: inBeats, inBeat }) => {
+              const beat = inBeats + inBeat / stepsIn(draft, inBeats)
               const sounding = timed.find((n) => n.row === row && n.beat <= beat + 1e-6 && beat < n.beat + n.duration - 1e-6)
               const starts = sounding?.step === step
               const what = !starts ? 'nothing' : [
@@ -92,7 +95,7 @@ export function NoteGrid({ draft, onChange, onKey }: Props) {
               ].filter(Boolean).join(', ')
               return <button key={`${row}/${step}`} data-cell={`${index}/${step}`} aria-label={`${label(row)}, step ${step + 1}: ${what}`}
                 className={['drum-step', sounding && (starts ? 'on' : 'held'), sounding?.hand === 'L' && 'left-hand', isBlack(row) && 'dark',
-                  step % (draft.beatsPerBar * draft.stepsPerBeat) === 0 && 'bar-start'].filter(Boolean).join(' ')}
+                  inBeat === 0 && inBeats % draft.beatsPerBar === 0 && 'bar-start'].filter(Boolean).join(' ')}
                 onClick={() => place(row, step)} onKeyDown={(e) => onKey(e, index, step)}>{starts ? sounding.finger ?? '●' : ''}</button>
             }),
           ])}

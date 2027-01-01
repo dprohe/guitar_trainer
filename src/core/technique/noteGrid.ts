@@ -1,4 +1,5 @@
 import { MAJOR_SEMITONES, noteName, type Note } from '../theory/notes'
+import { stepAt, stepsBefore, stepsIn, timeOf } from './beatGrid'
 import type { CustomPattern } from './customPattern'
 import { fifthsOf, LENGTHS, type Finger, type Hand, type KeyNote } from './piano'
 
@@ -13,11 +14,11 @@ export const NOTE_LENGTHS: readonly { id: string; name: string }[] = [
   { id: '8t', name: 'Triplet note' }, { id: '16', name: 'Sixteenth note' },
 ]
 const whole = (n: number) => Math.abs(n - Math.round(n)) < 1e-6
-/** Those that end on a line of the grid, from long to short */
-export const lengthsFor = (stepsPerBeat: number) => NOTE_LENGTHS.filter((l) => whole(LENGTHS[l.id]! * stepsPerBeat))
+/** Those that end on a line of any of these grids, from long to short */
+export const lengthsFor = (...grids: number[]) => NOTE_LENGTHS.filter((l) => grids.some((steps) => whole(LENGTHS[l.id]! * steps)))
 
 const isPiano = (c: CustomPattern) => c.instrument === 'piano'
-const totalSteps = (c: CustomPattern) => c.bars * c.beatsPerBar * c.stepsPerBeat
+const totalSteps = (c: CustomPattern) => stepsBefore(c, c.bars * c.beatsPerBar)
 
 export function gridNotes(c: CustomPattern): GridNote[] {
   return Object.entries(c.cells).flatMap(([key, text]) => {
@@ -31,18 +32,19 @@ export function gridNotes(c: CustomPattern): GridNote[] {
 /** Every note with the time it really lasts, in beats: until the same hand plays again at the latest, and on paper also until the bar ends */
 export function timedNotes(c: CustomPattern): (GridNote & { beat: number; duration: number })[] {
   const notes = gridNotes(c)
-  const lengths = lengthsFor(c.stepsPerBeat).map((l) => LENGTHS[l.id]!)
+  const lengths = NOTE_LENGTHS.map((l) => LENGTHS[l.id]!)
   return notes.map((n) => {
-    const beat = n.step / c.stepsPerBeat
+    const beat = timeOf(c, n.step)
+    const steps = stepsIn(c, Math.floor(beat + 1e-6))
     const next = notes.find((o) => o.hand === n.hand && o.step > n.step)?.step ?? totalSteps(c)
-    const limits = [next / c.stepsPerBeat - beat, LENGTHS[notes.find((o) => o.hand === n.hand && o.step === n.step)!.length]!]
+    const limits = [timeOf(c, next) - beat, LENGTHS[notes.find((o) => o.hand === n.hand && o.step === n.step)!.length]!]
     if (isPiano(c)) {
       limits.push((Math.floor(beat / c.beatsPerBar + 1e-6) + 1) * c.beatsPerBar - beat)
       // A triplet cannot be written across a beat.
-      if (c.stepsPerBeat === 3 && !whole(beat)) limits.push(Math.ceil(beat) - beat)
+      if (steps === 3 && !whole(beat)) limits.push(Math.ceil(beat) - beat)
     }
     const most = Math.min(...limits)
-    return { ...n, beat, duration: lengths.find((l) => l <= most + 1e-6) ?? 1 / c.stepsPerBeat }
+    return { ...n, beat, duration: lengths.find((l) => l <= most + 1e-6 && stepAt(c, beat + l) !== undefined) ?? 1 / steps }
   })
 }
 

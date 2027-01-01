@@ -56,7 +56,7 @@ With `APP_ID_SUFFIX=.test` set, it installs as a second app that cannot touch re
 ## Mac app
 
 The Mac app is the same Electron app as on Windows. `npm run mac` builds it in `release/`, but only on a Mac. Without one, let GitHub
-do it: every push to the `mac` branch, `develop` or `main` builds it. Open the run under
+do it: every push to `develop` or `main` builds it. Open the run under
 [Actions](https://github.com/dprohe/guitar_trainer/actions) and download **mac** under **Artifacts**. You have to be signed in, and it is
 kept for 7 days.
 

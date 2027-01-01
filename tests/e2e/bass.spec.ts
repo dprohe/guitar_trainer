@@ -82,7 +82,7 @@ test('bass has its own exercises, scores and sessions, and shares the songs', as
   await button('Back').click()
   await button('Your patterns').click()
   await button('New pattern').click()
-  await expect(page.locator('.grid-editor .string-name')).toHaveText(['', 'G', 'D', 'A', 'E'])
+  await expect(page.locator('.grid-editor .string-name')).toHaveText(['Steps', '', 'G', 'D', 'A', 'E'])
   await page.getByLabel('Name').fill('Low riff')
   await page.getByLabel('E string, step 1', { exact: true }).fill('3')
   await button('Save').click()

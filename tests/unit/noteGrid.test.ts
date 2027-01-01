@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeSteps, customToPattern, emptyPattern, keyFifths, type CustomPattern } from '../../src/core/technique/customPattern'
+import { changeBeat, changeSteps, customToPattern, emptyPattern, keyFifths, type CustomPattern } from '../../src/core/technique/customPattern'
 import { findPattern, sectionsFor } from '../../src/core/technique/library'
 import { degreeLabel, keyLabel, lengthsFor, placeNote, timedNotes, type GridNote } from '../../src/core/technique/noteGrid'
 import { engraveHand } from '../../src/core/technique/piano'
@@ -56,6 +56,11 @@ describe('patterns of your own for piano', () => {
         c = place(c, { row: 40 + random(40), step: random(2 * beatsPerBar * stepsPerBeat), hand: random(2) ? 'R' : 'L', length: lengths[random(lengths.length)]!.id })
       }
       if (i % 3 === 0) c = changeSteps(c, 1 + random(4))
+      if (i % 2 === 0) for (let k = 0; k <= random(5); k++) {
+        c = changeBeat(c, random(2 * beatsPerBar), 1 + random(4))
+        const all = lengthsFor(1, 2, 3, 4)
+        c = place(c, { row: 40 + random(40), step: random(beatsPerBar), hand: random(2) ? 'R' : 'L', length: all[random(all.length)]!.id })
+      }
       if (Object.keys(c.cells).length === 0) continue
       const p = customToPattern(c)
       for (const hand of ['R', 'L'] as const) for (const bar of [0, 1]) {
@@ -65,6 +70,32 @@ describe('patterns of your own for piano', () => {
         if (!whole) expect(figures.reduce((sum, f) => sum + f.duration, 0), JSON.stringify(c)).toBeCloseTo(beatsPerBar)
       }
     }
+  })
+})
+
+describe('a grid that differs between beats', () => {
+  const beats = (c: CustomPattern) => customToPattern(c).drums!.hits.map((h) => h.beat)
+  const own = { ...emptyPattern('drums'), id: 'd', name: 'Fill', stepsPerBeat: 4, cells: { 'snare/0': 'x', 'snare/5': 'x', 'snare/8': 'X', 'snare/12': 'x' } }
+  it('changes one beat and leaves the others where they are', () => {
+    const mixed = changeBeat(own, 2, 3)
+    expect(mixed.cells).toEqual({ 'snare/0': 'x', 'snare/5': 'x', 'snare/8': 'X', 'snare/11': 'x' })
+    expect(beats({ ...mixed, cells: { ...mixed.cells, 'snare/9': 'x', 'snare/10': 'x' } })).toEqual([0, 1.25, 2, 2 + 1 / 3, 2 + 2 / 3, 3])
+    expect(customToPattern(mixed).drums!.perBeat).toEqual([4, 4, 3, 4])
+    // Back again, nothing is left of it.
+    expect(changeBeat(mixed, 2, 4)).toEqual(own)
+  })
+  it('takes away only the notes of that beat that do not fit', () => {
+    expect(Object.keys(changeBeat(own, 1, 3).cells)).toEqual(['snare/0', 'snare/7', 'snare/11'])
+    expect(changeSteps(changeBeat(own, 2, 3), 1)).toEqual({ ...own, stepsPerBeat: 1, cells: { 'snare/0': 'x', 'snare/2': 'X', 'snare/3': 'x' } })
+  })
+  it('works on strings', () => {
+    const c = { ...emptyPattern('guitar'), id: 'g', name: 'Lick', stepsPerBeat: 4, beatSteps: { 1: 3 }, cells: { '1/3': '5', '1/5': '7', '1/7': '8' } }
+    expect(customToPattern(c).notes.map((n) => [n.beat, n.duration])).toEqual([[0.75, expect.closeTo(7 / 12)], [expect.closeTo(4 / 3), expect.closeTo(2 / 3)], [2, 2]])
+  })
+  it('ends notes where they can be written', () => {
+    // A dotted quarter note would end in the middle of a triplet.
+    const c = place({ ...piano, stepsPerBeat: 4, beatSteps: { 1: 3 } }, { row: 60, step: 0, length: '4.' }, { row: 62, step: 5, length: '4' })
+    expect(timedNotes(c).map((n) => n.duration)).toEqual([1, expect.closeTo(2 / 3)])
   })
 })
 

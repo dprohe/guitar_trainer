@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- **Triplets and sixteenth notes in one pattern:** in patterns of your own, every beat can be divided differently, on every instrument. Update both your
+  computer and your phone before you sync such patterns, because older versions play them wrongly.
+- The app asks before a coarser grid removes notes from a pattern. Until now it did so without a word.
+
 ## 0.5.0
 
 The app can now hear your guitar and bass, and checks your playing in songs too.

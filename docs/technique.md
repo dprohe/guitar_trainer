@@ -23,6 +23,13 @@ with **Continue**, which lists what you practiced last. **Progress** lists every
 - **Your patterns:** press **New pattern** and type frets into a grid. `h7` is a hammer-on and `p5` a pull-off.
   [Drums](drums.md), [piano](#piano-patterns) and [voice](voice.md) have grids of their own.
 
+(own-patterns)=
+### Writing your own patterns
+
+Open **Your patterns** and press **New pattern**.
+
+- **Write it:** fill in the steps yourself. **Grid** sets how all beats are divided. To divide one beat differently, such as a triplet among sixteenth notes,
+  change the number above it under **Steps**. The app asks before it removes notes that do not fit.
 CAGED shapes are named after the major scale with the same notes. Some books name minor shapes after the minor chord
 instead.
 
