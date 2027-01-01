@@ -14,7 +14,7 @@ test('phrases are played back on a guitar and sung back, and heard by the app', 
   // The same voice stands in for a guitar, with a short gap before each note.
   await page.evaluate(() => {
     const voice = (window as unknown as { voice: (n: number | null) => void }).voice
-    Object.assign(window, { pluck: (n: number) => { voice(n - 12); setTimeout(() => voice(null), 450) } })
+    Object.assign(window, { pluck: (n: number) => { voice(n); setTimeout(() => voice(null), 450) } })
   })
   const open = async () => {
     await page.getByRole('navigation', { name: 'Modules' }).getByRole('button', { name: 'Technique', exact: true }).click()
@@ -32,7 +32,7 @@ test('phrases are played back on a guitar and sung back, and heard by the app', 
   await expect(button(/^Not yet/)).toBeEnabled({ timeout: 5000 })
 
   await page.getByLabel('Listen to my guitar').check()
-  await answer(page, 'pluck', [60, 61], 70)
+  await answer(page, 'pluck', [70, 71], 70)
   await expect(score).toHaveText('0 of 2 correct')
   await answer(page, 'pluck', await shownNotes(page), 70)
   await expect(status).toHaveText('That was it!')
