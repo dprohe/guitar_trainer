@@ -26,11 +26,23 @@ with **Continue**, which lists what you practiced last. **Progress** lists every
 (own-patterns)=
 ### Writing your own patterns
 
-Open **Your patterns** and press **New pattern**. There are two ways to fill the grid, and you can combine them with changes by hand.
+Open **Your patterns** and press **New pattern**. There are three ways to fill the grid, and you can combine them with changes by hand.
 
 - **Write it:** fill in the steps yourself. **Grid** sets how all beats are divided. To divide one beat differently, such as a triplet among sixteenth notes,
   change the number above it under **Steps**. The app asks before it removes notes that do not fit.
 - **Play it**, for [drums](#drum-play-in) and [piano](#piano-play-in): open **Play it instead of writing it** and play along with the metronome.
+- **Copy it from a file:** open **Copy it from a Guitar Pro or MusicXML file**, choose a file, a track and up to eight bars, and press **Copy the notes**. They take the
+  place of what was in the pattern. The app keeps no link to the file.
+
+When you copy from a file, the app tells you what did not fit:
+
+- Notes shorter than sixteenth notes or triplets move to the nearest step.
+- Grace notes and muted strings are left out. Bends, slides and other signs are not copied.
+- On guitar and bass, notes from another tuning get other places in standard tuning, if there are any.
+- A bar needs two to seven whole quarter notes, so 6/8 works and 7/8 does not. For a voice it needs four.
+
+To practice a longer part, or one with bends, add the file to [Licks](songs.md) instead.
+
 CAGED shapes are named after the major scale with the same notes. Some books name minor shapes after the minor chord
 instead.
 

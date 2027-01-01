@@ -38,9 +38,13 @@ export function mergeLinkedStaves(score: model.Score): void {
 }
 
 export async function loadScore(path: string): Promise<model.Score> {
-  const [{ importer }, response] = await Promise.all([loadAlphaTab(), fetch(fileUrl(path))])
+  const response = await fetch(fileUrl(path))
   if (!response.ok) throw new Error('The file could not be opened.')
-  const bytes = await withDrumSounds(new Uint8Array(await response.arrayBuffer()))
+  return readScore(new Uint8Array(await response.arrayBuffer()))
+}
+
+export async function readScore(file: Uint8Array<ArrayBuffer>): Promise<model.Score> {
+  const [{ importer }, bytes] = await Promise.all([loadAlphaTab(), withDrumSounds(file)])
   let score: model.Score
   try {
     score = importer.ScoreLoader.loadScoreFromBytes(bytes)

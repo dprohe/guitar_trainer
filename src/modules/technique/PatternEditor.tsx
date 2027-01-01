@@ -11,6 +11,7 @@ import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
 import { refit, type Take } from '../../core/technique/playIn'
 import { GridHead } from './GridHead'
+import { ImportBars } from './ImportBars'
 import { NoteGrid } from './NoteGrid'
 import { PlayIn } from './PlayIn'
 
@@ -52,7 +53,7 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
   }
   /** What was played on a kit or keyboard, and the pattern before the last time */
   const [takes, setTakes] = useState<readonly Take[]>([])
-  const [undo, setUndo] = useState<{ draft: CustomPattern; takes: readonly Take[] }>()
+  const [undo, setUndo] = useState<{ what: 'recording' | 'copy'; draft: CustomPattern; takes: readonly Take[] }>()
   const [busy, setBusy] = useState(false)
   /** As it is now, since the notes of a chord can arrive faster than the screen is drawn */
   const current = useRef({ draft, takes })
@@ -64,10 +65,15 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
     if (next === 'recording') before.current = current.current
   }, [])
   const played = (next: CustomPattern, take: Take) => {
-    setUndo(before.current)
+    setUndo({ what: 'recording', ...before.current })
     setTakes([...before.current.takes.filter((t) => !take.hand || t.hand !== take.hand), take])
     change(next)
   }
+  const goBack = (what: 'recording' | 'copy') => (undo?.what !== what ? undefined : () => {
+    change(undo.draft)
+    setTakes(undo.takes)
+    setUndo(undefined)
+  })
   const change = (next: CustomPattern) => {
     setError('')
     setRisky(undefined)
@@ -111,8 +117,13 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
         </label>
       </div>
       {(instrument === 'drums' || instrument === 'piano') && <PlayIn draft={draft} onPlayed={played} onBusy={begin}
-        onUndo={undo && (() => { change(undo.draft); setTakes(undo.takes); setUndo(undefined) })} />}
+        onUndo={goBack('recording')} />}
       <div inert={busy}>
+      <ImportBars draft={draft} onUndo={goBack('copy')} onImport={(next) => {
+        setUndo({ what: 'copy', draft, takes })
+        setTakes([])
+        change(next)
+      }} />
       <p className="hint">To divide one beat differently, such as triplets among sixteenth notes, change its number under <strong>Steps</strong>.{draft.beatSteps && ' Changing Grid sets all beats.'}</p>
       {risky && <div role="alert" className="row">
         <span>{lost === 1 ? 'One note does' : `${lost} notes do`} not fit this grid and would be removed.</span>

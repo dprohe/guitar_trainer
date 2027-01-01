@@ -112,7 +112,7 @@ and anything less at most an 8. The tempo then goes up by itself after enough go
 
 Open **Your patterns** in Technique and press **New pattern**. The rows are counted like the steps of a scale: **1** is the key note, **b3** is a half step below
 **3**, and **8** is the octave. Choose a **Length** and press where the note begins; press again to take it away. Leave a gap where you want to breathe. The app
-moves the pattern to fit your range, as it does with the others.
+moves the pattern to fit your range, as it does with the others. You can also [copy a melody from a file](#own-patterns).
 
 (voice-recordings)=
 ## Hear and see what you sang
