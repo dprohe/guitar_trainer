@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent } from 'react'
-import { changeBeat, changeSteps, parseCell, type CustomPattern } from '../../core/technique/customPattern'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { changeSteps, parseCell, type CustomPattern } from '../../core/technique/customPattern'
 import { columnsOf } from '../../core/technique/beatGrid'
 import { SUBDIVISIONS } from '../../core/technique/scalePatterns'
 import { hasStrings, instrumentOf } from '../../core/instrument'
@@ -9,8 +9,10 @@ import { NECKS } from '../../core/theory/fretboard'
 import { useBack } from '../../ui/back'
 import { DeleteButton } from '../../ui/DeleteButton'
 import { errorText, repository } from '../../ui/services'
+import { refit, type Take } from '../../core/technique/playIn'
 import { GridHead } from './GridHead'
 import { NoteGrid } from './NoteGrid'
+import { PlayIn } from './PlayIn'
 
 interface Props {
   start: CustomPattern
@@ -48,13 +50,31 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
       setError(errorText(e))
     }
   }
+  /** What was played on a kit or keyboard, and the pattern before the last time */
+  const [takes, setTakes] = useState<readonly Take[]>([])
+  const [undo, setUndo] = useState<{ draft: CustomPattern; takes: readonly Take[] }>()
+  const [busy, setBusy] = useState(false)
+  /** As it is now, since the notes of a chord can arrive faster than the screen is drawn */
+  const current = useRef({ draft, takes })
+  useEffect(() => { current.current = { draft, takes } })
+  const before = useRef({ draft, takes })
+  const begin = useCallback((next: 'recording' | 'listening' | false) => {
+    setBusy(next !== false)
+    setRisky(undefined)
+    if (next === 'recording') before.current = current.current
+  }, [])
+  const played = (next: CustomPattern, take: Take) => {
+    setUndo(before.current)
+    setTakes([...before.current.takes.filter((t) => !take.hand || t.hand !== take.hand), take])
+    change(next)
+  }
   const change = (next: CustomPattern) => {
     setError('')
     setRisky(undefined)
     setDraft(next)
   }
   const changeGrid = (next: CustomPattern) => (Object.keys(next.cells).length < Object.keys(draft.cells).length ? setRisky(next) : change(next))
-  const changeOne = (beat: number, steps: number) => changeGrid(changeBeat(draft, beat, steps))
+  const changeOne = (beat: number, steps: number) => changeGrid(refit(draft, beat, steps, takes))
   const setCell = (key: string, text: string) => {
     const cells = { ...draft.cells, [key]: text }
     if (!text) delete cells[key]
@@ -80,7 +100,7 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
   return (
     <section onChange={() => setError('')}>
       <h2>{isNew ? 'New pattern' : 'Edit pattern'}</h2>
-      <div className="fields">
+      <div className="fields" inert={busy}>
         <label>Name<input value={draft.name} maxLength={80} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
         {select('Bars', draft.bars, numbers(1, 8), (bars) => change({ ...draft, bars }))}
         {instrument !== 'voice' && select('Beats per bar', draft.beatsPerBar, numbers(2, 7), (beatsPerBar) => change({ ...draft, beatsPerBar }))}
@@ -90,6 +110,9 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
           </select>
         </label>
       </div>
+      {(instrument === 'drums' || instrument === 'piano') && <PlayIn draft={draft} onPlayed={played} onBusy={begin}
+        onUndo={undo && (() => { change(undo.draft); setTakes(undo.takes); setUndo(undefined) })} />}
+      <div inert={busy}>
       <p className="hint">To divide one beat differently, such as triplets among sixteenth notes, change its number under <strong>Steps</strong>.{draft.beatSteps && ' Changing Grid sets all beats.'}</p>
       {risky && <div role="alert" className="row">
         <span>{lost === 1 ? 'One note does' : `${lost} notes do`} not fit this grid and would be removed.</span>
@@ -127,6 +150,7 @@ export function PatternEditor({ start, isNew, onDone }: Props) {
           ])}
         </div>
       </div>}
+      </div>
       {error && <p role="alert" className="error">{error}</p>}
       <div className="row">
         <button className="primary" onClick={() => void run(() => repository.savePattern(draft))}>Save</button>

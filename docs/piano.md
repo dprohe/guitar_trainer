@@ -72,7 +72,17 @@ Open **Your patterns** in Technique and press **New pattern**. There is a row fo
 3. Press where the note begins. Press again to take it away, or choose something else first to change it.
 
 Notes that begin together in one hand are a chord, and last equally long. A note ends at the latest when the same hand plays again or the bar ends, so ties cannot
-be written. **Grid** offers triplets and sixteenth notes.
+be written. **Grid** offers triplets and sixteenth notes, and beats can be [divided differently](#own-patterns).
+
+(piano-play-in)=
+### Playing a pattern in
+
+With a [connected keyboard](#piano-keyboard), open **Play it instead of writing it** in a new pattern. Choose the hand and press **Record what I play**. After the
+count-in, play that hand once from beginning to end. It takes the place of what that hand had, and you hear the other hand.
+
+- **Notes I play** is the shortest note you want. Everything moves to the nearest step, and keys pressed together become a chord.
+- With **Sixteenth notes and triplets** the app decides for each beat which of the two it was. If it is wrong, change the number of that beat under **Steps**.
+- A note lasts about as long as you hold the key. The pedal is not noticed, and fingers have to be added by hand.
 
 (piano-keyboard)=
 ## Connecting a keyboard

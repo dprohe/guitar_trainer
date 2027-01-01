@@ -4,6 +4,7 @@
 
 - **Triplets and sixteenth notes in one pattern:** in patterns of your own, every beat can be divided differently, on every instrument. Update both your
   computer and your phone before you sync such patterns, because older versions play them wrongly.
+- **Play a pattern instead of writing it:** record it on an electronic kit, with keys or pads for drums, or on a connected piano keyboard. Notes move to the nearest step.
 - The app asks before a coarser grid removes notes from a pattern. Until now it did so without a word.
 
 ## 0.5.0

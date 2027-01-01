@@ -26,10 +26,11 @@ with **Continue**, which lists what you practiced last. **Progress** lists every
 (own-patterns)=
 ### Writing your own patterns
 
-Open **Your patterns** and press **New pattern**.
+Open **Your patterns** and press **New pattern**. There are two ways to fill the grid, and you can combine them with changes by hand.
 
 - **Write it:** fill in the steps yourself. **Grid** sets how all beats are divided. To divide one beat differently, such as a triplet among sixteenth notes,
   change the number above it under **Steps**. The app asks before it removes notes that do not fit.
+- **Play it**, for [drums](#drum-play-in) and [piano](#piano-play-in): open **Play it instead of writing it** and play along with the metronome.
 CAGED shapes are named after the major scale with the same notes. Some books name minor shapes after the minor chord
 instead.
 

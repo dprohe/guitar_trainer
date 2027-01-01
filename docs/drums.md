@@ -31,7 +31,19 @@ drums that are used.
 | R, L | Right or left hand |
 
 Under **Your patterns** you can write your own. Press a step for a note, again for an accent, again for a ghost note, and once
-more to clear it.
+more to clear it. Beats can be [divided differently](#own-patterns), such as a triplet fill after sixteenth notes.
+
+(drum-play-in)=
+### Playing a pattern in
+
+In a new pattern, open **Play it instead of writing it**, choose how to play the drums (a kit, keys or pads), and press **Record what I play**.
+After the count-in the pattern goes round until you stop. Each time you can add to it, such as the hi-hat first, then the snare and bass drum.
+
+- **Notes I play** is the shortest note you want. Everything moves to the nearest step, so small mistakes in timing do not end up in the pattern.
+- With **Sixteenth notes and triplets** the app decides for each beat which of the two it was. If it is wrong, change the number of that
+  beat under **Steps**, and what you played is put in its place again.
+- With a kit, hard and soft strokes become accents and ghost notes. You can switch that off.
+- Play slowly, and measure the delay of your kit first. At 60 BPM a sixteenth note may be off by about 0.1 seconds.
 
 ### Drum sounds
 
