@@ -227,6 +227,17 @@ dialog::backdrop { background: #0008; }
 .tuner-needle { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--text); transition: left 80ms linear; }
 .tuner.good .tuner-note { color: light-dark(#006c10, #4fd564); }
 .tuner.good .tuner-goal { background: var(--good); }
+.take-chart { margin: 8px 0; }
+.take-chart .rows { overflow-x: auto; }
+.take-chart svg:not(.at-surface-svg) { min-width: 640px; background: var(--page); border-radius: 4px; margin-bottom: 6px; }
+.take-chart .sound { stroke: var(--axis); stroke-width: 2; }
+.take-chart svg:not(.at-surface-svg) text { font-size: 12px; text-anchor: middle; fill: var(--text); }
+.take-chart line { stroke: var(--good); stroke-width: 1.5; }
+.take-chart .faint line { stroke: var(--muted); stroke-dasharray: 2 3; }
+.take-chart .wrong line { stroke: #d9730d; stroke-width: 2.5; }
+.take-chart svg:not(.at-surface-svg) .wrong, .take-chart svg:not(.at-surface-svg) .wrong text { fill: #d9730d; font-weight: 700; }
+.tuning label { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tuning .hint { margin: 2px 0 12px; }
 .pitch-line { display: block; width: 100%; max-width: 640px; background: var(--track); border-radius: 6px; }
 .pitch-line .goal { fill: var(--good); opacity: 0.3; }
 .pitch-line .step { stroke: var(--axis); stroke-width: 0.5; }

@@ -1,4 +1,5 @@
 import { detectPitch } from '../tuner/pitch'
+import { limitsOf, USUAL_TUNING, type HearingTuning } from './tuning'
 
 /** A single note that was heard. `at` is in seconds since the listening began. */
 export interface HeardNote {
@@ -27,15 +28,6 @@ const HOP = 0.005
 const BACK = 3
 /** Seconds that strokes are noticed too late on average, found by trying it with sounds whose start is known */
 const LATE = 0.008
-/** How much the spectrum has to grow for a new stroke, compared with what is usual around it */
-const RISE = 2.5
-const LEAST = 0.04
-/** Seconds within which there is only one stroke */
-const APART = 0.045
-/** Nobody plays the same note again within this time. Two strings that ring together can sound like it. */
-const AGAIN = 0.075
-/** A new pitch without a stroke has to last this long, in seconds */
-const SETTLE = 0.03
 /** In half steps */
 const CHANGE = 0.6
 /** The noise of the pick is over after this many seconds. */
@@ -47,23 +39,15 @@ const OCTAVE = 0.85
 const NEW = 0.1
 /** Samples per second that are enough to tell the pitch, which takes far less work */
 const PITCH_RATE = 16_000
-/** Below this there is only noise, however quiet the input is */
+/** Not even the quietest input is made louder than if its loudest sound were this. */
 const QUIET = 0.0006
 /** Sounds are looked at as if the loudest recent one were this loud, so that a quiet input works as well as a loud one. */
 const USUAL = 0.3
-/**
- * A finger that lands on the next fret already sounds the new note, but much more quietly than a stroke. Sounds below this share
- * of the usual strength are not strokes.
- */
-const TOUCH = 0.12
-/** Up to this share it may be a soft stroke. */
-const SOFT = 0.25
 /** The usual strength is known after this many notes. */
 const KNOWN = 3
-/** An echo repeats a note of the last ECHO seconds, at less than this share of its strength. */
+/** An echo repeats a note of the last ECHO seconds. */
 const ECHO = 0.9
-const ECHO_SHARE = 0.4
-/** Up to this share it may be one. */
+/** Up to this share of its strength it may be one. */
 const MAYBE_ECHO = 0.9
 /** A stroke that is not clearly stronger than what rang before may be something else. */
 const CLEARLY = 1.3
@@ -80,9 +64,17 @@ const DOUBT = 0.115
 /** It was not a note if the stroke after it has the same pitch or is stronger by this factor, or if it was out of tune by this many half steps. */
 const STRONGER = 1.8
 const OUT_OF_TUNE = 0.25
-/** Hum and noise stay below this share of the loudest recent sound, which is forgotten by half in FORGET seconds. */
-const FLOOR = 0.03
+/** The loudest recent sound is forgotten by half in this many seconds. */
 const FORGET = 4
+
+/**
+ * What was found out about a recording that does not depend on the tuning. With it, listening to the same recording again is quick.
+ * It can only be used again once the recording was listened to until the end.
+ */
+export class HearingMemory {
+  readonly looks = new Map<number, { level: number; rise: number }>()
+  readonly pitches = new Map<string, number | null>()
+}
 
 /**
  * Finds the notes in the sound of a guitar or bass while it comes in, one note at a time. A stroke is a sudden growth of the
@@ -112,13 +104,20 @@ export class NoteFinder {
   private current: number | undefined
   private changed: { at: number; midi: number[] } | undefined
 
-  constructor(private readonly rate: number, private readonly range: HearingRange) {
+  private limits: ReturnType<typeof limitsOf>
+
+  constructor(private readonly rate: number, private readonly range: HearingRange, tuning: HearingTuning = USUAL_TUNING, private readonly memory?: HearingMemory) {
+    this.limits = limitsOf(tuning)
     this.hop = Math.round(HOP * rate)
     this.piece = Math.round(Math.max(0.026, 2.4 / range.low) * rate)
     this.keep = 2 * this.piece + range.size + 8 * this.hop
     this.next = range.size
     this.window = Float32Array.from({ length: range.size }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / range.size))
     this.bins = Math.min(range.size / 2, Math.round((4 * range.high * range.size) / rate))
+  }
+
+  tune(tuning: HearingTuning): void {
+    this.limits = limitsOf(tuning)
   }
 
   push(samples: Float32Array): HeardNote[] {
@@ -143,6 +142,18 @@ export class NoteFinder {
 
   /** The pitch of a new stroke, also while the note before it still rings: taking away the sound one of its periods ago cancels it. */
   private newPitch(end: number): number | null {
+    return this.remembered(`${end} ${this.current}`, () => this.findNewPitch(end))
+  }
+
+  private remembered(key: string, find: () => number | null): number | null {
+    const known = this.memory?.pitches.get(key)
+    if (known !== undefined) return known
+    const found = find()
+    this.memory?.pitches.set(key, found)
+    return found
+  }
+
+  private findNewPitch(end: number): number | null {
     const heard = this.pitch(end)
     if (this.current === undefined) return heard
     const period = this.rate / (440 * 2 ** ((this.current - 69) / 12))
@@ -156,7 +167,7 @@ export class NoteFinder {
   }
 
   private pitch(end: number): number | null {
-    return this.pitchOf(this.cut(end, this.piece))
+    return this.remembered(`${end}`, () => this.pitchOf(this.cut(end, this.piece)))
   }
 
   private pitchOf(sound: Float32Array): number | null {
@@ -166,9 +177,13 @@ export class NoteFinder {
     return hz === null ? null : 69 + 12 * Math.log2(hz / 440)
   }
 
-  private look(end: number): HeardNote[] {
-    const found: HeardNote[] = []
-    const now = end / this.rate
+  /** How loud it is, and how much the spectrum has grown */
+  private measure(end: number): { level: number; rise: number } {
+    const known = this.memory?.looks.get(end)
+    if (known) {
+      this.loudest = Math.max(known.level, this.loudest * 0.5 ** (HOP / FORGET))
+      return known
+    }
     const frame = this.cut(end, this.range.size)
     const level = frame.reduce((most, v) => Math.max(most, Math.abs(v)), 0)
     this.loudest = Math.max(level, this.loudest * 0.5 ** (HOP / FORGET))
@@ -183,19 +198,28 @@ export class NoteFinder {
       if (spectrum[i]! > most) rise += Math.log((1 + gain * spectrum[i]!) / (1 + gain * most))
     }
     rise /= this.bins
+    this.memory?.looks.set(end, { level, rise })
+    return { level, rise }
+  }
+
+  private look(end: number): HeardNote[] {
+    const found: HeardNote[] = []
+    const now = end / this.rate
+    const { level, rise } = this.measure(end)
+    const { floor, quiet, least, growth, apart, settle, change } = this.limits
     this.rises = [...this.rises.slice(-30), rise]
     // Neighbors are looked at too, since the sound of a string wobbles a little.
     // The one before the last is a peak if both neighbors are lower.
     const n = this.rises.length
     const [a, b, c] = [this.rises[n - 3] ?? 0, this.rises[n - 2] ?? 0, rise]
     const usual = [...this.rises].sort((x, y) => x - y)[Math.floor(n / 2)]!
-    const loud = level > Math.max(QUIET, FLOOR * this.loudest)
+    const loud = level > Math.max(quiet, floor * this.loudest)
     // The stroke came near the end of the window that first grew.
     const at = now - HOP - 0.35 * this.range.size / this.rate - LATE
-    const needed = LEAST + RISE * usual
+    const needed = least + growth * usual
     const real = this.stroke !== undefined && b > BIGGER * this.stroke.rise
-    if (loud && b >= a && b > c && b > needed && (real || at - this.lastStroke > APART)) {
-      if (this.stroke && at - this.lastStroke > APART) found.push(...this.settle())
+    if (loud && b >= a && b > c && b > needed && (real || at - this.lastStroke > apart)) {
+      if (this.stroke && at - this.lastStroke > apart) found.push(...this.settle())
       this.lastStroke = at
       this.changed = undefined
       this.stroke = { at, pitches: [], look: at + PICK_NOISE + this.piece / this.rate, before: this.strength(at - 0.025, 0.02), rise: b, sudden: b > SUDDEN * needed }
@@ -211,13 +235,13 @@ export class NoteFinder {
     if (this.doubtful && now - this.doubtful.at > DOUBT + SWELL) found.push(...this.decide())
     if (!loud) this.current = undefined
     const midi = loud ? this.pitch(end) : null
-    if (midi === null || (this.current !== undefined && Math.abs(midi - this.current) < CHANGE)) {
+    if (midi === null || (this.current !== undefined && Math.abs(midi - this.current) < change)) {
       this.changed = undefined
       return found
     }
     if (!this.changed || Math.abs(midi - middle(this.changed.midi)) > CHANGE) this.changed = { at: now, midi: [midi] }
     else this.changed.midi.push(midi)
-    if (now - this.changed.at >= SETTLE) {
+    if (now - this.changed.at >= settle) {
       const picked = this.current === undefined
       this.current = middle(this.changed.midi)
       if (this.isTouch(this.changed.at, this.current, this.strength(now - 0.02, 0.02))) {
@@ -258,18 +282,18 @@ export class NoteFinder {
 
   private accept(note: { at: number; midi: number; strength: number }, unsure: boolean): HeardNote[] {
     const { at, midi } = note
-    const maybe = unsure || this.isSoft(note.strength, SOFT) || this.isEcho(at, midi, note.strength, MAYBE_ECHO)
+    const maybe = unsure || this.isSoft(note.strength, this.limits.soft) || this.isEcho(at, midi, note.strength, MAYBE_ECHO)
     this.strokes = [...this.strokes.slice(-7), note]
     // After an unsure one, this can be the real stroke.
-    if (!this.lastNote.unsure && at - this.lastNote.at < AGAIN && Math.abs(midi - this.lastNote.midi) < CHANGE) return []
+    if (!this.lastNote.unsure && at - this.lastNote.at < this.limits.again && Math.abs(midi - this.lastNote.midi) < CHANGE) return []
     this.lastNote = { at, midi, unsure: maybe }
     return [{ at, midi, picked: true, ...(maybe && { unsure: true }) }]
   }
 
   /** Whether this was too quiet for a stroke, or an echo */
   private isTouch(at: number, midi: number, strength: number): boolean {
-    if (this.isSoft(strength, TOUCH)) return true
-    return this.isEcho(at, midi, strength, ECHO_SHARE)
+    if (this.isSoft(strength, this.limits.touch)) return true
+    return this.isEcho(at, midi, strength, this.limits.echo)
   }
 
   private isSoft(strength: number, share: number): boolean {

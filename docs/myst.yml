@@ -29,6 +29,7 @@ project:
       children:
         - file: guide.md
         - file: recording.md
+        - file: listening.md
         - file: progress.md
         - file: sync.md
     - file: problems.md

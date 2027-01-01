@@ -5,7 +5,7 @@ import { pitchAt } from '../../src/core/theory/fretboard'
 import { neckOf } from '../../src/core/technique/patterns'
 import { launch } from './launch'
 
-declare global { interface Window { pluck: (midi: number, after?: number) => void } }
+declare global { interface Window { pluck: (midi: number, after?: number, loud?: number) => void } }
 
 test('a guitar is heard, checked and scored', async ({}, info) => {
   const { app, page } = await launch(info.outputPath('data'))

@@ -118,6 +118,7 @@ The app cannot hear how you pick, so this only holds if you play it as written.
 Tick **Score me automatically** to get a score each time through, by the same rules as [on drums](#drum-scores).
 
 - **Let go of each note** before the next. Strings that keep ringing make it harder to hear the new note.
+- **Notes missed or counted twice?** You can [tune how the app listens](listening.md) to your instrument and amplifier.
 - **Clean sounds** work better than distortion, delay and reverb. Some amplifiers offer two inputs over USB, one with the effects and one with the plain
   sound of the guitar, for example **Primary** and **Secondary**. Choose the plain one under **Listen to**, and play with any sound you like. It does not
   matter if it is quiet.

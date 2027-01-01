@@ -27,6 +27,9 @@ title: If something goes wrong
 : Play a single string and mute the others. Watch the **Level**: if it hardly moves, turn up the guitar, move closer to the
   microphone or choose another input.
 
+**The app misses notes of my guitar or bass, or counts them twice.**
+: Use a clean sound and mute the other strings. If that is not enough, [tune how the app listens](listening.md).
+
 **Something else?**
 : Please [report it](https://github.com/dprohe/guitar_trainer/issues) with the version from **About** and what you did
   before it happened. Leave out anything personal; reports are public.

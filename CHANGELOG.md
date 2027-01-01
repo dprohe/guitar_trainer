@@ -6,6 +6,8 @@
   computer and your phone before you sync such patterns, because older versions play them wrongly.
 - **Play a pattern instead of writing it:** record it on an electronic kit, with keys or pads for drums, or on a connected piano keyboard. Notes move to the nearest step.
 - **Copy a pattern from a Guitar Pro or MusicXML file:** choose a track and up to eight bars, and change the notes as you like.
+- **Tune how the app listens to your guitar or bass:** record a short test under **Listening**, see which notes were missed or counted twice, and move five sliders until all of them
+  are heard, or let the app find the best settings. Each input has its own.
 - The app asks before a coarser grid removes notes from a pattern. Until now it did so without a word.
 
 ## 0.5.0
