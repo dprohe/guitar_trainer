@@ -50,8 +50,15 @@ test('a guitar is checked against a tab file, and bars that go wrong are named',
   await page.screenshot({ path: info.outputPath('checked.png'), fullPage: true })
 
   // Without sound for a while, the bars where nothing was heard are named.
-  await page.getByLabel('Volume').fill('0')
-  await expect(page.getByTestId('weak-bars')).toContainText('missed', { timeout: 30_000 })
+  // A time through without any right note is not judged, so some have to be heard first.
+  const volume = page.getByLabel('Volume')
+  const loud = await volume.inputValue()
+  await expect(async () => {
+    await volume.fill(loud)
+    await page.waitForTimeout(3000)
+    await volume.fill('0')
+    await expect(page.getByTestId('weak-bars')).toContainText('missed', { timeout: 12_000 })
+  }).toPass({ timeout: 50_000 })
   await page.screenshot({ path: info.outputPath('weak.png'), fullPage: true })
   await page.getByTestId('weak-bars').getByRole('button').first().click()
   await expect(page.getByLabel('From bar')).not.toHaveValue('')

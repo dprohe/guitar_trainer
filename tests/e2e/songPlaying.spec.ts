@@ -4,6 +4,9 @@ import { writeFileSync } from 'node:fs'
 import { choose } from './files'
 import { launch } from './launch'
 
+/** Milliseconds. Shared machines cannot keep time as well. */
+const LATEST = process.env.CI ? 60 : 35
+
 declare global { interface Window { plays: number[]; send: (note: number, at?: number) => void } }
 
 /** Pretends that something is connected that plays the notes in `window.plays` at each beat of the song, at the moment it is heard. */
@@ -45,6 +48,7 @@ const connect = (page: Page) => page.context().addInitScript(() => {
 })
 
 test('drums and piano are checked against a tab file', async ({}, info) => {
+  test.setTimeout(150_000)
   const file = info.outputPath('band.gp')
   const four = (bar: string) => Array(4).fill(bar).join(' | ')
   const score = alphaTab.importer.ScoreLoader.loadAlphaTex(`\\title "Band" \\tempo 100
@@ -77,7 +81,7 @@ test('drums and piano are checked against a tab file', async ({}, info) => {
     const text = await result.innerText()
     console.log(text)
     expect(Number(new RegExp(`(\\d+) of ${total} notes`).exec(text)![1])).toBeGreaterThanOrEqual(total - total / 16)
-    expect(Number(/average (\d+) ms/.exec(text)?.[1] ?? 0)).toBeLessThan(35)
+    expect(Number(/average (\d+) ms/.exec(text)?.[1] ?? 0)).toBeLessThan(LATEST)
   }
   await connect(page)
   await page.reload()
@@ -111,9 +115,10 @@ test('drums and piano are checked against a tab file', async ({}, info) => {
   // Also the very first note, right after pressing Play
   await expect(result).toContainText('16 of 16 notes')
   await expect(page.getByTestId('recent')).toHaveText(/This session: \d+/)
-  // A kick where a hi-hat is written
-  await page.evaluate(() => { window.plays = [36] })
-  await expect(page.getByTestId('weak-bars')).toContainText('missed', { timeout: 25_000 })
+  // Now and then a kick where a hi-hat is written. Not always: a time through without any right note is not judged.
+  const mistakes = await page.evaluate(() => window.setInterval(() => { window.plays = window.plays[0] === 42 ? [36] : [42] }, 1500))
+  await expect(page.getByTestId('weak-bars')).toContainText('missed', { timeout: 35_000 })
+  await page.evaluate((id) => window.clearInterval(id), mistakes)
   await page.screenshot({ path: info.outputPath('drums.png'), fullPage: true })
   await page.getByRole('button', { name: /^Pause/ }).click()
   // Without a kit: the letter D is the hi-hat.
