@@ -8,7 +8,7 @@ const ROWS = 5
 const x = (string: number) => LEFT + (6 - string) * GAP
 
 /** The usual upright chord diagram, low E on the left. */
-export function ChordBox({ shape }: { shape: ChordShape }) {
+export function ChordBox({ shape, caption = shapeSymbol(shape) }: { shape: ChordShape; caption?: string }) {
   const spots = shapePositions(shape)
   const highest = Math.max(...spots.map((p) => p.fret))
   const first = highest <= ROWS ? 1 : Math.min(...spots.filter((p) => p.fret > 0).map((p) => p.fret))
@@ -28,7 +28,7 @@ export function ChordBox({ shape }: { shape: ChordShape }) {
           ? <text key={i} x={x(6 - i)} y={12} textAnchor="middle" className="chord-end">{fret === null ? '×' : '○'}</text>
           : <circle key={i} cx={x(6 - i)} cy={y(fret)} r={5} className="chord-dot" />))}
       </svg>
-      <figcaption>{shapeSymbol(shape)}</figcaption>
+      <figcaption>{caption}</figcaption>
     </figure>
   )
 }

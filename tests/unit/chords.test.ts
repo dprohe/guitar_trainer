@@ -54,6 +54,11 @@ describe('chord shapes', () => {
       .toEqual(['x32010', '133211', 'x13331', 'x24432', 'x79797', '12-14-14-12-12-12', 'x-12-14-14-13-12', 'xx1343', 'x54232', '542225'])
     expect(shapeSymbol(chordShape('Bb', 'm7', 'E')!)).toBe('Bbm7')
   })
+  it('have the most common chords in every movable shape', () => {
+    for (const form of forms.filter((f) => f !== 'open')) {
+      for (const type of ['maj', 'min', '7', 'maj7', 'm7', 'dim', 'aug']) expect(chordShape('C', type, form), `${type} ${form}`).toBeDefined()
+    }
+  })
   it('know where a barre is needed', () => {
     expect(barre(parseShapeId('F:maj:E')!)).toEqual({ fret: 1, from: 6, to: 1 })
     expect(barre(parseShapeId('B:min:A')!)).toEqual({ fret: 2, from: 5, to: 1 })

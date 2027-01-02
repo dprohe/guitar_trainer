@@ -89,10 +89,15 @@ export interface BackingChord {
 
 const FORM_ORDER: readonly Form[] = ['open', 'E', 'A', 'D', 'C', 'G']
 
+/** Worth knowing, but hardly anyone's first choice for playing along, even where they are lowest. */
+const UNUSUAL: Partial<Record<Form, readonly string[]>> = {
+  C: ['dim', 'aug', 'm7'], G: ['min', 'dim', 'aug', '7', 'maj7', 'm7'],
+}
+
 /** An open chord if there is one, otherwise the movable shape that is lowest on the neck. */
 export function voicing(pitch: number, type: string): ChordShape {
   const root = COMMON_ROOTS[pitch]!
-  const shapes = FORM_ORDER.flatMap((form) => chordShape(root, type, form) ?? [])
+  const shapes = FORM_ORDER.filter((form) => !UNUSUAL[form]?.includes(type)).flatMap((form) => chordShape(root, type, form) ?? [])
   const height = (s: ChordShape) => (s.form === 'open' ? -1 : Math.max(...s.frets.map((f) => f ?? 0)))
   const best = shapes.sort((a, b) => height(a) - height(b))[0]
   if (!best) throw new Error(`There is no shape for ${chordSymbol(root, type)}.`)

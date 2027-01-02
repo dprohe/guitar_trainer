@@ -16,7 +16,7 @@ const OPEN: Record<string, string> = {
   'C:maj': 'x 3 2 0 1 0', 'D:maj': 'x x 0 2 3 2', 'E:maj': '0 2 2 1 0 0', 'G:maj': '3 2 0 0 0 3', 'A:maj': 'x 0 2 2 2 0',
   'D:min': 'x x 0 2 3 1', 'E:min': '0 2 2 0 0 0', 'A:min': 'x 0 2 2 1 0',
   'D:dim': 'x x 0 1 3 1', 'A:dim': 'x 0 1 2 1 x',
-  'C:aug': 'x 3 2 1 1 0', 'E:aug': '0 3 2 1 1 0', 'A:aug': 'x 0 3 2 2 1',
+  'C:aug': 'x 3 2 1 1 0', 'D:aug': 'x x 0 3 3 2', 'E:aug': '0 3 2 1 1 0', 'A:aug': 'x 0 3 2 2 1',
   'D:sus2': 'x x 0 2 3 0', 'A:sus2': 'x 0 2 2 0 0',
   'D:sus4': 'x x 0 2 3 3', 'E:sus4': '0 2 2 2 0 0', 'G:sus4': '3 x 0 0 1 3', 'A:sus4': 'x 0 2 2 3 0',
   'D:5': 'x x 0 2 3 x', 'E:5': '0 2 2 x x x', 'A:5': 'x 0 2 2 x x',
@@ -51,14 +51,18 @@ const MOVABLE: Record<Exclude<Form, 'open'>, { rootString: number; shapes: Recor
     maj9: 'x 0 -1 1 0 x', m9: 'x 0 -2 0 0 x', '7#9': 'x 0 -1 0 1 x', 13: 'x 0 -1 0 0 2',
   } },
   D: { rootString: 4, shapes: {
-    maj: 'x x 0 2 3 2', min: 'x x 0 2 3 1', dim: 'x x 0 1 3 1', sus2: 'x x 0 2 3 0', sus4: 'x x 0 2 3 3', 5: 'x x 0 2 3 x',
+    maj: 'x x 0 2 3 2', min: 'x x 0 2 3 1', dim: 'x x 0 1 3 1', aug: 'x x 0 3 3 2', sus2: 'x x 0 2 3 0', sus4: 'x x 0 2 3 3', 5: 'x x 0 2 3 x',
     6: 'x x 0 2 0 2', m6: 'x x 0 2 0 1', 7: 'x x 0 2 1 2', maj7: 'x x 0 2 2 2', m7: 'x x 0 2 1 1', m7b5: 'x x 0 1 1 1',
     dim7: 'x x 0 1 0 1',
   } },
   C: { rootString: 5, shapes: {
-    maj: 'x 0 -1 -3 -2 -3', min: 'x 0 -2 -3 -2 x', 7: 'x 0 -1 0 -2 -3', maj7: 'x 0 -1 -3 -3 -3', add9: 'x 0 -1 -3 0 x',
+    maj: 'x 0 -1 -3 -2 -3', min: 'x 0 -2 -3 -2 x', dim: 'x 0 -2 -4 -2 x', aug: 'x 0 -1 -2 -2 -3',
+    7: 'x 0 -1 0 -2 -3', maj7: 'x 0 -1 -3 -3 -3', m7: 'x 0 -2 0 -2 x', add9: 'x 0 -1 -3 0 x',
   } },
-  G: { rootString: 6, shapes: { maj: '0 -1 -3 -3 -3 0' } },
+  G: { rootString: 6, shapes: {
+    maj: '0 -1 -3 -3 -3 0', min: '0 -2 -3 -3 0 0', dim: '0 -2 -4 -3 x x', aug: '0 -1 -2 -3 -3 x',
+    7: '0 -1 -3 -3 -3 -2', maj7: '0 -1 -3 -3 -3 -1', m7: '0 -2 0 -3 x x',
+  } },
 }
 
 export interface ChordShape {

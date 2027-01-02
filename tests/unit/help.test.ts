@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import * as texts from '../../src/core/help/text'
 import { comparison, KINDS, topic, topicsOf, type TopicKind } from '../../src/core/help/topics'
 import { MODULES } from '../../src/core/quiz/modules'
+import { BASS, GUITAR, pitchAt } from '../../src/core/theory/fretboard'
+import { intervalPlaces, INTERVALS } from '../../src/core/theory/intervals'
+import { COMMON_ROOTS } from '../../src/core/theory/notes'
 
 const kinds = Object.keys(KINDS) as TopicKind[]
 const all = kinds.flatMap(topicsOf)
@@ -50,6 +53,34 @@ describe('explanations', () => {
     expect(where('P4')).toBe('on the next thinner string, at the same fret')
     expect(where('P5')).toBe('on the next thinner string, 2 frets higher')
     expect(where('P8')).toBe('two strings over, 2 frets higher')
+  })
+  it('draw intervals one and two strings up, with a place of their own across the B string', () => {
+    const places = (id: string, neck = GUITAR) => intervalPlaces(INTERVALS.find((i) => i.id === id)!.semitones, neck)
+      .map((p) => `${p.over}:${p.shift} from ${p.from.join('')}`)
+    expect(places('P5')).toEqual(['1:2 from 6542', '1:3 from 3', '2:-3 from 65', '2:-2 from 43'])
+    expect(places('P8')).toEqual(['2:2 from 65', '2:3 from 43'])
+    expect(places('m2')).toEqual(['0:1 from 654321', '1:-4 from 6542', '1:-3 from 3'])
+    expect(places('P5', BASS)).toEqual(['1:2 from 432', '2:-3 from 43'])
+    for (const neck of [GUITAR, BASS]) {
+      for (const { semitones } of INTERVALS) {
+        for (const { over, shift, from } of intervalPlaces(semitones, neck)) {
+          for (const string of from) {
+            expect(pitchAt({ string: string - over, fret: 9 + shift }, neck) - pitchAt({ string, fret: 9 }, neck)).toBe(semitones)
+          }
+        }
+      }
+    }
+  })
+  it('explain a chord on any root', () => {
+    expect(topic({ kind: 'chord', id: 'm7' }, 'Eb')!.parts.map((p) => p.note)).toEqual(['Eb', 'Gb', 'Bb', 'Db'])
+    for (const root of COMMON_ROOTS) {
+      for (const c of topicsOf('chord')) {
+        for (const t of comparison(topic(c, root)!, root)) {
+          expect(t.example, t.id).toMatch(new RegExp(`^${root} `))
+          expect(Math.max(...t.events.map((e) => e.midi))).toBeLessThanOrEqual(88)
+        }
+      }
+    }
   })
   it('include your own progressions, but not single notes or nonsense', () => {
     expect(topic({ kind: 'progression', id: 'I -> iii -> IV' })?.parts.map((p) => p.note)).toEqual(['C', 'Em', 'F'])

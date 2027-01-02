@@ -12,7 +12,11 @@ An explanation has:
 
 - what it is, in a few words, and other names for it
 - the notes of an example, usually in C, which you can play with **Listen**
-- where it is on the neck
+- where it is on the neck:
+  - **Intervals:** one and two strings up, with separate diagrams for crossing to the B string
+  - **Chords:** every shape the app knows. Choose another **Root** to see and hear the chord on D, E and so on.
+  - **Chord shapes:** all chords in that shape, on the root you choose. The quizzes about chord shapes use the same ones.
+  - **Scales and scale fingerings:** one shape at a time. Choose another under **Shape** or **Position**.
 - **Compare**: similar ones side by side, with a button to hear each
 
 There are explanations for intervals, chords, scales, progressions, chord shapes, scale fingerings and fingerpicking.

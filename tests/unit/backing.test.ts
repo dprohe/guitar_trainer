@@ -35,6 +35,8 @@ describe('chord voicings', () => {
     expect(voicing(7, 'maj').form).toBe('open')
     expect(voicing(5, 'maj').id).toBe('F:maj:E')
     expect(voicing(11, 'min').id).toBe('B:min:A')
+    // The G shape would be lower, but is awkward to play.
+    expect(voicing(8, 'm7').id).toBe('Ab:m7:E')
   })
 })
 

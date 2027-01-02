@@ -144,6 +144,12 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
 .chords { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0; }
 .chords figure { width: 92px; text-align: center; }
 .chords figcaption { color: var(--text); font-weight: 600; }
+.chords.intervals figure { width: 128px; }
+.intervals small { display: block; color: var(--muted); font-weight: 400; }
+.interval-dot circle { fill: #2370cd; stroke: #2370cd; stroke-width: 2; }
+.interval-dot.plain circle { fill: var(--surface); }
+svg:not(.at-surface-svg) .interval-dot text { fill: #fff; font-size: 10px; font-weight: 700; }
+svg:not(.at-surface-svg) .interval-dot.plain text { fill: var(--text); }
 .chord-dot { fill: var(--text); }
 .chord-barre { stroke: var(--text); stroke-width: 9; stroke-linecap: round; }
 svg:not(.at-surface-svg) .chord-end { fill: var(--text); font-size: 15px; }

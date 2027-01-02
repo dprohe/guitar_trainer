@@ -106,13 +106,13 @@ function interval(id: string): Topic | undefined {
   }
 }
 
-function chord(id: string): Topic | undefined {
+function chord(id: string, root = 'C'): Topic | undefined {
   const found = CHORDS.find((c) => c.id === id)
   if (!found) return undefined
-  const notes = spell(ROOT, found.degrees)
+  const notes = spell(parseNote(`${root}3`), found.degrees)
   return {
     ...CHORD_TEXT[id]!, kind: 'chord', id, name: found.name, formula: found.degrees.join(' '),
-    parts: roles(notes, found.degrees), example: `C ${found.name.toLowerCase()}`,
+    parts: roles(notes, found.degrees), example: `${root} ${found.name.toLowerCase()}`,
     events: apartAndTogether(notes, 0.5), tempo: 100,
   }
 }
@@ -153,7 +153,7 @@ export const pickingExample = (id: string) => pickExample(id, 'C:maj:open')
 
 const silent = { parts: [], events: [], tempo: 100 }
 
-const FIND: Record<TopicKind, (id: string) => Topic | undefined> = {
+const FIND: Record<TopicKind, (id: string, root?: string) => Topic | undefined> = {
   interval, chord, scale, progression,
   shape: (id) => {
     const found = FORMS.find((f) => f.id === id)
@@ -175,8 +175,8 @@ const FIND: Record<TopicKind, (id: string) => Topic | undefined> = {
   },
 }
 
-/** Undefined for things that have no explanation, such as single notes. */
-export const topic = ({ kind, id }: TopicRef): Topic | undefined => FIND[kind](id)
+/** Undefined for things that have no explanation, such as single notes. Only chords can have another root than C. */
+export const topic = ({ kind, id }: TopicRef, root?: string): Topic | undefined => FIND[kind](id, root)
 
 const IDS: Record<TopicKind, readonly { id: string }[]> = {
   interval: INTERVALS, chord: CHORDS, scale: SCALES, progression: PROGRESSIONS, shape: FORMS, fingering: SYSTEMS, picking: PICKINGS,
@@ -184,5 +184,5 @@ const IDS: Record<TopicKind, readonly { id: string }[]> = {
 export const topicsOf = (kind: TopicKind): Topic[] => IDS[kind].map(({ id }) => FIND[kind](id)!)
 
 /** The topic itself and those worth comparing it with. */
-export const comparison = (of: Topic): Topic[] =>
-  of.compare ? [of, ...of.compare.map((id) => FIND[of.kind](id)!)] : []
+export const comparison = (of: Topic, root?: string): Topic[] =>
+  of.compare ? [of, ...of.compare.map((id) => FIND[of.kind](id, root)!)] : []
