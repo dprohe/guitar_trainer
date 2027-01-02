@@ -1,5 +1,28 @@
 # Changes
 
+## 0.6.1
+
+The guide shows more on the neck.
+
+- **More diagrams in the guide:**
+  - Intervals are drawn one and two strings up, also across the B string, for guitar and bass.
+  - Chords can be shown and heard on any root, in every shape.
+  - Chord shapes show all their chords, not only major and minor.
+  - Scales and scale fingerings show every shape or position, not only the first.
+- **More chords in the C, D and G shapes:** these now have minor, 7, major 7, minor 7, diminished and augmented as well. The chord shape quizzes
+  ask for them too, if you have switched on those shapes and chord types.
+
+**If you use both a phone and a computer, update both before you sync.** Older versions do not know the new chord shapes.
+
+**Windows:** download the file ending in `-windows-setup.exe` and install it over the old version. Windows will warn that the
+publisher is unknown, because the installer is not signed: choose **More info**, then **Run anyway**.
+
+**Mac:** download the file ending in `-mac.dmg`, open it, and drag **Guitar Trainer** onto **Applications**. The Mac will refuse to
+open it the first time, because the app is not registered with Apple. Close the message, then open **System Settings > Privacy &
+Security**, scroll down, and choose **Open Anyway**.
+
+**Android:** download the file ending in `-android.apk` on the phone and open it.
+
 ## 0.6.0
 
 Patterns of your own are quicker to write, and you can tune how the app listens to your guitar or bass.
